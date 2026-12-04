@@ -29,6 +29,7 @@ try {
     Assert-Check ($LASTEXITCODE -eq 1 -and $null -ne (Get-Process -Id $PID)) 'stop refuses unrelated process identity'
 } finally {
     if ($null -ne $savedState) { [IO.File]::WriteAllText($statePath, $savedState) }
+    else { [IO.File]::Delete($statePath) }
 }
 $listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 8088)
 try {

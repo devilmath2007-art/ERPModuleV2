@@ -5,9 +5,9 @@
 | 단계 | 진행 상태 | 근거/남은 작업 |
 | --- | --- | --- |
 | 1 | 사용자 결정으로 종료 | 자동 테스트 310개·빌드·WAR/Oracle 연결 성공, V1 해시 차이 0. 추가 실제 브라우저 검증 생략. NOT TESTED는 유지 |
-| 2 | 구현·주요 검증 완료 | 외부화·공통 스크립트, Java 209/React·JS 105, 스크립트 6검증 통과. IntelliJ·Gradle·WAR 실행 확인, 정상 종료·포트 반환 확인 |
-| 3 | 진행 중 | 독립 Private ERPModuleV2 저장소 생성·공개 범위 확인. 초기 commit/push 및 로컬/원격 일치 최종 확인 중 |
-| 4 | 진행 중 | 행동·설계·계획·상태·설치·모듈·협업 문서 구성. 실제 ChatGPT 대화의 저장소 접근 검증은 별도 |
+| 2 | 완료（검증 제한 명시） | 외부화·공통 스크립트, Java 209/React·JS 105, 스크립트 6검증 통과. IntelliJ·Gradle·WAR 실행, 정상 종료·포트 반환 확인 |
+| 3 | 완료 | 독립 Private 저장소 생성·초기 commit/push·로컬/원격 SHA 일치 확인. V1 미변경 |
+| 4 | Codex 측 준비·문서 완료 | 행동·설계·계획·상태·설치·모듈·협업 문서와 연결 도구의 실제 원격 파일 읽기 확인. 별도 ChatGPT 대화 접근은 NOT TESTED |
 | 5 이후 | 미착수·이번 승인 밖 | 5 상세 재사용 설계 준비 가능, 6~7 세부 범위 미정. ROADMAP 참조 |
 
 현재 승인: 2~4단계 연속 수행 및 문서 체계 개선. Private V2 저장소 생성·초기 commit/push 승인 포함. 공유 Oracle 쓰기/DDL, V1 변경, 배포, 5단계 이후 구현 승인 없음.
@@ -21,11 +21,14 @@
 
 ## 다음 작업
 
-3단계 초기 업로드 및 원격 검증 후 4단계 협업 정보와 결과 기록을 확정한다. 5~7단계는 이번 작업에서 시작하지 않는다. 짧은 지시의 단계 해석은 AGENTS와 ROADMAP을 따른다.
+사용자 결과 확인 후 “다음 단계 진행해”는 5단계 재사용 구조 설계로 해석한다. 6~7단계는 상세 범위·완료 조건부터 확정해야 한다. 이번 작업에서 5단계 이후 구현을 시작하지 않았다. 짧은 지시의 단계 해석은 AGENTS와 ROADMAP을 따른다.
 
 ## GitHub
 
 - 저장소: https://github.com/devilmath2007-art/ERPModuleV2
 - 공개 범위: Private (REST 응답 및 연결 GitHub 도구로 확인)
 - 로컬 브랜치: main. 최신 SHA는 `git rev-parse HEAD` 및 최종 전달 결과 기준이다.
-- 현재 연결 GitHub 도구의 저장소 metadata 읽기는 PASS. 별도 ChatGPT 대화의 실제 파일 읽기는 NOT TESTED다.
+- 현재 연결 GitHub 도구의 metadata 및 AGENTS.md 원격 파일 읽기는 PASS. 별도 ChatGPT 대화의 실제 파일 읽기는 NOT TESTED다.
+- 초기 업로드 SHA: f436b7420c3ee3b5f8c691bacd2f55d542effa81. 이후 최종 기록 커밋은 `git rev-parse HEAD`/원격 main 기준이다.
+- 최초 Push는 이메일 보호 정책 GH007로 거절되었다. 로컬 V2 작성자만 noreply 주소로 바꾸고 미게시 원본 커밋은 `refs/local-backup/email-privacy-initial`에 보존한 뒤 새 초기 커밋 업로드에 성공했다. 보호 설정·전역 Git·V1은 변경하지 않았다. 로컬 보존 참조는 업로드하지 않는다.
+- V1 최종 확인: 1단계 최종 기준 13,557파일과 현재 상대 경로·크기·SHA-256 모두 일치, 추가/누락 없음.

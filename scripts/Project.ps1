@@ -51,7 +51,7 @@ try {
         } else {
             Copy-Item -LiteralPath (Join-Path $script:ProjectRoot '.env.example') -Destination $envPath
             Protect-LocalPath $envPath
-            if ($NonInteractive) { throw '.env template created. Run setup.bat interactively to enter local DB settings.' }
+            if ($NonInteractive) { throw '.env template created. Fill its missing local DB settings safely before running again.' }
             $url = Read-Host 'DB_URL (Oracle thin JDBC URL)'
             $username = Read-Host 'DB_USERNAME'
             $secure = Read-Host 'DB_PASSWORD (hidden)' -AsSecureString
@@ -84,6 +84,7 @@ try {
     }
 
     if ($Action -eq 'Check') {
+        if (!(Test-Path -LiteralPath 'front\node_modules\.bin\vite.cmd')) { throw 'Frontend dependencies missing. Run setup.bat.' }
         & .\gradlew.bat --version *> (Join-Path $runtime 'gradle-version.log')
         if ($LASTEXITCODE -ne 0) { throw 'Gradle Wrapper could not run.' }
         Write-Output 'PASS Gradle Wrapper execution'
