@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title + ' · SpringBootHRReact'}"></title>
+    <link th:each="style : ${styles}" rel="stylesheet" th:href="${style}">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <script type="module" th:src="${script}"></script>
+</head>
+<body><nav th:replace="~{common/navigation :: menu}"></nav><div id="root" th:attr="data-page=${page}"></div></body>
+</html>

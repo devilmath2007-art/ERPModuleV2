@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>부서 상세</title><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" th:href="@{/css/style.css}"></head>
+<body>
+<nav th:replace="~{common/navigation :: menu}"></nav>
+<h1>부서 상세</h1>
+<p th:if="${department == null}">해당 부서가 없습니다.</p>
+<dl th:if="${department != null}">
+    <dt>부서 번호</dt><dd th:text="${department.deptno}"></dd>
+    <dt>부서명</dt><dd th:text="${department.dname}"></dd>
+    <dt>지역</dt><dd th:text="${department.loc}"></dd>
+</dl>
+<div th:if="${department != null}">
+    <a th:href="@{/dept/{id}/edit(id=${department.deptno})}">수정</a>
+    <form method="post" th:action="@{/dept/{id}/delete(id=${department.deptno})}"><button>삭제</button></form>
+</div>
+<a th:href="@{/dept}">부서 목록</a>
+</body></html>

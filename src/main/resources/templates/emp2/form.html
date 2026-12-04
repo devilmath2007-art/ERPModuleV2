@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>점수 입력</title><script defer th:src="@{/js/validation.js}"></script><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" th:href="@{/css/style.css}"></head>
+<body>
+<nav th:replace="~{common/navigation :: menu}"></nav>
+<h1 th:text="${editing ? '점수 수정' : '점수 등록'}"></h1>
+<p role="alert" th:if="${error}" th:text="${error}"></p>
+<form method="post" th:object="${score}" data-validate
+      th:action="${editing} ? @{/emp2/{id}(id=${score.no})} : @{/emp2}">
+    <p>번호는 자동 생성됩니다.</p>
+    <p><label for="name">이름</label><input id="name" th:field="*{name}" required data-max-bytes="50" aria-describedby="name-error"><small id="name-error" aria-live="polite"></small></p>
+    <p><label for="point">점수</label><input id="point" type="number" th:field="*{point}" min="0" max="1000000000" step="1" required aria-describedby="point-error"><small id="point-error" aria-live="polite"></small></p>
+    <p><label for="scoreDate">점수 일시</label><input id="scoreDate" type="datetime-local" th:field="*{scoreDate}" min="0001-01-01T00:00:00" max="9999-12-31T23:59:59" step="1" required aria-describedby="scoreDate-error"><small id="scoreDate-error" aria-live="polite"></small></p>
+    <button type="submit">저장</button>
+</form>
+<a th:href="@{/emp2}">점수 목록</a>
+</body></html>

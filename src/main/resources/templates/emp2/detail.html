@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>점수 상세</title><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" th:href="@{/css/style.css}"></head>
+<body>
+<nav th:replace="~{common/navigation :: menu}"></nav>
+<h1>점수 상세</h1>
+<p th:if="${score == null}">해당 점수가 없습니다.</p>
+<dl th:if="${score != null}">
+    <dt>번호</dt><dd th:text="${score.no}"></dd>
+    <dt>이름</dt><dd th:text="${score.name}"></dd>
+    <dt>점수</dt><dd th:text="${score.point}"></dd>
+    <dt>점수 일시</dt><dd th:text="${score.scoreDate != null ? #temporals.format(score.scoreDate, 'yyyy-MM-dd HH:mm') : ''}"></dd>
+</dl>
+<div th:if="${score != null}">
+    <a th:href="@{/emp2/{id}/edit(id=${score.no})}">수정</a>
+    <form method="post" th:action="@{/emp2/{id}/delete(id=${score.no})}"><button>삭제</button></form>
+</div>
+<a th:href="@{/emp2}">점수 목록</a>
+</body></html>

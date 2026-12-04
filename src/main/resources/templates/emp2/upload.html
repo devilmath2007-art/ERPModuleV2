@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>점수 CSV 업로드</title><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" th:href="@{/css/style.css}"></head>
+<body>
+<nav th:replace="~{common/navigation :: menu}"></nav>
+<h1>점수 CSV 업로드</h1>
+<p>UTF-8 CSV, 최대 1MB. 첫 행에는 NAME,POINT,SCORE_DATE를 각 한 번 입력하세요. 열 순서는 바꿀 수 있습니다.</p>
+<p>이름·점수·일시는 필수입니다. 점수는 0~1,000,000,000 정수, 날짜는 yyyy-MM-dd 또는 yyyy-MM-ddTHH:mm:ss 형식입니다.</p>
+<p>번호(NO)는 입력하지 않습니다. 쉼표·줄바꿈이 있는 값은 큰따옴표로 감싸며, 값 안의 큰따옴표는 두 번 씁니다.</p>
+<p>한 행이라도 오류가 있으면 전체 취소합니다. 정상 행도 저장하지 않습니다. 이름·점수·일시가 모두 같은 기록이 파일 또는 DB에 있으면 중복으로 처리합니다.</p>
+<p>저장 과정에서 실패하면 데이터는 전체 취소되지만 이미 발급된 번호는 복구되지 않아 결번이 생길 수 있습니다.</p>
+<form method="post" enctype="multipart/form-data" th:action="@{/emp2/upload}">
+    <label for="file">CSV 파일</label><input id="file" type="file" name="file" accept=".csv,text/csv" required>
+    <button>업로드</button>
+</form>
+<div th:if="${successCount != null}">
+    <p>성공: <span th:text="${successCount}"></span>건 / 실패·취소: <span th:text="${failureCount}"></span></p>
+    <ul role="alert" th:if="${errors}"><li th:each="error : ${errors}" th:text="${error}"></li></ul>
+</div>
+<a th:href="@{/emp2}">점수 목록</a>
+</body></html>

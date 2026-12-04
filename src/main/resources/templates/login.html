@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ERPModule 로그인</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <script defer th:src="@{/js/login.js}"></script>
+    <script defer th:src="@{/js/password-toggle.js}"></script>
+</head>
+<body>
+<main>
+    <h1>ERPModule 로그인</h1>
+    <p th:if="${param.error}" role="alert">아이디 또는 비밀번호를 확인하세요. 승인 대기 또는 비활성 계정은 로그인할 수 없습니다.</p>
+    <p th:if="${param.logout}">로그아웃되었습니다.</p>
+    <form id="login-form" th:action="@{/login}" method="post">
+        <p><label for="username">아이디</label>
+            <input id="username" name="username" autocomplete="username" maxlength="50" required autofocus></p>
+        <p><label for="password">비밀번호</label>
+            <span class="password-control"><input id="password" name="password" type="password" autocomplete="current-password" required>
+                <button type="button" class="password-toggle" data-password-toggle="password" aria-controls="password" aria-label="비밀번호 표시" aria-pressed="false">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path data-eye-slash d="m3 3 18 18" style="display:none"/></svg>
+                </button>
+            </span></p>
+        <p><label><input id="remember-username" type="checkbox"> 아이디 기억하기</label></p>
+        <p><label><input name="remember-me" type="checkbox" value="true"> 로그인 상태 유지 (14일)</label></p>
+        <button type="submit">로그인</button>
+    </form>
+    <p><a th:href="@{/register}">회원가입</a></p>
+</main>
+</body>
+</html>

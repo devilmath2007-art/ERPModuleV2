@@ -1,0 +1,20 @@
+spring:
+  config:
+    import: optional:file:./.env[.properties]
+  application:
+    name: SpringBootHRReact
+
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: oracle.jdbc.OracleDriver
+  jpa:
+    hibernate:
+      ddl-auto: none
+  sql:
+    init:
+      mode: never
+
+server:
+  port: ${SERVER_PORT:8088}

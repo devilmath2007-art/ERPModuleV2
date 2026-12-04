@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<nav th:fragment="menu" class="navigation" aria-label="공통 메뉴">
+    <a class="brand" th:href="@{/}">SpringBootHRReact</a>
+    <div class="navigation-links">
+        <a th:href="@{/}">메인 화면</a>
+        <a sec:authorize="hasRole('DEVELOPER') or (hasRole('USER') and hasAuthority('DEPT_READ')) or (hasRole('OPERATOR') and hasAnyAuthority('DEPT_READ','DEPT_CREATE','DEPT_UPDATE','DEPT_DELETE'))" data-domain-menu="DEPT" th:href="@{/DeptSelectView}">부서 관리</a>
+        <a sec:authorize="hasRole('DEVELOPER') or (hasRole('USER') and hasAuthority('EMP_READ')) or (hasRole('OPERATOR') and hasAnyAuthority('EMP_READ','EMP_CREATE','EMP_UPDATE','EMP_DELETE'))" data-domain-menu="EMP" th:href="@{/EmpSelectView}">사원 관리</a>
+        <a sec:authorize="hasRole('DEVELOPER') or (hasRole('USER') and hasAuthority('EMP2_READ')) or (hasRole('OPERATOR') and hasAnyAuthority('EMP2_READ','EMP2_CREATE','EMP2_UPDATE','EMP2_DELETE'))" data-domain-menu="EMP2" th:href="@{/Emp2SelectView}">점수 관리</a>
+        <a data-domain-menu="ADMIN" sec:authorize="hasRole('DEVELOPER')" th:href="@{/AccountPermissionsView}">계정 권한 관리</a>
+        <span data-current-identity>로그인: <span sec:authentication="name"></span> · ROLE:
+            <span sec:authorize="hasRole('DEVELOPER')">DEVELOPER</span>
+            <span sec:authorize="hasRole('OPERATOR')">OPERATOR</span>
+            <span sec:authorize="hasRole('USER')">USER</span>
+        </span>
+        <form th:action="@{/logout}" method="post"><button type="submit">로그아웃</button></form>
+    </div>
+</nav>
+</body></html>

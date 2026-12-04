@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ERPModule 회원가입</title>
+    <link th:each="style : ${styles}" rel="stylesheet" th:href="${style}">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <script type="module" th:src="${script}"></script>
+</head>
+<body><main>
+    <h1>ERPModule 회원가입</h1>
+    <p><a th:href="@{/login}">로그인 화면으로</a></p>
+    <div id="root" data-page="register"></div>
+</main></body>
+</html>

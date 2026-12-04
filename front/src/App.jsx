@@ -1,0 +1,55 @@
+
+import React, { useState, useEffect } from 'react';
+import { watchCurrentUser } from './api/authState.js';
+import { syncPermissionNavigation } from './permissionNavigation.js';
+import AccountPermissions from './admin/AccountPermissions.jsx';
+import { domainAccess } from './authorization.js';
+import './App.css';
+
+// 부서관리 컴포넌트를 가져온다.
+import Dept from './dept/Dept.jsx';
+import Emp from './emp/Emp.jsx';
+import Emp2 from './emp2/Emp2.jsx';
+
+/*
+ * App 컴포넌트
+ *
+ * React 애플리케이션의 메인 화면이다.
+ *
+ * Dept 컴포넌트를 불러와
+ * 부서 조회, 등록, 수정, 삭제 화면을 표시한다.
+ */
+function App() {
+    const [user, setUser] = useState(null);
+    const [authError, setAuthError] = useState(false);
+    const [checking, setChecking] = useState(false);
+    useEffect(() => watchCurrentUser({
+        onChecking: () => { setChecking(true); setAuthError(false); },
+        onUser: next => { setUser(next); setChecking(false); syncPermissionNavigation(next); },
+        onError: error => {
+            setUser(null); setChecking(false); setAuthError(true);
+            syncPermissionNavigation({role: '', permissions: []});
+            if (error?.response?.status === 401) window.location.assign('/login');
+        },
+    }), []);
+    const page = document.getElementById('root')?.dataset.page || new URLSearchParams(window.location.search).get('page') || 'dept';
+    if (authError) return <p role="alert">로그인 정보를 확인하지 못했습니다. 새로고침하거나 다시 로그인하세요.</p>;
+    if (!user) return <p role="status">로그인 정보 확인 중...</p>;
+    const access = domainAccess(user, page.toUpperCase());
+    if (page === 'admin') return user.role === 'DEVELOPER' ? <div hidden={checking}><AccountPermissions key={user.username} /></div> : <p role="alert">이 화면에 접근할 권한이 없습니다.</p>;
+    if (!access.visible) return <p role="alert">이 화면에 접근할 권한이 없습니다. <a href="/">메인 화면</a></p>;
+    const screenKey = JSON.stringify([user.username, user.role, user.permissions, page]);
+
+    return (
+        <>{checking && <p role="status">로그인 정보 확인 중...</p>}
+        <div className="App" hidden={checking}>
+
+            {/* 부서관리 화면 표시 */}
+            <p>로그인 사용자: {user.username} · ROLE: {user.role}</p>
+            {page === 'emp' ? <Emp key={screenKey} access={access} authChecking={checking} canReadDepartments={domainAccess(user, 'DEPT').read} /> : page === 'emp2' ? <Emp2 key={screenKey} access={access} authChecking={checking} /> : <Dept key={screenKey} access={access} authChecking={checking} />}
+
+        </div></>
+    );
+}
+
+export default App;

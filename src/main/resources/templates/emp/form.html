@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>사원 입력</title><script defer th:src="@{/js/validation.js}"></script><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" th:href="@{/css/style.css}"></head>
+<body>
+<nav th:replace="~{common/navigation :: menu}"></nav>
+<h1 th:text="${editing ? '사원 수정' : '사원 등록'}"></h1>
+<p role="alert" th:if="${error}" th:text="${error}"></p>
+<form method="post" th:object="${employee}" data-validate
+      th:action="${editing} ? @{/emp/{id}(id=${employee.empno})} : @{/emp}">
+    <p><label for="empno">사원 번호 *</label><input id="empno" type="number" th:field="*{empno}" min="1" max="9999" step="1" required th:readonly="${editing}" aria-describedby="empno-error"><small id="empno-error" aria-live="polite"></small></p>
+    <p><label for="ename">이름 *</label><input id="ename" th:field="*{ename}" required data-max-bytes="10" aria-describedby="ename-error"><small id="ename-error" aria-live="polite"></small></p>
+    <p><label for="job">직무</label><input id="job" th:field="*{job}" data-max-bytes="9" aria-describedby="job-error"><small id="job-error" aria-live="polite"></small></p>
+    <p><label for="mgr">관리자 번호</label><input id="mgr" type="number" th:field="*{mgr}" min="1" max="9999" step="1" aria-describedby="mgr-error"><small id="mgr-error" aria-live="polite"></small></p>
+    <p><label for="hiredate">입사 일시</label><input id="hiredate" type="datetime-local" th:field="*{hiredate}" step="1" min="0001-01-01T00:00:00" max="9999-12-31T23:59:59" aria-describedby="hiredate-error"><small id="hiredate-error" aria-live="polite"></small></p>
+    <p><label for="sal">급여</label><input id="sal" type="number" th:field="*{sal}" min="0" max="99999.99" step="0.01" aria-describedby="sal-error"><small id="sal-error" aria-live="polite"></small></p>
+    <p><label for="comm">수당</label><input id="comm" type="number" th:field="*{comm}" min="0" max="99999.99" step="0.01" aria-describedby="comm-error"><small id="comm-error" aria-live="polite"></small></p>
+    <p><label for="deptno">부서 *</label><select id="deptno" th:field="*{deptno}" required aria-describedby="deptno-error"><option value="">선택하세요</option><option th:each="dept : ${departments}" th:value="${dept.deptno}" th:text="${dept.deptno + ' / ' + dept.dname}"></option></select><small id="deptno-error" aria-live="polite"></small></p>
+    <p>* 필수 입력. 나머지는 비워 둘 수 있습니다. 이름·직무 길이는 UTF-8 바이트 기준입니다.</p>
+    <button type="submit">저장</button>
+</form>
+<a th:href="@{/emp}">사원 목록</a>
+</body></html>

@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>부서 관리</title><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" th:href="@{/css/style.css}"></head>
+<body>
+<nav th:replace="~{common/navigation :: menu}"></nav>
+<h1>부서 관리</h1>
+<p th:if="${message}" th:text="${message}"></p>
+<p role="alert" th:if="${error}" th:text="${error}"></p>
+<p><a th:href="@{/dept/new}">부서 등록</a></p>
+<p th:if="${#lists.isEmpty(departments)}">등록된 부서가 없습니다.</p>
+<table th:unless="${#lists.isEmpty(departments)}">
+    <thead><tr><th>부서 번호</th><th>부서명</th><th>지역</th></tr></thead>
+    <tbody><tr th:each="dept : ${departments}">
+        <td><a th:href="@{/dept/{id}(id=${dept.deptno})}" th:text="${dept.deptno}"></a></td>
+        <td th:text="${dept.dname}"></td><td th:text="${dept.loc}"></td>
+    </tr></tbody>
+</table>
+</body></html>

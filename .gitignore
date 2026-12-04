@@ -1,0 +1,43 @@
+# Local secrets and credentials
+.env
+.env.*
+!.env.example
+*.local.properties
+*.local.yml
+*.local.yaml
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+# IDE and generated outputs
+.idea/
+*.iml
+.vscode/
+.gradle/
+build/
+out/
+front/node_modules/
+front/dist/
+src/main/resources/static/react/
+# Runtime, logs, temporary files and private verification evidence
+.runtime/
+*.log
+*.tmp
+*.bak
+docs/ERPModuleV2/**/evidence/
+docs/ERPModuleV2/stage1-2026-12-04/*.csv
+docs/ERPModuleV2/stage2-4-2026-12-04/*.csv
+# Future Python outputs (no Python module introduced)
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+# Database dumps and OS files
+*.dmp
+*.dump
+*.db
+*.sql.gz
+Thumbs.db
+.DS_Store

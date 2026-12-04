@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SpringBootHRReact · 메인 화면</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <script type="module" th:src="${script}"></script>
+</head>
+<body>
+<nav th:replace="~{common/navigation :: menu}"></nav>
+<main>
+    <header class="welcome">
+        <p class="eyebrow">인사 · 점수 관리</p>
+        <h1>SpringBootHRReact</h1>
+        <p>권한이 부여된 업무 기능을 선택하세요.</p>
+    </header>
+    <section class="menu-grid" aria-label="관리 메뉴">
+        <a class="menu-card" sec:authorize="hasRole('DEVELOPER') or (hasRole('USER') and hasAuthority('DEPT_READ')) or (hasRole('OPERATOR') and hasAnyAuthority('DEPT_READ','DEPT_CREATE','DEPT_UPDATE','DEPT_DELETE'))" data-domain-card="DEPT" th:href="@{/DeptSelectView}">
+            <span class="eyebrow">DEPT</span><h2>부서 관리</h2>
+            <p data-domain-description="DEPT">이용 가능한 기능을 확인하고 있습니다.</p>
+            <span class="card-action">부서 관리 열기 →</span>
+        </a>
+        <a class="menu-card" sec:authorize="hasRole('DEVELOPER') or (hasRole('USER') and hasAuthority('EMP_READ')) or (hasRole('OPERATOR') and hasAnyAuthority('EMP_READ','EMP_CREATE','EMP_UPDATE','EMP_DELETE'))" data-domain-card="EMP" th:href="@{/EmpSelectView}">
+            <span class="eyebrow">EMP</span><h2>사원 관리</h2>
+            <p data-domain-description="EMP">이용 가능한 기능을 확인하고 있습니다.</p>
+            <span class="card-action">사원 관리 열기 →</span>
+        </a>
+        <a class="menu-card" sec:authorize="hasRole('DEVELOPER') or (hasRole('USER') and hasAuthority('EMP2_READ')) or (hasRole('OPERATOR') and hasAnyAuthority('EMP2_READ','EMP2_CREATE','EMP2_UPDATE','EMP2_DELETE'))" data-domain-card="EMP2" th:href="@{/Emp2SelectView}">
+            <span class="eyebrow">EMP2</span><h2>점수 관리</h2>
+            <p data-domain-description="EMP2">이용 가능한 기능을 확인하고 있습니다.</p>
+            <span class="card-action">점수 관리 열기 →</span>
+        </a>
+    </section>
+</main>
+</body></html>

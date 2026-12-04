@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>부서 입력</title><script defer th:src="@{/js/validation.js(v='dept-blur-2')}"></script><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" th:href="@{/css/style.css}"></head>
+<body>
+<nav th:replace="~{common/navigation :: menu}"></nav>
+<h1 th:text="${editing ? '부서 수정' : '부서 등록'}"></h1>
+<p role="alert" th:if="${error}" th:text="${error}"></p>
+<form method="post" th:object="${department}" data-validate
+      th:action="${editing} ? @{/dept/{id}(id=${department.deptno})} : @{/dept}">
+    <p><label for="deptno">부서 번호</label><input id="deptno" type="text" inputmode="numeric" th:field="*{deptno}" data-deptno th:attr="data-check-url=${editing} ? null : @{/dept/check}" required th:readonly="${editing}" aria-describedby="deptno-error"><small id="deptno-error" aria-live="polite" th:text="${#fields.hasErrors('deptno') ? #fields.errors('deptno')[0] : ''}"></small></p>
+    <p><label for="dname">부서명</label><input id="dname" th:field="*{dname}" required data-max-bytes="14" aria-describedby="dname-error"><small id="dname-error" aria-live="polite"></small></p>
+    <p><label for="loc">지역</label><input id="loc" th:field="*{loc}" required data-max-bytes="13" aria-describedby="loc-error"><small id="loc-error" aria-live="polite"></small></p>
+    <p>문자열 길이는 UTF-8 바이트 기준입니다. 한글은 일반적으로 글자당 3바이트입니다.</p>
+    <button type="submit">저장</button>
+</form>
+<a th:href="@{/dept}">부서 목록</a>
+</body></html>

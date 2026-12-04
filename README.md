@@ -1,0 +1,60 @@
+# ERPModuleV2
+
+Java 21 / Spring Boot / Spring Security / React / Vite / Oracle 기반 관리 시스템이다. Thymeleaf 공통 메뉴에 React 업무 화면을 통합하며 Spring Boot WAR 한 개로 실행한다.
+
+## 처음 설치
+
+1. 비공개 저장소 접근 권한을 확보하고 Clone 또는 다운로드한다. 저장소의 실제 연결 상태는 [현재 상태](docs/STATUS.md)를 확인한다.
+2. Windows, JDK 21, Node.js(현재 검증 24.22.2), npm(11.19.1), Git을 준비한다. Gradle은 포함된 Wrapper 9.6.0을 사용한다. Oracle JDBC 의존성은 Gradle에서 해결한다.
+3. Oracle 연결을 준비한다. 기존 서버를 사용하는 경우 기존 SCOTT/FREEPDB1 및 업무·계정 테이블 접근 권한이 필요하다. 새 Oracle 환경은 동일 스키마·시퀀스·권한·초기 데이터 준비가 별도이며 이 프로젝트 스크립트는 Oracle 설치·DDL·데이터 초기화를 하지 않는다. V1과 공유하는 로컬 DB를 변경하지 않는다.
+4. 프로젝트 루트에서 `setup.bat` 실행. `.env`가 없으면 템플릿을 만들고 DB 정보를 입력받는다. 비밀번호는 숨김 입력한다. 기존 `.env`는 덮어쓰지 않는다. 프런트 의존성이 없을 때만 `npm ci`를 실행하며 버전을 업그레이드하지 않는다.
+5. `check-env.bat`로 환경과 Oracle 읽기 전용 연결, 포트를 점검한다.
+6. `start.bat`로 최신 통합 WAR를 빌드하고 시작한다. 표시된 주소(기본 [localhost:8088](http://localhost:8088))를 연다. React 개발 서버는 필요 없다.
+7. `stop.bat`로 해당 스크립트가 시작한 V2만 정상 종료한다. 다른 서버나 IntelliJ 실행은 해당 실행 도구에서 종료한다.
+
+설치 위치는 달라도 된다. `.bat`는 자신의 위치를 기준으로 동작한다. 인터넷 의존성 다운로드 및 Oracle 네트워크 접근은 별도로 필요하다. 실제 다른 PC 검증 여부는 STATUS를 확인한다.
+
+## 공통 환경설정
+
+`.env.example`을 기준으로 `.env`에 `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `SERVER_PORT`를 설정한다. 실제 값은 Git·문서·명령행에 넣지 않는다. `.env`는 Java properties 문법이며 따옴표를 붙이지 않는다. setup은 공백·역슬래시·유니코드를 안전하게 이스케이프한다. 임의의 shell dotenv 도구로 읽지 않는다. 수정 시 Java properties 규칙을 지키고 비밀번호를 화면 공유·도구 출력에 노출하지 않는다.
+
+Spring Boot의 `spring.config.import=optional:file:./.env[.properties]`가 파일을 읽는다. 작업 디렉터리는 저장소 루트여야 한다. OS 환경변수가 `.env`보다 우선하며 명령행/Spring 표준 설정 우선순위가 적용된다. 스크립트도 동일한 파일과 OS 우선순위를 사용한다. 필수 DB 설정이 없으면 값 대신 누락된 이름만 오류로 표시한다. SERVER_PORT 기본값은 8088이다.
+
+`.env`와 `.runtime`은 현재 사용자·SYSTEM·Administrators 접근으로 제한한다. 기존 별도 사용자에게 부여한 명시적 ACL이 있다면 소유자가 추가 검토해야 한다. 평문 파일이므로 사용자 계정 자체의 보안과 백업 제외도 필요하다. 실행 로그·프로세스 식별 기록은 `.runtime`에 두고 Git에서 제외한다.
+
+IntelliJ: 기존 ERPModuleV2 실행 구성을 사용하고 Working directory를 `$PROJECT_DIR$`로 둔다. 모듈 ERPModuleV2.main, 메인 jin.boot.erp.ErpModuleV1Application을 유지한다. 플러그인 없이 같은 `.env`가 로딩된다. 선택적으로 VM 옵션 `-Derp.browser.enabled=false`를 지정하면 기존 브라우저 열기를 생략한다. IntelliJ 실행은 IDE Stop으로 종료한다.
+
+직접 실행(저장소 루트):
+
+```bat
+gradlew.bat bootRun --args="--erp.browser.enabled=false --erp.bootstrap.enabled=false"
+gradlew.bat bootWar
+java -Derp.browser.enabled=false -Derp.bootstrap.enabled=false -jar build\libs\ERPModuleV2-0.0.1-SNAPSHOT.war
+```
+
+직접 실행의 정상 종료는 해당 콘솔 Ctrl+C를 사용한다. `stop.bat`는 자신이 관리한 프로세스만 제어한다. `start.bat -SkipBuild`는 이미 검증한 최신 WAR를 재사용할 때만 쓴다. 일반 시작은 빌드를 생략하지 않는다. 점유 포트·중복 V2가 있으면 종료하지 않고 시작을 거절한다. 종료가 시간 초과되어도 강제 종료하지 않는다.
+
+공유 DB의 최초 계정 생성용 `scripts/Initialize-Developer.ps1`는 일반 설치/점검/시작에 사용하지 않는다. 별도 승인 없는 계정 생성은 금지한다. 기존 [보안 초기 설정 기록](SECURITY-SETUP.md)은 초기화의 역사적 참고다.
+
+## 테스트와 구조
+
+```bat
+gradlew.bat test
+gradlew.bat build
+cd front
+npm test
+npm run build
+```
+
+전체 Java 테스트는 접근 가능한 기존 Oracle와 `.env`가 필요하다. 쓰기는 Mock, 실제 Oracle는 읽기 전용으로 검증한다. DB 구조·계정 초기화를 테스트 준비로 실행하지 않는다. 환경을 확보할 수 없으면 해당 통합 테스트를 NOT TESTED로 기록한다. `npm run lint`는 현재 의존성/생성물도 검사하여 경고가 많다. 성공 종료 코드와 경고 없는 상태를 혼동하지 않는다.
+
+| 경로 | 역할 |
+| --- | --- |
+| src/main/java/jin/boot/erp | 업무·인증·권한·설정 |
+| src/main/resources/templates | Thymeleaf 메인·공통 메뉴·비교용 기존 화면 |
+| front/src | React 화면·API·검증·공통 UI |
+| scripts, 루트 *.bat | 설치·환경점검·통합 시작/정상 종료 |
+| src/test, front/src/*test*, test-data | 기존 자동 회귀 테스트·CSV fixture |
+| docs | 설계·계획·상태·모듈 후보·단계별 기록 |
+
+GitHub 업로드 전 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\Test-RepositorySafety.ps1`를 실행한다. 검사 범위·결과와 Git 협업 절차는 [협업 문서](docs/COLLABORATION.md)를 따른다. 개발 작업 전에는 [AGENTS.md](AGENTS.md), [STATUS](docs/STATUS.md), 관련 [ROADMAP](docs/ROADMAP.md)을 확인한다.

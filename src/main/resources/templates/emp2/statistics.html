@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>점수 통계</title><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" th:href="@{/css/style.css}"></head>
+<body>
+<nav th:replace="~{common/navigation :: menu}"></nav>
+<h1>점수 통계</h1>
+<form method="get" th:action="@{/emp2/statistics}" th:object="${query}">
+    <p><label for="start">시작일</label><input id="start" type="date" th:field="*{start}" min="0001-01-01" max="9999-12-31">
+    <label for="end">종료일</label><input id="end" type="date" th:field="*{end}" min="0001-01-01" max="9999-12-31"></p>
+    <p><label for="basis">미달 판정 기준</label><select id="basis" th:field="*{basis}"><option value="sum">합계</option><option value="average">평균</option></select>
+    <label for="threshold">기준 점수</label><input id="threshold" type="number" th:field="*{threshold}" min="0" step="any" placeholder="비우면 전체 조회"></p>
+    <button>조회</button><a th:href="@{/emp2/statistics}">조건 초기화</a>
+</form>
+<p role="alert" th:if="${error}" th:text="${error}"></p>
+<p>이름이 같은 기록은 한 사람으로 집계합니다. 평균은 NULL 점수를 제외하며 소수 둘째 자리까지 표시합니다.</p>
+<p>시작일·종료일을 포함합니다. 기준 미달은 기준 점수보다 작은 경우이며, 평균 판정은 반올림 전 값으로 계산합니다. 전체 합계·평균은 선택 기간의 전체 기록 기준입니다.</p>
+<div th:if="${statistics != null}">
+<p>조회 기록: <span th:text="${statistics.recordCount}"></span>건</p>
+<p>전체 합계: <span th:text="${statistics.total}"></span></p>
+<p>전체 평균: <span th:text="${statistics.average != null ? statistics.average : '데이터 없음'}"></span></p>
+<p th:if="${#lists.isEmpty(statistics.people)}">결과 없음</p>
+<table th:unless="${#lists.isEmpty(statistics.people)}">
+    <thead><tr><th>이름</th><th>기록 수</th><th>점수 입력 수</th><th>합계</th><th>평균</th></tr></thead>
+    <tbody><tr th:each="person : ${statistics.people}">
+        <td th:text="${person.name != null ? person.name : '이름 없음'}"></td>
+        <td th:text="${person.recordCount}"></td><td th:text="${person.pointCount}"></td>
+        <td th:text="${person.total}"></td><td th:text="${person.average != null ? person.average : '데이터 없음'}"></td>
+    </tr></tbody>
+</table>
+</div>
+<a th:href="@{/emp2}">점수 목록</a>
+</body></html>

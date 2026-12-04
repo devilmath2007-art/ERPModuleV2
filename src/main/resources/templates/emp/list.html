@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>사원 관리</title><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" th:href="@{/css/style.css}"></head>
+<body>
+<nav th:replace="~{common/navigation :: menu}"></nav>
+<h1>사원 관리</h1>
+<p th:if="${message}" th:text="${message}"></p>
+<p role="alert" th:if="${error}" th:text="${error}"></p>
+<p><a th:href="@{/emp/new}">사원 등록</a></p>
+<p th:if="${#lists.isEmpty(employees)}">등록된 사원이 없습니다.</p>
+<table th:unless="${#lists.isEmpty(employees)}">
+    <thead><tr><th>사원 번호</th><th>이름</th><th>직무</th><th>부서</th></tr></thead>
+    <tbody><tr th:each="emp : ${employees}">
+        <td><a th:href="@{/emp/{id}(id=${emp.empno})}" th:text="${emp.empno}"></a></td>
+        <td th:text="${emp.ename}"></td><td th:text="${emp.job}"></td>
+        <td th:text="${emp.department != null ? emp.department.dname : '미지정'}"></td>
+    </tr></tbody>
+</table>
+</body></html>

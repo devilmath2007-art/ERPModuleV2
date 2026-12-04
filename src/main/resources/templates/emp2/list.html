@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>점수 관리 (EMP2)</title><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" th:href="@{/css/style.css}"></head>
+<body>
+<nav th:replace="~{common/navigation :: menu}"></nav>
+<h1>점수 관리 (EMP2)</h1>
+<p th:if="${message}" th:text="${message}"></p>
+<p role="alert" th:if="${error}" th:text="${error}"></p>
+<p><a th:href="@{/emp2/new}">점수 등록</a></p>
+<p><a th:href="@{/emp2/statistics}">점수 통계</a></p>
+<p><a th:href="@{/emp2/upload}">CSV 일괄 업로드</a></p>
+<form method="get" th:action="@{/emp2}" th:object="${query}">
+    <label for="start">시작일</label><input id="start" type="date" th:field="*{start}" min="0001-01-01" max="9999-12-31">
+    <label for="end">종료일</label><input id="end" type="date" th:field="*{end}" min="0001-01-01" max="9999-12-31">
+    <button>기간 조회</button><a th:href="@{/emp2}">조건 초기화</a>
+</form>
+<p th:if="${#lists.isEmpty(scores) and error == null}">등록된 점수가 없습니다. 조회 조건이 있으면 해당 기간의 결과가 없습니다.</p>
+<table th:unless="${#lists.isEmpty(scores)}">
+    <thead><tr><th>번호</th><th>이름</th><th>점수</th><th>점수 일시</th></tr></thead>
+    <tbody><tr th:each="score : ${scores}">
+        <td><a th:href="@{/emp2/{id}(id=${score.no})}" th:text="${score.no}"></a></td>
+        <td th:text="${score.name}"></td><td th:text="${score.point}"></td><td th:text="${score.scoreDate != null ? #temporals.format(score.scoreDate, 'yyyy-MM-dd HH:mm') : ''}"></td>
+    </tr></tbody>
+</table>
+</body></html>

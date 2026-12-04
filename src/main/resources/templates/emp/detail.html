@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>사원 상세</title><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" th:href="@{/css/style.css}"></head>
+<body>
+<nav th:replace="~{common/navigation :: menu}"></nav>
+<h1>사원 상세</h1>
+<p th:if="${employee == null}">해당 사원이 없습니다.</p>
+<dl th:if="${employee != null}">
+    <dt>사원 번호</dt><dd th:text="${employee.empno}"></dd>
+    <dt>이름</dt><dd th:text="${employee.ename}"></dd>
+    <dt>직무</dt><dd th:text="${employee.job}"></dd>
+    <dt>관리자 번호</dt><dd th:text="${employee.mgr}"></dd>
+    <dt>입사 일시</dt><dd th:text="${employee.hiredate}"></dd>
+    <dt>급여</dt><dd th:text="${employee.sal}"></dd>
+    <dt>수당</dt><dd th:text="${employee.comm}"></dd>
+    <dt>부서</dt><dd th:text="${employee.department != null ? employee.department.dname : '미지정'}"></dd>
+</dl>
+<div th:if="${employee != null}">
+    <a th:href="@{/emp/{id}/edit(id=${employee.empno})}">수정</a>
+    <form method="post" th:action="@{/emp/{id}/delete(id=${employee.empno})}"><button>삭제</button></form>
+</div>
+<a th:href="@{/emp}">사원 목록</a>
+</body></html>
