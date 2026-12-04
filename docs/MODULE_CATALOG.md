@@ -19,4 +19,12 @@
 
 경로의 Java 접두사는 `src/main/java/jin/boot/erp`, 테스트는 `src/test/java/jin/boot/erp`다. 실제 DB 매핑은 entity 및 Store의 조회 SQL이 기준이다. 과거 원본 업무의 구체 규칙은 [기능 대응표](react-feature-map.md), 환경/보존은 PROJECT_CONTEXT를 확인한다.
 
-5단계에서 재사용 경계·공통/프로젝트 종속 설정·DB 계약·이식 체크리스트·검증 방법을 상세 설계할 수 있다. 신규 프로젝트용 테이블 생성이나 패키지 이동은 그 자체로 승인된 것이 아니다.
+## 5단계 상세 설계와 재사용 상태
+
+2026-12-04 [MODULE_REUSE_DESIGN.md](MODULE_REUSE_DESIGN.md)에 경계·현재 결합·호스트 설정·DB 계약·이식 순서·검증 방법을 설계했다. 위 표는 기존 파일 색인으로 재사용하고 상세 설계를 중복 복제하지 않는다. 실제 모듈 분리/패키지 이동·신규 테이블 생성은 수행하지 않았다.
+
+- 실행/설정은 프로젝트 루트/WAR명/JDBC probe 계약을 함께 이식한다. 전역 공통 런처로 포장하지 않는다.
+- 계정/권한/승인은 현재 PermissionEvents의 중첩 이벤트와 SecurityConfig의 SSE 정리에 직접 의존한다. 최초 재사용은 결합 묶음 단위로 하며 SSE 파일만 분리 복사하지 않는다.
+- 프런트 공통 코드는 전역 Axios interceptor 1회 초기화, authState cleanup, 공통 메뉴 selector·이벤트명 계약을 함께 확인한다.
+- 업무 Entity/Repository/Service는 도메인별 계약을 유지하며 범용 CRUD 추상화를 새로 만들지 않는다.
+- 6단계 감사는 기존 서비스·인증의 명시적 이벤트 지점, 7단계는 기존 SSE/상태 재조회, 8단계는 Java 검증·권한·읽기 서비스를 재사용한다. 아직 신규 재사용 가능 구현으로 등록하지 않는다. 해당 미래 기능의 상세 범위/완료 조건은 [ROADMAP](ROADMAP.md) 참조.

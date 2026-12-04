@@ -10,7 +10,7 @@ AGENTS → STATUS → PROJECT_CONTEXT 및 요청 단계 ROADMAP → 관련 설�
 
 ## Git 작업과 보안
 
-- 사용자 승인 범위에서만 commit/push/branch 변경을 수행한다. 2026-12-04 승인에는 V2 독립 Private 저장소·초기 업로드와 2~4단계 문서가 포함된다. V1 remote/이력은 변경하지 않는다.
+- 사용자 승인 범위에서만 commit/push/branch 변경을 수행한다. 2026-12-04 초기 승인에는 V2 독립 Private 저장소·초기 업로드와 2~4단계 문서가 포함되었고, 추가 지시로 4단계 접근 PASS·5단계 설계·6~8단계 계획/기록의 commit/push가 승인되었다. V1 remote/이력은 변경하지 않는다.
 - 업로드 전 `scripts/Test-RepositorySafety.ps1`로 후보·index·도달 가능한 Git 이력을 검사한다. .env, 개인 설정, 캐시, build/dist, 로그, 프로세스 상태, 원본 manifest CSV는 제외한다. 실제 비밀번호·토큰 값은 출력하지 않는다.
 - `.env.example`, Gradle Wrapper, lockfile, 코드·테스트·필요 fixture·공통 스크립트·검토된 문서는 포함한다. .gitignore는 과거 이력을 지우지 않는다. 이력에 비밀정보가 있으면 업로드를 중단하고 보존 가능한 정리 방안을 사용자에게 보고한다.
 - 저장소 충돌은 덮어쓰지 않는다. force push·이력 삭제·외부 배포는 별도 승인 없이는 하지 않는다. Private 업로드도 실제 데이터베이스 변경 승인이 아니다.
@@ -19,6 +19,8 @@ AGENTS → STATUS → PROJECT_CONTEXT 및 요청 단계 ROADMAP → 관련 설�
 
 GitHub 커넥터가 제공하는 접근 가능 저장소 범위와 로컬 Git 인증은 별개다. 현재 연결 계정의 읽기 확인만으로 다른 ChatGPT 대화의 접근 성공을 선언하지 않는다. 이 작업에서 저장소 읽기가 성공해도 그 범위를 명시한다.
 
-사용자는 ChatGPT에서 GitHub 앱 연결 상태를 확인하고 필요한 경우 ERPModuleV2 저장소를 허용한 뒤, 새 대화에서 저장소 주소와 `AGENTS.md`, `docs/STATUS.md`를 읽도록 요청한다. 서비스 UI의 연결·승인이 필요하면 사용자가 직접 처리한다. 비밀번호·PAT·토큰을 프롬프트로 전달하지 않는다. 해당 ChatGPT 대화에서 실제 파일 읽기 결과가 확인될 때까지 접근 검증은 NOT TESTED다.
+**2026-12-04 접근 검증 PASS:** 사용자가 ChatGPT에서 ERPModuleV2 Private 저장소의 AGENTS.md, docs/STATUS.md, ROADMAP.md, PROJECT_CONTEXT.md, MODULE_CATALOG.md를 실제 읽고 원격 main `2eac2c0`을 확인했다고 보고했다. 근거는 사용자 측 실제 확인이며 Codex가 그 별도 대화를 대신 조작한 것은 아니다. 이 결과는 해당 계정/대화·확인 커밋의 범위로 남기고 모든 미래 연결 성공으로 확대하지 않는다.
 
-짧은 요청 예: “현재 상태 확인해”, “다음 단계 진행해”, “5단계 진행해”, “5~7단계 연속 진행해”, “기존 모듈을 재사용해”. 단계 정의와 승인 경계는 AGENTS/ROADMAP을 따른다. 6~7단계 상세 범위가 아직 없으면 기능을 임의로 정하지 않는다.
+다른 계정/대화에서 연결할 때는 GitHub 앱 연결·필요 저장소 허용 후 실제 파일 읽기를 확인한다. 서비스 UI의 인증·권한 승인이 필요하면 사용자가 직접 처리한다. 비밀번호·PAT·토큰을 프롬프트로 전달하지 않는다. 기존 확인 이후 다른 PC 설치 등 무관한 NOT TESTED 항목은 그대로다.
+
+짧은 요청 예: “현재 상태 확인해”, “다음 단계 진행해”, “6단계 진행해”, “6~7단계 연속 진행해”, “기존 모듈을 재사용해”. 5단계 설계 완료 후 다음 단계는 Audit Log이며, 상세 정의와 DB 승인 조건은 ROADMAP을 따른다. 설계 문서의 존재는 6~8단계 구현 승인이 아니다.

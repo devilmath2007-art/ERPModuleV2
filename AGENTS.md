@@ -61,5 +61,6 @@
 - 단계 범위·완료 조건: `docs/ROADMAP.md`
 - 현재 상태·다음 작업: `docs/STATUS.md`
 - 모듈 후보: `docs/MODULE_CATALOG.md`
+- 재사용 구조 설계: `docs/MODULE_REUSE_DESIGN.md` (재사용·후속 기능 접점 작업 시 확인)
 - 기존 업무 세부 대응: `docs/react-feature-map.md` (과거 검증 수치와 현재 상태를 구분)
 - 개발/검증 이력: `docs/ERPModuleV2/`의 단계별 기록. 기존 AGENTS 원문 보존본은 `stage2-4-2026-12-04/기존AGENTS-보존본.md`이며 과거 단계의 역사자료로만 읽는다.
