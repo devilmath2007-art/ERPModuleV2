@@ -70,3 +70,9 @@ GitHub 업로드 전 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File sc
 `setup.bat`는 분석 활성 시 `python/.venv`와 고정 requirements.lock을 설치/점검한다. `check-env.bat`는 내부 인증 health를 점검하며, `start.bat`는 Python 준비 후 Java를 시작한다. Java 시작 실패 시 이번에 새로 시작한 Python만 정상 종료한다. `stop.bat`는 실행 ID·PID·생성시각·실행 경로가 일치하는 양쪽 프로세스만 정상 종료한다. IDE/직접 Java 실행에서는 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\Analytics.ps1 -Action Start`로 Python을 따로 실행하고 같은 명령의 `-Action Stop`으로 종료한다. 분석 비활성에서는 Python 설치·실행이 필수가 아니다.
 
 EMP2 화면의 “점수 구간 분포 분석”은 기존 기간 검증·EMP2_READ를 재사용한다. Java가 Oracle를 읽고 비식별 점수만 loopback FastAPI에 전달한다. Python에는 DB 자격정보를 전달하지 않는다. 분석 장애는 분석 요청만 실패시키며 기존 통계·업무 API는 유지한다. Python 계약·테스트는 [python/README.md](python/README.md)를 참고한다.
+
+## 2026-12-06 EMP3 9-11~9-12
+
+신규 Oracle 적용·복구/재개·안전 조회/관리 API·변경 가능한 연구 계산 설정은 [EMP3 구현 계약](docs/emp3/IMPLEMENTATION.md)을 따른다. 기존 데이터·시퀀스·V1은 보존하고 신규 E3_28테이블 및 검증 합성 full 경계만 적용했다. 현재 실제 계정에 인사/급여/평가 권한을 자동 부여하지 않으며, 신규 API는 명시한 행/필드/기간 grant가 없으면403이다. 백엔드만 구현했으며 React 화면/통합 챗봇은 이번 범위 밖이다.
+
+초기 연구 설정은 외부 Spring 속성 `erp.emp3.cap=120`, `floor=0`, `alpha=0`, `min-actual=.9`, `default-score=60`, `allow-estimated=false`, `tolerance=10`, `ordinal-points=0,25,50,75,100`, `scale=2`를 쓴다. 설정 prefix는 모두 `erp.emp3.`이며 OS 환경변수(예: ERP_EMP3_MIN_ACTUAL), 별도 외부 properties 또는 실행 인수로 바꾼다. 모델 항목의 가중치/정책/기본값/c/상한은 새 버전으로 관리한다. 키/비밀번호는 인수로 전달하지 않는다. `ERP_EMP3_ENABLED=false`로 신규 HTTP 경로를 비활성화할 수 있다.

@@ -1,0 +1,106 @@
+[
+  {
+    "basis": "BEFORE_LABOR",
+    "cost": "118",
+    "expected": {
+      "basis": "BEFORE_LABOR",
+      "cost_efficiency": "1.016949152542372881355932203389831",
+      "net_value": "2",
+      "salary_efficiency": "1.2",
+      "state": "KNOWN"
+    },
+    "salary": "100",
+    "value": "120"
+  },
+  {
+    "basis": "AFTER_LABOR",
+    "cost": "118",
+    "expected": {
+      "basis": "AFTER_LABOR",
+      "cost_efficiency": "1.016949152542372881355932203389831",
+      "net_value": "120",
+      "salary_efficiency": "1.2",
+      "state": "KNOWN"
+    },
+    "salary": "100",
+    "value": "120"
+  },
+  {
+    "basis": "BEFORE_LABOR",
+    "cost": "118",
+    "expected": {
+      "basis": "BEFORE_LABOR",
+      "cost_efficiency": "-0.1694915254237288135593220338983051",
+      "net_value": "-138",
+      "salary_efficiency": "-0.2",
+      "state": "KNOWN"
+    },
+    "salary": "100",
+    "value": "-20"
+  },
+  {
+    "basis": "AFTER_LABOR",
+    "cost": "118",
+    "expected": {
+      "basis": "AFTER_LABOR",
+      "cost_efficiency": "-0.1694915254237288135593220338983051",
+      "net_value": "-20",
+      "salary_efficiency": "-0.2",
+      "state": "KNOWN"
+    },
+    "salary": "100",
+    "value": "-20"
+  },
+  {
+    "basis": "BEFORE_LABOR",
+    "cost": "0",
+    "expected": {
+      "basis": "BEFORE_LABOR",
+      "cost_efficiency": "",
+      "net_value": "10",
+      "salary_efficiency": "",
+      "state": "ZERO_COST"
+    },
+    "salary": "0",
+    "value": "10"
+  },
+  {
+    "basis": "AFTER_LABOR",
+    "cost": "0",
+    "expected": {
+      "basis": "AFTER_LABOR",
+      "cost_efficiency": "",
+      "net_value": "10",
+      "salary_efficiency": "",
+      "state": "ZERO_COST"
+    },
+    "salary": "0",
+    "value": "10"
+  },
+  {
+    "basis": "BEFORE_LABOR",
+    "cost": "",
+    "expected": {
+      "basis": "BEFORE_LABOR",
+      "cost_efficiency": "",
+      "net_value": "",
+      "salary_efficiency": "",
+      "state": "MISSING_COST"
+    },
+    "salary": "",
+    "value": "10"
+  },
+  {
+    "basis": "AFTER_LABOR",
+    "cost": "",
+    "expected": {
+      "basis": "AFTER_LABOR",
+      "cost_efficiency": "",
+      "net_value": "10",
+      "salary_efficiency": "",
+      "state": "MISSING_COST"
+    },
+    "salary": "",
+    "value": "10"
+  }
+]

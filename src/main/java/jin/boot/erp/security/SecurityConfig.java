@@ -65,6 +65,9 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/auth/check-username", "/api/csrf").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/auth/me", "/api/auth/events", "/api/csrf").hasAnyRole("DEVELOPER", "OPERATOR", "USER")
                 .requestMatchers("/api/admin/**", "/AccountPermissionsView").hasRole("DEVELOPER")
+                // EMP3 capabilities are checked against current DB grants in every service.
+                // No DEVELOPER/USER fallback grants access to HR, compensation or appraisals.
+                .requestMatchers("/api/emp3/**").authenticated()
                 .requestMatchers(HttpMethod.HEAD, "/api/auth/me", "/api/csrf").hasAnyRole("DEVELOPER", "OPERATOR", "USER")
                 .requestMatchers(HttpMethod.GET, "/api/dept/selectAll", "/api/dept/select/{deptno}", "/api/dept/check")
                     .access(permissionAccess("DEPT_READ", true))

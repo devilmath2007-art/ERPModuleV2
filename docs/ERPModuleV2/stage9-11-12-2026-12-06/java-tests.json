@@ -1,0 +1,35 @@
+{
+  "tests": 253,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 1,
+  "pass": 252,
+  "status": "PASS",
+  "emp3_suites": [
+    {
+      "name": "jin.boot.erp.emp3.Emp3CalculatorTest",
+      "tests": 7,
+      "failures": 0
+    },
+    {
+      "name": "jin.boot.erp.emp3.Emp3PolicyIntegrationTest",
+      "tests": 5,
+      "failures": 0
+    },
+    {
+      "name": "jin.boot.erp.emp3.Emp3RehearsalTest",
+      "tests": 8,
+      "failures": 0
+    },
+    {
+      "name": "jin.boot.erp.Emp3AuthorizedHttpIntegrationTest",
+      "tests": 1,
+      "failures": 0
+    },
+    {
+      "name": "jin.boot.erp.Emp3HttpIntegrationTest",
+      "tests": 1,
+      "failures": 0
+    }
+  ]
+}

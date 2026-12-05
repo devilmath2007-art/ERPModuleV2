@@ -19,6 +19,9 @@ import static jin.boot.erp.audit.AuditEntry.*;
 /** Writes only the newly approved audit table. Never creates/changes business or account data. */
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT,properties="erp.audit.enabled=true")
 @Import(SecurityTestAccounts.class)
+// Existing audit persistence tests commit rows; require an explicit write-test opt-in.
+// Ordinary regression reuses their last approved result instead of writing shared Oracle.
+@org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable(named="ERP_AUDIT_WRITE_INTEGRATION",matches="true")
 class AuditReadIntegrationTest {
     @Autowired AuditStore store; @Autowired JdbcTemplate jdbc; @Autowired PlatformTransactionManager manager;
     @LocalServerPort int port;

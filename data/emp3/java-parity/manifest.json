@@ -1,0 +1,17 @@
+{
+  "aggregate_cases": 2509,
+  "allocation_cases": 482,
+  "formula_cases": 19,
+  "reference": "Python9-10 unchanged arithmetic, cap120 alpha0 EXCLUDE actual-share.9",
+  "reference_sha256": {
+    "experiments.py": "52104b94b059238d0de5e74153f7a1d460885194f216e7ea29e8029ee2f00114",
+    "scoring.py": "6474275b0616451494942310f587e04f77c2844d94e80325b35e723448069dd6"
+  },
+  "sha256": {
+    "aggregate.json": "d57f3c113aeb207d954917a9bc4317da168cc648d3fc1192ac7fb22df1612e8f",
+    "contribution.json": "89f7b15efdbb7c16847e7f67585138ccebbf40377764d66a97a464321db6ddc9",
+    "economic.json": "46a66f1d6b7d6bcb211493406ad8208dddaf2f8635946f8b0e7815f3875657b9",
+    "formula.json": "e4cd802e18055ff6a58219d4439cc93a28d9310a5d43196d2b6ffac0ec9e2e49"
+  },
+  "source_manifest_sha256": "cf02ed65c2c64da8f73131afa136e129cc3e391f31a70cb8cde0d797e6859597"
+}

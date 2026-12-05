@@ -3,3 +3,4 @@
 /db/design/emp3/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 # Generator/experiment source fingerprints must not depend on Windows checkout EOL.
 /python/emp3_lab/** text eol=lf
+/db/migrations/011_emp3.sql -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

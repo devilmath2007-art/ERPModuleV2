@@ -66,3 +66,7 @@ AI는 Java의 datasetKind·기간·행/필드 인가/안전 DTO·도구 allowlis
 9-9 구현 피드백: 비율을 단순 평균하지 않도록 OBSERVATION.NUMERATOR/DENOMINATOR, 시간 겹침을 실제 판정하도록 TIME_ENTRY.START_MINUTE/END_MINUTE를 추가했다. 따라서 최초236컬럼에서240컬럼으로 정밀화했다. 테이블/FK 수는 그대로이며 실제 Oracle 변경은 없다.
 
 현 연구 자료의 ASSIGNMENT는 단일 주 소속 중심이다. 관리 겸직은 RESPONSIBILITY에 별도로 표현한다. 실제 복수 보조 고용/소속을 운영할 때는 주/보조 구분과 기간별 FTE/인원 집계 규칙을9-11 적용 전 설계 검토에 포함하고 검증해야 한다. 현 샘플이 모든 고용 형태를 검증했다고 해석하지 않는다.
+
+## 9-11 실제 적용 갱신 (2026-12-06)
+
+사용자 별도 DDL/합성 적재 승인으로 리허설 후 실제 SCOTT/FREEPDB1에 적용 완료했다. 위 설계 당시 NOT TESTED/미적용 표시는 그 시점 결과다. Oracle 예약어 SHARE의 인용만 반영한 배포SQL은 db/migrations/011_emp3.sql이다. 논리28테이블/240컬럼/77FK 유지, 실제86인덱스·FK 선두77/77 커버·활성/검증 제약·전체2,759,026셀 왕복 PASS. 리허설 전체 적재 rollback 및 재적재/commit·기존6테이블 지문/암호화 백업 복호 확인 PASS. [완료 체크포인트](../ERPModuleV2/stage9-11-12-2026-12-06/9-11-CHECKPOINT.md)와 [운영 계약](IMPLEMENTATION.md)을 우선한다. 원 설계 산출물은 역사적·논리 계약으로 보존한다. 기존 DEPT/EMP/EMP2의 구조는 변경하지 않았다.

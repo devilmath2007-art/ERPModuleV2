@@ -45,3 +45,9 @@ EMP3 9-1~9-7은 설계 후보이며 구현된 새 모듈이 아니다. 실제 �
 | SSE 송신/재동기화 | 기존 security/PermissionEvents.java, api/authState.js/authApi.js | 기존 인증/세션 결합 유지. 송신4개·대기128·연결당 병합, 최신 권한 재조회. 새 DB/브로커 없음. SseResilienceTest·기존 SSE HTTP/권한·live-permissions 테스트 |
 | Java 분석 경계 | analytics/*.java, Emp2Service.validateRange, SecurityConfig, emp2/DistributionPanel.jsx·api/analyticsApi.js | EMP2 SELECT 전용, EMP2_READ, ANALYTICS 활성 설정은 README 참조. Python 실패는 업무 기능과 격리. AnalyticsClient/Service/ReadIntegrationTest, opt-in AnalyticsPythonIntegrationTest·analytics-ui 테스트 |
 | 내부 분포 계산/실행 관리 | python/app, requirements.lock, scripts/Analytics.ps1, 기존 Project*.ps1 | Python3.12·FastAPI/Uvicorn, 별도 DB 없음. loopback·내부 키·최소 환경·별도 실행 ID/PID. 목적/계약/테스트는 python/README.md. Python unittest·Test-AnalyticsScripts.ps1, .venv/키/실행 로그 업로드 금지 |
+
+## 9-11~9-12 재사용/추가 모듈
+
+- Java emp3/*.java: JdbcTemplate·기존 Security/CSRF·트랜잭션을 재사용하는 조직/인사·보수/원가/성과/귀속·모델/평가 버전/계산/행·필드·기간 인가·안전 조회/사전. 필요 DB는 승인된 E3_28테이블 및 기존 ACCOUNT SELECT. 설정/실제 사용/권한 분리는 [IMPLEMENTATION](emp3/IMPLEMENTATION.md). 기존12개 권한과 DEVELOPER를 HR로 해석하지 않는다. 테스트는 emp3/*Test, Emp3HttpIntegrationTest, Emp3AuthorizedHttpIntegrationTest 및 기존 전체 회귀다.
+- scripts/Emp3Schema.java·Emp3-Oracle.ps1·New-Emp3Rehearsal.ps1: 기존 Project.Common의 환경/JDK/JDBC/ACL 재사용. 새 스키마 리허설·명시 수동 DDL/트랜잭션 적재·복구/왕복·기존6테이블 암호화 백업/보존·메타데이터 검사. 자동 앱 초기화가 아니며 현재 적용된 환경에 create/load를 반복하지 않는다.
+- python/emp3_lab/oracle_plan.py: 기존 스키마/합성 manifest를 재사용한28개 typed/hash load plan, DB 접속 없음. java_vectors.py: 변경하지 않은 Python 식/원장으로 Java 동등성 자료를 결정적으로 출력. 목적/명령은 IMPLEMENTATION, 신규 단위 검증은 test_oracle_plan.py. 기존 생성/8백만 의미 검증은 동일 원천 hash로 재사용한다.

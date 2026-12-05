@@ -1,0 +1,287 @@
+[
+  {
+    "actual": "80",
+    "c": 0,
+    "expected": {
+      "c": "0",
+      "clipped": "80",
+      "raw": "80",
+      "score": "80.00",
+      "status": "OK",
+      "type": "INCREASE"
+    },
+    "kind": "INCREASE",
+    "previous": null,
+    "target": "100"
+  },
+  {
+    "actual": "80",
+    "c": 1,
+    "expected": {
+      "c": "1",
+      "clipped": "80.19801980198019801980198019801980",
+      "raw": "80.19801980198019801980198019801980",
+      "score": "80.20",
+      "status": "OK",
+      "type": "INCREASE"
+    },
+    "kind": "INCREASE",
+    "previous": null,
+    "target": "100"
+  },
+  {
+    "actual": "80",
+    "c": 10,
+    "expected": {
+      "c": "10",
+      "clipped": "81.81818181818181818181818181818182",
+      "raw": "81.81818181818181818181818181818182",
+      "score": "81.82",
+      "status": "OK",
+      "type": "INCREASE"
+    },
+    "kind": "INCREASE",
+    "previous": null,
+    "target": "100"
+  },
+  {
+    "actual": "80",
+    "c": 0,
+    "expected": {
+      "c": "0",
+      "clipped": "120",
+      "raw": "125",
+      "score": "120.00",
+      "status": "OK",
+      "type": "DECREASE"
+    },
+    "kind": "DECREASE",
+    "previous": null,
+    "target": "100"
+  },
+  {
+    "actual": "80",
+    "c": 1,
+    "expected": {
+      "c": "1",
+      "clipped": "120",
+      "raw": "124.6913580246913580246913580246914",
+      "score": "120.00",
+      "status": "OK",
+      "type": "DECREASE"
+    },
+    "kind": "DECREASE",
+    "previous": null,
+    "target": "100"
+  },
+  {
+    "actual": "80",
+    "c": 10,
+    "expected": {
+      "c": "10",
+      "clipped": "120",
+      "raw": "122.2222222222222222222222222222222",
+      "score": "120.00",
+      "status": "OK",
+      "type": "DECREASE"
+    },
+    "kind": "DECREASE",
+    "previous": null,
+    "target": "100"
+  },
+  {
+    "actual": "95",
+    "c": 0,
+    "expected": {
+      "c": "0",
+      "clipped": "50.0",
+      "raw": "50.0",
+      "score": "50.00",
+      "status": "OK",
+      "type": "PROXIMITY"
+    },
+    "kind": "PROXIMITY",
+    "previous": null,
+    "target": "100"
+  },
+  {
+    "actual": "4",
+    "c": 0,
+    "expected": {
+      "c": "0",
+      "clipped": "100",
+      "raw": "100",
+      "score": "100.00",
+      "status": "OK",
+      "type": "THRESHOLD"
+    },
+    "kind": "THRESHOLD",
+    "previous": null,
+    "target": "4"
+  },
+  {
+    "actual": "3",
+    "c": 0,
+    "expected": {
+      "c": "0",
+      "clipped": "75",
+      "raw": "75",
+      "score": "75.00",
+      "status": "OK",
+      "type": "STEP"
+    },
+    "kind": "STEP",
+    "previous": null,
+    "target": null
+  },
+  {
+    "actual": "4",
+    "c": 0,
+    "expected": {
+      "c": "0",
+      "clipped": "75",
+      "raw": "75",
+      "score": "75.00",
+      "status": "OK",
+      "type": "QUALITATIVE"
+    },
+    "kind": "QUALITATIVE",
+    "previous": null,
+    "target": null
+  },
+  {
+    "actual": "-20",
+    "c": 0,
+    "expected": {
+      "c": "0",
+      "clipped": "0",
+      "raw": "-20",
+      "score": "0.00",
+      "status": "OK",
+      "type": "ECONOMIC"
+    },
+    "kind": "ECONOMIC",
+    "previous": null,
+    "target": "100"
+  },
+  {
+    "actual": "110",
+    "c": 0,
+    "expected": {
+      "c": "0",
+      "clipped": "100",
+      "raw": "100",
+      "score": "100.00",
+      "status": "OK",
+      "type": "GROWTH"
+    },
+    "kind": "GROWTH",
+    "previous": "100",
+    "target": "10"
+  },
+  {
+    "actual": "0",
+    "c": 0,
+    "expected": {
+      "c": "0",
+      "clipped": "",
+      "raw": "",
+      "score": "",
+      "status": "ZERO_DENOMINATOR",
+      "type": "DECREASE"
+    },
+    "kind": "DECREASE",
+    "previous": null,
+    "target": "100"
+  },
+  {
+    "actual": "0",
+    "c": 1,
+    "expected": {
+      "c": "1",
+      "clipped": "120",
+      "raw": "10100",
+      "score": "120.00",
+      "status": "OK",
+      "type": "DECREASE"
+    },
+    "kind": "DECREASE",
+    "previous": null,
+    "target": "100"
+  },
+  {
+    "actual": "0",
+    "c": 10,
+    "expected": {
+      "c": "10",
+      "clipped": "120",
+      "raw": "1100",
+      "score": "120.00",
+      "status": "OK",
+      "type": "DECREASE"
+    },
+    "kind": "DECREASE",
+    "previous": null,
+    "target": "100"
+  },
+  {
+    "actual": "0",
+    "c": 0,
+    "expected": {
+      "c": "0",
+      "clipped": "",
+      "raw": "",
+      "score": "",
+      "status": "NO_TARGET",
+      "type": "INCREASE"
+    },
+    "kind": "INCREASE",
+    "previous": null,
+    "target": "0"
+  },
+  {
+    "actual": "0",
+    "c": 1,
+    "expected": {
+      "c": "1",
+      "clipped": "",
+      "raw": "",
+      "score": "",
+      "status": "NO_TARGET",
+      "type": "INCREASE"
+    },
+    "kind": "INCREASE",
+    "previous": null,
+    "target": "0"
+  },
+  {
+    "actual": "0",
+    "c": 10,
+    "expected": {
+      "c": "10",
+      "clipped": "",
+      "raw": "",
+      "score": "",
+      "status": "NO_TARGET",
+      "type": "INCREASE"
+    },
+    "kind": "INCREASE",
+    "previous": null,
+    "target": "0"
+  },
+  {
+    "actual": "10",
+    "c": 0,
+    "expected": {
+      "c": "0",
+      "clipped": "",
+      "raw": "",
+      "score": "",
+      "status": "MISSING_OR_ZERO_COST",
+      "type": "ECONOMIC"
+    },
+    "kind": "ECONOMIC",
+    "previous": null,
+    "target": "0"
+  }
+]
