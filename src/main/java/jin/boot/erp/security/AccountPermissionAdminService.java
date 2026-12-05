@@ -18,6 +18,9 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 @Transactional(readOnly = true)
 public class AccountPermissionAdminService {
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    private jin.boot.erp.audit.AuditTrail audit;
+
     public record AccountSummary(Long id, String username, String role, boolean enabled, long permissionCount) {}
     public record PermissionView(Long id, String code, String name) {}
     public record AccountGrants(AccountSummary account, List<PermissionView> permissions) {}
@@ -69,7 +72,10 @@ public class AccountPermissionAdminService {
         assignments.deleteAll(revoked);
         assignments.saveAll(added);
         assignments.flush(); // 실패 시 트랜잭션 전체 롤백. 알림은 COMMIT 이후에만 전달한다.
-        if (!revoked.isEmpty() || !added.isEmpty()) events.publishEvent(new PermissionEvents.Changed(account.getUsername()));
+        if (!revoked.isEmpty() || !added.isEmpty()) {
+            events.publishEvent(new PermissionEvents.Changed(account.getUsername()));
+        if (audit != null) audit.success(jin.boot.erp.audit.AuditEntry.Domain.ACCOUNT, jin.boot.erp.audit.AuditEntry.Action.PERMISSIONS, id);
+        }
         return grants(account, assignments.findAssignments(id));
     }
     private AccountGrants grants(Account account, List<AccountPermission> rows) {

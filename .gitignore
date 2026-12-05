@@ -28,7 +28,7 @@ src/main/resources/static/react/
 docs/ERPModuleV2/**/evidence/
 docs/ERPModuleV2/stage1-2026-12-04/*.csv
 docs/ERPModuleV2/stage2-4-2026-12-04/*.csv
-# Future Python outputs (no Python module introduced)
+# Local Python environments and generated outputs
 .venv/
 venv/
 __pycache__/

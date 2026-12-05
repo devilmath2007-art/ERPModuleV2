@@ -49,7 +49,7 @@ async function home(domains=['DEPT','EMP','EMP2']) {
   const source=['api/authState.js','permissionNavigation.js','homeDescriptions.js'].map(file=>fs.readFileSync(path.join(__dirname,file),'utf8').replace(/^import .*;\r?\n/gm,'').replace(/export /g,'')).join('\n');
   vm.runInContext(source+'\nglobalThis.start=startHomeDescriptions;',context);
   const stop=context.start();
-  return{nodes,requests,events,documentEvents,navigation,stop,async flush(){await Promise.resolve();await Promise.resolve();}};
+  return{nodes,requests,events,documentEvents,navigation,stop,async flush(){for(let i=0;i<8;i++)await Promise.resolve();}};
 }
 test('home applies actual auth response to existing descriptions and keeps inaccessible cards hidden',async()=>{
   const s=await home();s.requests[0].resolve({data:operator(['DEPT_READ'])});await s.flush();
@@ -66,7 +66,7 @@ test('account or permission changes refresh the server-rendered cards without st
   }
 });
 test('late responses cannot advertise capabilities from an old account',async()=>{
-  const s=await home();s.events.get('pageshow')();
+  const s=await home();s.events.get('pagehide')();s.events.get('pageshow')();
   s.requests[1].resolve({data:operator(['DEPT_READ'])});await s.flush();
   s.requests[0].resolve({data:developer});await s.flush();
   assert.equal(s.nodes[0].textContent,'부서 조회 기능을 사용할 수 있습니다.');assert.deepEqual(s.navigation,[]);s.stop();

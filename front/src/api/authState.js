@@ -1,70 +1,61 @@
 import { getCurrentUser } from './authApi.js';
 
-// 재연결과 포커스 복귀에서도 재조회하여 놓친 변경 알림을 복구한다.
+// One stream, one in-flight state request, and at most one follow-up per observer.
 export function watchCurrentUser({ onUser, onChecking = () => {}, onError }) {
-  let active = true, revision = 0, stream, fallback, username, loggingOut=false;
-  const refresh = () => {
-    if (loggingOut) return;
-    const current = ++revision;
-    onChecking();
-    getCurrentUser().then(({ data }) => {
-      if (active && current === revision) {
-        if (username !== undefined && username !== data.username) {
-          stream?.close(); clearInterval(fallback); fallback = undefined; connect();
-        }
-        username = data.username;
-        onUser(data);
-        if (!stream) connect();
-        if (typeof window.dispatchEvent === 'function' && typeof CustomEvent !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('erp-current-user', {detail: data}));
-          if (data.role === 'DEVELOPER') window.dispatchEvent(new CustomEvent('erp-approvals-changed'));
-        }
-      }
-    }).catch(error => {
-      if (!active || current !== revision) return;
-      if (error?.response?.status === 401) {
-        stream?.close(); stream=undefined; clearInterval(fallback); fallback=undefined;
-        if (typeof window.dispatchEvent === 'function' && typeof CustomEvent !== 'undefined') window.dispatchEvent(new CustomEvent('erp-current-user',{detail:null}));
-      }
-      onError(error);
-    });
-  };
-  const visible = () => { if (document.visibilityState === 'visible') refresh(); };
-  for (const event of ['focus', 'pageshow', 'erp-auth-changed']) window.addEventListener(event, refresh);
-  document.addEventListener('visibilitychange', visible);
-  const connect = () => {
-    if (typeof EventSource === 'undefined') return;
-    const connection = new EventSource('/api/auth/events'); stream = connection;
-    connection.addEventListener('permissions-changed', () => { if (active && stream === connection) refresh(); });
-    connection.addEventListener('approval-pending-changed', () => { if (active && stream === connection) refresh(); });
-    connection.addEventListener('session-ended', event => {
-      if (!active || stream !== connection) return;
-      connection.close();stream=undefined;clearInterval(fallback);fallback=undefined;
-      if(event?.data==='logout') { loggingOut=true;revision++;onError({response:{status:401}}); }
-      else refresh();
-    });
-    connection.onopen = () => {
-      if (active && stream === connection) { clearInterval(fallback); fallback = undefined; refresh(); }
-    };
-    connection.onerror = () => {
-      if (active && stream === connection && !fallback) { fallback = setInterval(visible, 60_000); refresh(); }
-    };
-  };
-  connect();
-  const hide = () => { stream?.close();stream=undefined;clearInterval(fallback);fallback=undefined; };
-  const logout = event => {
-    if(event.target?.tagName === 'FORM' && new URL(event.target.action,window.location.href).pathname === '/logout') {
-      loggingOut=true;revision++;hide();
+  let active=true, paused=false, revision=0, stream, fallback, username, loggingOut=false, flight, pending=false;
+  const closeStream=()=>{stream?.close();stream=undefined;clearInterval(fallback);fallback=undefined;};
+  const invalidate=()=>{revision++;pending=false;flight?.controller?.abort();flight=undefined;};
+  const dispatchUser=data=>{
+    if(typeof window.dispatchEvent==='function'&&typeof CustomEvent!=='undefined') {
+      window.dispatchEvent(new CustomEvent('erp-current-user',{detail:data}));
+      if(data?.role==='DEVELOPER')window.dispatchEvent(new CustomEvent('erp-approvals-changed'));
     }
   };
-  document.addEventListener('submit',logout,true);
-  window.addEventListener('pagehide',hide);
-  refresh();
-  return () => {
-    active = false; revision++; stream?.close(); clearInterval(fallback);
-    window.removeEventListener('pagehide',hide);
-    document.removeEventListener('submit',logout,true);
-    for (const event of ['focus', 'pageshow', 'erp-auth-changed']) window.removeEventListener(event, refresh);
-    document.removeEventListener('visibilitychange', visible);
+  const refresh=()=>{
+    if(!active||paused||loggingOut)return;
+    const current=++revision;onChecking();
+    if(flight){pending=true;return;}
+    const request={controller:typeof AbortController==='undefined'?undefined:new AbortController()};flight=request;
+    getCurrentUser(request.controller?.signal).then(({data})=>{
+      if(!active||paused||loggingOut||current!==revision)return;
+      if(username!==undefined&&username!==data.username)closeStream();
+      username=data.username;onUser(data);if(!stream)connect();dispatchUser(data);
+    }).catch(error=>{
+      if(!active||paused||loggingOut||current!==revision||request.controller?.signal.aborted)return;
+      if([401,403].includes(error?.response?.status)){closeStream();pending=false;dispatchUser(null);}
+      onError(error);
+    }).finally(()=>{
+      if(flight!==request)return;
+      flight=undefined;
+      if(pending&&active&&!paused&&!loggingOut){pending=false;refresh();}
+    });
+  };
+  const visible=()=>{if(document.visibilityState==='visible'){paused=false;refresh();}};
+  const resume=()=>{paused=false;refresh();};
+  const connect=()=>{
+    if(!active||paused||loggingOut||stream||typeof EventSource==='undefined')return;
+    const connection=new EventSource('/api/auth/events');stream=connection;
+    const changed=()=>{if(active&&stream===connection)refresh();};
+    connection.addEventListener('permissions-changed',changed);
+    connection.addEventListener('approval-pending-changed',changed);
+    connection.addEventListener('session-ended',event=>{
+      if(!active||stream!==connection)return;
+      closeStream();invalidate();
+      if(event?.data==='logout'){loggingOut=true;onError({response:{status:401}});}
+      else refresh();
+    });
+    connection.onopen=()=>{if(active&&stream===connection){clearInterval(fallback);fallback=undefined;refresh();}};
+    connection.onerror=()=>{if(active&&stream===connection&&!fallback){fallback=setInterval(visible,60000);refresh();}};
+  };
+  const hide=()=>{paused=true;invalidate();closeStream();};
+  const logout=event=>{
+    if(event.target?.tagName==='FORM'&&new URL(event.target.action,window.location.href).pathname==='/logout'){loggingOut=true;hide();}
+  };
+  window.addEventListener('focus',visible);window.addEventListener('pageshow',resume);window.addEventListener('erp-auth-changed',refresh);
+  document.addEventListener('visibilitychange',visible);document.addEventListener('submit',logout,true);window.addEventListener('pagehide',hide);
+  connect();refresh();
+  return()=>{
+    active=false;hide();window.removeEventListener('focus',visible);window.removeEventListener('pageshow',resume);window.removeEventListener('erp-auth-changed',refresh);
+    document.removeEventListener('visibilitychange',visible);document.removeEventListener('submit',logout,true);window.removeEventListener('pagehide',hide);
   };
 }

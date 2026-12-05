@@ -9,7 +9,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import static org.springframework.http.HttpStatus.*;
 
-@RestControllerAdvice(assignableTypes = { EmpRestController.class, Emp2RestController.class })
+@RestControllerAdvice(assignableTypes = { EmpRestController.class, Emp2RestController.class, jin.boot.erp.analytics.AnalyticsController.class })
 public class ManagementRestErrors {
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<?> status(ResponseStatusException e) {

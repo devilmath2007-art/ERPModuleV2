@@ -50,9 +50,11 @@ setup/check/start/stop.bat → scripts/Project.ps1 → Project.Common.ps1로 공
 
 현재 모듈을 실제 분리하지 않는다. [5단계 설계](MODULE_REUSE_DESIGN.md)는 단일 WAR 안의 논리적 경계와 현재 인증/권한/SSE 결합을 명시한다. 상세 재사용 시에는 기존 코드/테스트 묶음을 선별하고 호스트의 설정 차이만 최소 수정한다.
 
-후속 단계의 번호와 범위는 6=Audit Log, 7=SSE 고도화, 8=Python·FastAPI 통합으로 2026-12-04 사용자 지시에 따라 설계했다. 상세 API/실패 정책/검증·DB 승인 조건은 [ROADMAP](ROADMAP.md)이 기준이다. 설계 완료와 구현 완료를 구분한다. 6단계 감사 저장은 기존 업무 보호를 위한 커밋 후 best-effort 안이며 무손실 감사를 보장하지 않는다. 전용 감사 테이블은 실제 DDL/쓰기 승인 전의 제안이다. 7단계는 최신 상태 재조회 방식과 기존 서버 인가를 유지한다. 8단계는 Java를 유일한 브라우저/DB 진입점으로 두고 Python에는 점수 분포 계산에 필요한 비식별 최소 값만 전달하며 기존 Java 통계를 대체하지 않는다.
+6=Audit Log, 7=SSE 고도화, 8=Python·FastAPI 통합은 2026-12-05 사용자 승인으로 구현했다. 상세 API/실패 정책/인수 조건은 [ROADMAP](ROADMAP.md), 실행 근거는 [6~8단계 기록](ERPModuleV2/stage6-8-2026-12-05/)을 따른다. 감사 저장은 커밋 후 REQUIRES_NEW best-effort이며 무손실 감사를 보장하지 않는다. 승인된 신규 ERP_AUDIT_LOG/ERP_AUDIT_LOG_SEQ와 인덱스만 적용했다. 기존 여섯 테이블·컬럼·시퀀스는 지문으로 보존 확인한다. 복구는 우선 V2 감사 비활성/이전 버전 복원이며 감사 기록/객체 삭제는 별도 승인 대상이다. V1 코드·쿼리·기존 스키마는 변경하지 않는다.
 
-FASTAPI_URL, FASTAPI_PORT, INTERNAL_API_KEY는 8단계 구현 후 분석 활성일 때만 사용할 예정이며 현재 필수 설정·구현이 아니다. OPENAI_API_KEY·ML·AI Agent는 더 이후의 별도 범위이고 8단계에서 강제로 도입하지 않는다.
+SSE는 기존 이벤트명·10분 연결·25초 heartbeat·3초 재연결을 유지한다. 제한된 비동기 송신 큐와 연결당 병합, 최신 수신 자격 재검사·원자적 종료, 프런트 GET 단일 진행/후속1개·늦은 응답 무효화·pagehide 정리를 사용한다. 영속 replay나 외부 브로커는 없다.
+
+분석은 ERP_ANALYTICS_ENABLED=false가 기본이며 활성일 때만 FASTAPI_URL/FASTAPI_PORT/INTERNAL_API_KEY를 요구한다. 검증 환경은 Python3.12.10, FastAPI0.165.1, Uvicorn0.55.0이며 전체 의존성은 python/requirements.lock에 고정한다. Java만 Oracle와 브라우저를 담당하고 Python은 loopback에서 비식별 점수 분포만 계산한다. 10,000점·본문1MiB·100구간 상한, 연결2초/응답5초/총7초 예산, 실패 시 분석만502/503/504로 격리한다. .venv와 실행 상태/로그는 Git 제외다. 공통 스크립트는 Python 자식 환경에서 DB 자격정보를 제거하고 각 실행 ID·PID·생성시각·경로를 검사한다. OPENAI_API_KEY·ML·AI Agent는 승인 범위 밖이다.
 
 ## 협업과 역사적 결정
 

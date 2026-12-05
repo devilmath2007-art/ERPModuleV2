@@ -1,3 +1,3 @@
 import axios from 'axios';
 
-export const getCurrentUser = () => axios.get('/api/auth/me');
+export const getCurrentUser = signal => axios.get('/api/auth/me', { signal, timeout: 5000 });

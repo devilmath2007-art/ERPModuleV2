@@ -12,6 +12,9 @@ import java.nio.charset.StandardCharsets;
 @Service
 @Transactional(readOnly = true)
 public class DeptService {
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    private jin.boot.erp.audit.AuditTrail audit;
+
     private final DeptRepository departments;
     private final JdbcTemplate jdbc;
 
@@ -30,6 +33,7 @@ public class DeptService {
             throw new IllegalArgumentException("이미 사용 중인 부서 번호입니다.");
         }
         departments.saveAndFlush(department);
+        if (audit != null) audit.success(jin.boot.erp.audit.AuditEntry.Domain.DEPT, jin.boot.erp.audit.AuditEntry.Action.CREATE, department.getDeptno().longValue());
     }
 
     @Transactional
@@ -41,6 +45,7 @@ public class DeptService {
         existing.setDname(input.getDname());
         existing.setLoc(input.getLoc());
         departments.saveAndFlush(existing);
+        if (audit != null) audit.success(jin.boot.erp.audit.AuditEntry.Domain.DEPT, jin.boot.erp.audit.AuditEntry.Action.UPDATE, id.longValue());
     }
 
     @Transactional
@@ -51,6 +56,7 @@ public class DeptService {
         if (count != null && count > 0) throw new IllegalArgumentException("소속 사원이 있는 부서는 삭제할 수 없습니다.");
         departments.delete(existing);
         departments.flush();
+        if (audit != null) audit.success(jin.boot.erp.audit.AuditEntry.Domain.DEPT, jin.boot.erp.audit.AuditEntry.Action.DELETE, id.longValue());
     }
 
     private void validate(Dept department) {

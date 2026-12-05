@@ -46,7 +46,7 @@ npm test
 npm run build
 ```
 
-전체 Java 테스트는 접근 가능한 기존 Oracle와 `.env`가 필요하다. 쓰기는 Mock, 실제 Oracle는 읽기 전용으로 검증한다. DB 구조·계정 초기화를 테스트 준비로 실행하지 않는다. 환경을 확보할 수 없으면 해당 통합 테스트를 NOT TESTED로 기록한다. `npm run lint`는 현재 의존성/생성물도 검사하여 경고가 많다. 성공 종료 코드와 경고 없는 상태를 혼동하지 않는다.
+전체 Java 테스트는 접근 가능한 기존 Oracle와 `.env`가 필요하다. 기존 업무 쓰기는 Mock, 실제 Oracle 업무 테이블은 읽기 전용으로 검증한다. `AuditReadIntegrationTest`만 승인된 신규 감사 테이블에 감사 기록을 쓴다. DB 구조·계정 초기화를 테스트 준비로 실행하지 않는다. 환경을 확보할 수 없으면 해당 통합 테스트를 NOT TESTED로 기록한다. `npm run lint`는 현재 의존성/생성물도 검사하여 경고가 많다. 성공 종료 코드와 경고 없는 상태를 혼동하지 않는다.
 
 | 경로 | 역할 |
 | --- | --- |
@@ -58,3 +58,13 @@ npm run build
 | docs | 설계·계획·상태·모듈 후보·단계별 기록 |
 
 GitHub 업로드 전 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\Test-RepositorySafety.ps1`를 실행한다. 검사 범위·결과와 Git 협업 절차는 [협업 문서](docs/COLLABORATION.md)를 따른다. 개발 작업 전에는 [AGENTS.md](AGENTS.md), [STATUS](docs/STATUS.md), 관련 [ROADMAP](docs/ROADMAP.md)을 확인한다.
+
+## 감사 로그와 선택적 Python 분석
+
+감사 저장은 기본 활성이다. 별도 승인된 DB 적용 절차와 비파괴 복구는 [db/README.md](db/README.md)를 따른다. 기존 DB를 자동 초기화하지 않는다. 감사 저장 실패는 업무 커밋을 되돌리지 않으며 안전한 경고·실패 카운터로 표시한다. 관리자 권한 화면의 감사 조회는 DEVELOPER만 사용할 수 있다.
+
+분석 기본값은 비활성(`ERP_ANALYTICS_ENABLED=false`)이다. 활성화할 경우 Python 3.12와 `.env`의 `ERP_ANALYTICS_ENABLED=true`, `FASTAPI_URL=http://127.0.0.1:8000`, `FASTAPI_PORT=8000`, 서버 전용 `INTERNAL_API_KEY`(32자 이상 무작위 값)가 필요하다. 키는 안전한 로컬 도구로 생성하여 보호된 `.env`에만 저장하고 화면·명령행·소스에 출력하지 않는다. 기존 DB 설정을 덮어쓰지 않는다. `.env.example`에는 실제 키를 넣지 않는다.
+
+`setup.bat`는 분석 활성 시 `python/.venv`와 고정 requirements.lock을 설치/점검한다. `check-env.bat`는 내부 인증 health를 점검하며, `start.bat`는 Python 준비 후 Java를 시작한다. Java 시작 실패 시 이번에 새로 시작한 Python만 정상 종료한다. `stop.bat`는 실행 ID·PID·생성시각·실행 경로가 일치하는 양쪽 프로세스만 정상 종료한다. IDE/직접 Java 실행에서는 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\Analytics.ps1 -Action Start`로 Python을 따로 실행하고 같은 명령의 `-Action Stop`으로 종료한다. 분석 비활성에서는 Python 설치·실행이 필수가 아니다.
+
+EMP2 화면의 “점수 구간 분포 분석”은 기존 기간 검증·EMP2_READ를 재사용한다. Java가 Oracle를 읽고 비식별 점수만 loopback FastAPI에 전달한다. Python에는 DB 자격정보를 전달하지 않는다. 분석 장애는 분석 요청만 실패시키며 기존 통계·업무 API는 유지한다. Python 계약·테스트는 [python/README.md](python/README.md)를 참고한다.

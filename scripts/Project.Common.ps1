@@ -42,7 +42,7 @@ function Get-ProjectSettings {
             $settings[$key] = ConvertFrom-PropertyValue $value
         }
     }
-    foreach ($key in @('DB_URL', 'DB_USERNAME', 'DB_PASSWORD', 'SERVER_PORT', 'ERP_REMEMBER_ME_KEY')) {
+    foreach ($key in @('DB_URL', 'DB_USERNAME', 'DB_PASSWORD', 'SERVER_PORT', 'ERP_REMEMBER_ME_KEY', 'ERP_ANALYTICS_ENABLED', 'FASTAPI_URL', 'FASTAPI_PORT', 'INTERNAL_API_KEY')) {
         $value = [Environment]::GetEnvironmentVariable($key, 'Process')
         if ($null -ne $value) { $settings[$key] = $value }
     }

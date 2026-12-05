@@ -13,6 +13,9 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 @Transactional(readOnly = true)
 public class RegistrationService {
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    private jin.boot.erp.audit.AuditTrail audit;
+
     public record AccountStatus(Long id, String username, String role, boolean enabled, boolean pending) {}
     public static class InvalidRegistration extends RuntimeException {
         private final Map<String, String> errors;
@@ -48,6 +51,7 @@ public class RegistrationService {
         account = accounts.saveAndFlush(account); // UNIQUE 제약으로 동시 중복 가입도 차단한다.
         pending.markNew(account.getId()); // 같은 JPA/JDBC 트랜잭션에서 처리한다.
         events.publishEvent(new PermissionEvents.ApprovalChanged());
+        if (audit != null) audit.success(jin.boot.erp.audit.AuditEntry.Domain.ACCOUNT, jin.boot.erp.audit.AuditEntry.Action.REGISTER, account.getId());
         return status(account, false, true);
     }
     public List<AccountStatus> pendingAccounts() {
@@ -66,6 +70,7 @@ public class RegistrationService {
         if (!pending.isPending(id)) throw new ResponseStatusException(HttpStatus.CONFLICT, "신규 승인 대기 계정이 아닙니다.");
         pending.approve(id); // ENABLED와 승인 표시만 변경한다. 비밀번호/ROLE/Permission은 건드리지 않는다.
         events.publishEvent(new PermissionEvents.ApprovalChanged());
+        if (audit != null) audit.success(jin.boot.erp.audit.AuditEntry.Domain.ACCOUNT, jin.boot.erp.audit.AuditEntry.Action.APPROVE, account.getId());
         return status(account, true, false);
     }
     private AccountStatus status(Account a, boolean enabled, boolean waiting) { return new AccountStatus(a.getId(), a.getUsername(), a.getRole(), enabled, waiting); }

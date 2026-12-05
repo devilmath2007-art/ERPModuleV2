@@ -3,6 +3,7 @@ import { Alert, Button, Form, Modal, Table } from 'react-bootstrap';
 import { getAllScores, getScoreById, getStatistics, createScore, updateScore, deleteScore, uploadScores } from '../api/emp2Api.js';
 import { scoreErrors, queryErrors, errorMessage, validDate, displayScoreDate, formatThreshold, belowScoreGroups } from '../validation.js';
 import Fields from '../Fields.jsx';
+import DistributionPanel from './DistributionPanel.jsx';
 
 const EMPTY = { name:'', point:'', scoreDate:'' };
 const QUERY = { start:'',end:'',basis:'point',threshold:'' };
@@ -97,6 +98,7 @@ export default function Emp2({ access = {}, authChecking = false } = {}) {
   const belowGroups=belowScoreGroups(rows,statistics,appliedQuery);
   const belowRecords=belowGroups.reduce((count,group)=>count+group.records.length,0);
   return <section className="container emp2-page"><h1>점수 관리</h1>
+    {access.read&&<details><summary>점수 구간 분포 분석</summary><DistributionPanel disabled={authChecking||busy}/></details>}
     {message&&<Alert variant="success">{message}</Alert>}{serverError&&!mode&&<Alert variant="danger">{serverError}</Alert>}
     {access.read && <><Form onSubmit={event=>{event.preventDefault();load(query,true);}} noValidate className="border rounded p-3 mb-2 emp2-search">
       <h2 className="h5 mb-2">미달자 검색</h2>

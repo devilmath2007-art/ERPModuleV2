@@ -39,6 +39,8 @@ tasks.named('test') {
     useJUnitPlatform()
     // 테스트 중에는 외부 환경변수와 관계없이 실제 ACCOUNT 초기화를 금지한다.
     systemProperty 'erp.bootstrap.enabled', 'false'
+    // Existing Oracle business tests must not implicitly write audit rows.
+    systemProperty 'erp.audit.enabled', 'false'
 }
 
 // 1. React 화면을 빌드한다.
@@ -73,4 +75,17 @@ def syncReact = tasks.register('syncReact', Sync) {
 // Gradle bootRun 실행과 WAR 빌드에도 적용된다.
 tasks.named('processResources') {
     dependsOn syncReact
+}
+
+// Explicit test-only, read-only-business browser fixture (mock identities; audit table writes only).
+tasks.register('reviewServer', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'jin.boot.erp.ReviewServer'
+    workingDir projectDir
+    systemProperty 'erp.bootstrap.enabled', 'false'
+    systemProperty 'erp.audit.enabled', 'true'
+    systemProperty 'erp.browser.enabled', 'false'
+    systemProperty 'erp.runtime.directory', layout.projectDirectory.dir('.runtime/review').asFile.absolutePath
+    systemProperty 'erp.runtime.id', UUID.randomUUID().toString()
 }

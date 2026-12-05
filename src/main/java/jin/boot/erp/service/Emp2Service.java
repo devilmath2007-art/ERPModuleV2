@@ -23,6 +23,9 @@ import jin.boot.erp.repository.Emp2Repository;
 @Service
 @Transactional(readOnly = true)
 public class Emp2Service {
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    private jin.boot.erp.audit.AuditTrail audit;
+
 
     private final Emp2Repository scores;
 
@@ -123,7 +126,7 @@ public class Emp2Service {
         );
     }
 
-    private void validateRange(LocalDate start, LocalDate end) {
+    public static void validateRange(LocalDate start, LocalDate end) {
         if ((start != null
                 && (start.getYear() < 1 || start.getYear() > 9999))
                 || (end != null
@@ -219,7 +222,9 @@ public class Emp2Service {
 
         validate(input);
 
-        return scores.saveAndFlush(input).getNo();
+        Long created = scores.saveAndFlush(input).getNo();
+        if (audit != null) audit.success(jin.boot.erp.audit.AuditEntry.Domain.EMP2, jin.boot.erp.audit.AuditEntry.Action.CREATE, created);
+        return created;
     }
 
     @Transactional
@@ -249,6 +254,7 @@ public class Emp2Service {
         existing.setScoreDate(input.getScoreDate());
 
         scores.saveAndFlush(existing);
+        if (audit != null) audit.success(jin.boot.erp.audit.AuditEntry.Domain.EMP2, jin.boot.erp.audit.AuditEntry.Action.UPDATE, id);
     }
 
     @Transactional
@@ -262,6 +268,7 @@ public class Emp2Service {
 
         scores.delete(existing);
         scores.flush();
+        if (audit != null) audit.success(jin.boot.erp.audit.AuditEntry.Domain.EMP2, jin.boot.erp.audit.AuditEntry.Action.DELETE, id);
     }
 
     @Transactional(rollbackFor = IOException.class)
@@ -340,6 +347,7 @@ public class Emp2Service {
             }
         }
 
+        if (audit != null) audit.success(jin.boot.erp.audit.AuditEntry.Domain.EMP2, jin.boot.erp.audit.AuditEntry.Action.CSV_IMPORT, null, (long) batch.totalRows());
         return batch.totalRows();
     }
 

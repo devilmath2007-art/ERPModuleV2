@@ -43,6 +43,7 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
             org.springframework.security.core.userdetails.UserDetailsService users,
             PasswordEncoder encoder,
+            org.springframework.beans.factory.ObjectProvider<jin.boot.erp.audit.AuditTrail> audits,
             org.springframework.beans.factory.ObjectProvider<PermissionEvents> events,
             @Value("${ERP_REMEMBER_ME_KEY:}") String rememberMeKey) throws Exception {
         var provider = new DaoAuthenticationProvider(users);
@@ -51,6 +52,7 @@ public class SecurityConfig {
         String key = rememberMeKey.isBlank() ? java.util.UUID.randomUUID().toString() : rememberMeKey;
         http.addFilterAfter(new LatestPermissionFilter(users, key),
                 org.springframework.security.web.authentication.rememberme.RememberMeAuthenticationFilter.class);
+        if (audits.getIfAvailable() != null) http.addFilterBefore(new jin.boot.erp.audit.AuditRequestFilter(audits.getObject()), org.springframework.security.web.csrf.CsrfFilter.class);
         var api = PathPatternRequestMatcher.withDefaults().matcher("/api/**");
         var unauthorized = new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED);
         var login = new LoginUrlAuthenticationEntryPoint("/login");
@@ -82,6 +84,9 @@ public class SecurityConfig {
                     .access(permissionAccess("EMP2_READ", true))
                 .requestMatchers(HttpMethod.HEAD, "/api/emp2/selectAll", "/api/emp2/select/{no}", "/api/emp2/statistics")
                     .access(permissionAccess("EMP2_READ", true))
+                .requestMatchers(HttpMethod.GET, "/api/analytics/emp2/distribution").access(permissionAccess("EMP2_READ", true))
+                .requestMatchers(HttpMethod.HEAD, "/api/analytics/emp2/distribution").access(permissionAccess("EMP2_READ", true))
+                .requestMatchers("/api/analytics/**").denyAll()
                 .requestMatchers(HttpMethod.POST, "/api/emp2/insert", "/api/emp2/upload").access(permissionAccess("EMP2_CREATE", false))
                 .requestMatchers(HttpMethod.PUT, "/api/emp2/update/{no}").access(permissionAccess("EMP2_UPDATE", false))
                 .requestMatchers(HttpMethod.DELETE, "/api/emp2/delete/{no}").access(permissionAccess("EMP2_DELETE", false))

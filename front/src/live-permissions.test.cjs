@@ -36,7 +36,7 @@ test('SSE changes menus and home cards on grant and revoke without reload; admin
 });
 test('disconnect uses one slow fallback, reconnect and focus catch missed notifications, teardown closes connection',async()=>{
   const s=live();await s.respond(['DEPT_READ']);s.stream.onerror();s.stream.onerror();assert.equal(s.timers.size,1);assert.equal(s.timers.get(1).ms,60000);
-  s.timers.get(1).fn();await s.respond(['DEPT_READ','EMP_READ']);assert.ok(s.nav.querySelector('[data-domain-menu="EMP"]'));
+  s.timers.get(1).fn();await s.respond(['DEPT_READ','EMP_READ']);await s.respond(['DEPT_READ','EMP_READ']);assert.ok(s.nav.querySelector('[data-domain-menu="EMP"]'));
   s.stream.onopen();assert.equal(s.timers.size,0);await s.respond(['DEPT_READ']);assert.equal(s.nav.querySelector('[data-domain-menu="EMP"]'),null);
   s.stream.events.get('permissions-changed')();s.requests.at(-1).reject({response:{status:503}});
   for(let i=0;i<4;i++)await Promise.resolve();
@@ -92,4 +92,20 @@ test('SSE demotion hides write-only menus and updates READ descriptions for USER
   assert.equal(s.nav.querySelector('[data-domain-menu="EMP"]'),null);
   const score=s.grid.querySelector('[data-domain-card="EMP2"]').querySelector('[data-domain-description]').textContent;
   assert.match(score,/조회/);assert.ok(!/등록|수정|삭제|CSV/.test(score));assert.equal(s.streams.length,1);s.stop();
+});
+
+
+test('burst signals coalesce into one in-flight request and one fresh follow-up without stale privileges',async()=>{
+  const s=live();for(let i=0;i<20;i++)s.stream.events.get('permissions-changed')();
+  assert.equal(s.requests.length,1);
+  await s.respond(['DEPT_READ','EMP_CREATE']);assert.equal(s.requests.length,2);
+  assert.equal(s.nav.querySelector('[data-domain-menu="EMP"]'),null);
+  await s.respond(['DEPT_READ']);assert.equal(s.requests.length,2);
+  assert.equal(s.nav.querySelector('[data-domain-menu="EMP"]'),null);s.stop();
+});
+
+test('hidden-page late response cannot create a new connection or restore old permissions',async()=>{
+  const s=live();s.events.get('pagehide')();await s.respond(['EMP_CREATE']);assert.equal(s.streams.length,1);
+  s.events.get('pageshow')();await s.respond(['DEPT_READ']);assert.equal(s.streams.length,2);
+  assert.equal(s.nav.querySelector('[data-domain-menu="EMP"]'),null);s.stop();assert.equal(s.events.size,0);
 });

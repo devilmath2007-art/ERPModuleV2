@@ -27,4 +27,13 @@
 - 계정/권한/승인은 현재 PermissionEvents의 중첩 이벤트와 SecurityConfig의 SSE 정리에 직접 의존한다. 최초 재사용은 결합 묶음 단위로 하며 SSE 파일만 분리 복사하지 않는다.
 - 프런트 공통 코드는 전역 Axios interceptor 1회 초기화, authState cleanup, 공통 메뉴 selector·이벤트명 계약을 함께 확인한다.
 - 업무 Entity/Repository/Service는 도메인별 계약을 유지하며 범용 CRUD 추상화를 새로 만들지 않는다.
-- 6단계 감사는 기존 서비스·인증의 명시적 이벤트 지점, 7단계는 기존 SSE/상태 재조회, 8단계는 Java 검증·권한·읽기 서비스를 재사용한다. 아직 신규 재사용 가능 구현으로 등록하지 않는다. 해당 미래 기능의 상세 범위/완료 조건은 [ROADMAP](ROADMAP.md) 참조.
+- 6~8단계는 아래 구현을 추가했다. 실제 패키지 분리 없이 기존 서비스·인증·SSE·기간 검증·권한을 재사용한다. 범위/완료 조건은 [ROADMAP](ROADMAP.md), 실제 검증은 단계 기록을 따른다.
+
+## 2026-12-05 추가 구현
+
+| 모듈/목적 | 위치·의존성 | 사용·DB·설정·테스트 |
+| --- | --- | --- |
+| 최소 감사 기록/관리자 조회 | audit/*.java, 기존 업무/계정 Service 명시적 hook, SecurityConfig, front/src/admin/AuditLog.jsx·api/auditApi.js | JdbcTemplate·트랜잭션, 신규 ERP_AUDIT_LOG/ERP_AUDIT_LOG_SEQ만 필요. db/migrations/006_audit_log.sql은 별도 승인 수동 적용. erp.audit.enabled 기본true. typed enum·ID·건수만 기록, 본문/이름/비밀값 제외. AuditTrailTest/AuditHooksTest/AuditReadIntegrationTest·audit-ui 테스트 |
+| SSE 송신/재동기화 | 기존 security/PermissionEvents.java, api/authState.js/authApi.js | 기존 인증/세션 결합 유지. 송신4개·대기128·연결당 병합, 최신 권한 재조회. 새 DB/브로커 없음. SseResilienceTest·기존 SSE HTTP/권한·live-permissions 테스트 |
+| Java 분석 경계 | analytics/*.java, Emp2Service.validateRange, SecurityConfig, emp2/DistributionPanel.jsx·api/analyticsApi.js | EMP2 SELECT 전용, EMP2_READ, ANALYTICS 활성 설정은 README 참조. Python 실패는 업무 기능과 격리. AnalyticsClient/Service/ReadIntegrationTest, opt-in AnalyticsPythonIntegrationTest·analytics-ui 테스트 |
+| 내부 분포 계산/실행 관리 | python/app, requirements.lock, scripts/Analytics.ps1, 기존 Project*.ps1 | Python3.12·FastAPI/Uvicorn, 별도 DB 없음. loopback·내부 키·최소 환경·별도 실행 ID/PID. 목적/계약/테스트는 python/README.md. Python unittest·Test-AnalyticsScripts.ps1, .venv/키/실행 로그 업로드 금지 |

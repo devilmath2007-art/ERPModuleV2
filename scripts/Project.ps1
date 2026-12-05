@@ -4,6 +4,10 @@ param(
     [switch]$SkipBuild
 )
 . (Join-Path $PSScriptRoot 'Project.Common.ps1')
+function Invoke-AnalyticsCommand([string]$Mode) {
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Analytics.ps1') -Action $Mode
+    if($LASTEXITCODE -ne 0){throw "Python $Mode failed; no unrelated process was stopped."}
+}
 
 try {
     Set-Location -LiteralPath $script:ProjectRoot
@@ -13,10 +17,10 @@ try {
     $statePath = Join-Path $runtime 'process.json'
 
     if ($Action -eq 'Stop') {
-        if (!(Test-Path -LiteralPath $statePath)) { Write-Output 'WARNING No script-managed V2 process. Other processes were not touched.'; exit 0 }
+        if (!(Test-Path -LiteralPath $statePath)) { Invoke-AnalyticsCommand 'Stop'; Write-Output 'WARNING No script-managed V2 process. Other processes were not touched.'; exit 0 }
         $state = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
         $process = Get-ManagedProcess $state
-        if (!$process) { Write-Output 'WARNING Recorded process has already exited. Other processes were not touched.'; exit 0 }
+        if (!$process) { Invoke-AnalyticsCommand 'Stop'; Write-Output 'WARNING Recorded process has already exited. Other processes were not touched.'; exit 0 }
         $runDirectory = Join-Path $runtime $state.RunId
         [IO.File]::WriteAllText((Join-Path $runDirectory 'stop'), $state.RunId)
         $deadline = (Get-Date).AddSeconds(45)
@@ -26,6 +30,7 @@ try {
         } while ($process -and (Get-Date) -lt $deadline)
         if ($process) { throw 'Graceful shutdown timed out; no forced termination was attempted.' }
         if ((Get-ListeningProcess ([int]$state.Port)).Count) { throw 'Managed process exited, but port is occupied. No other process was stopped.' }
+        Invoke-AnalyticsCommand 'Stop'
         Write-Output 'PASS V2 graceful shutdown and port release'
         exit 0
     }
@@ -79,6 +84,7 @@ try {
         & .\gradlew.bat classes --console=plain *> (Join-Path $runtime 'setup-build.log')
         if ($LASTEXITCODE -ne 0) { throw 'Dependency resolution/build failed. Inspect .runtime/setup-build.log locally.' }
         Test-OracleConnection $settings $java
+        Invoke-AnalyticsCommand 'Setup'
         Write-Output 'PASS Setup complete. Run check-env.bat, then start.bat. Stop with stop.bat.'
         exit 0
     }
@@ -89,6 +95,7 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Gradle Wrapper could not run.' }
         Write-Output 'PASS Gradle Wrapper execution'
         Test-OracleConnection $settings $java
+        Invoke-AnalyticsCommand 'Check'
         if ((Get-ListeningProcess ([int]$settings.SERVER_PORT)).Count) { Write-Output 'WARNING Server port is occupied; start.bat will refuse a duplicate.' }
         else { Write-Output 'PASS Server port available' }
         Write-Output 'PASS Environment checks complete; review any WARNING above.'
@@ -109,6 +116,11 @@ try {
         $war = Join-Path $script:ProjectRoot 'build\libs\ERPModuleV2-0.0.1-SNAPSHOT.war'
         if (!(Test-Path -LiteralPath $war)) { throw 'V2 WAR missing; run start.bat without -SkipBuild.' }
         Test-OracleConnection $settings $java
+        $pythonStatePath=Join-Path $runtime 'python-process.json'
+        $previousPythonId=if(Test-Path -LiteralPath $pythonStatePath){(Get-Content $pythonStatePath -Raw|ConvertFrom-Json).RunId}else{''}
+        Invoke-AnalyticsCommand 'Start'
+        $currentPythonId=if(Test-Path -LiteralPath $pythonStatePath){(Get-Content $pythonStatePath -Raw|ConvertFrom-Json).RunId}else{''}
+        $analyticsStartedHere=$currentPythonId -and $currentPythonId -ne $previousPythonId
         $runId = [guid]::NewGuid().ToString('N')
         $runDirectory = Join-Path $runtime $runId
         New-Item -ItemType Directory -Path $runDirectory | Out-Null
@@ -126,13 +138,17 @@ try {
             if ((Test-Path -LiteralPath (Join-Path $runDirectory 'ready')) -and
                 [IO.File]::ReadAllText((Join-Path $runDirectory 'ready')) -eq $runId) {
                 $reply = Invoke-WebRequest -Uri "http://localhost:$($state.Port)/login" -UseBasicParsing -TimeoutSec 5
-                if ($reply.StatusCode -eq 200) { Write-Output "PASS V2 ready: http://localhost:$($state.Port)/ (PID $($child.Id)); use stop.bat"; exit 0 }
+                if ($reply.StatusCode -eq 200) { $javaReady=$true; Write-Output "PASS V2 ready: http://localhost:$($state.Port)/ (PID $($child.Id)); use stop.bat"; exit 0 }
             }
             Start-Sleep -Milliseconds 500
         }
         throw 'Startup timeout. Process state retained; use stop.bat. No process was force-killed.'
     } finally { $launchLock.Dispose() }
 } catch {
+    if($analyticsStartedHere -and !$javaReady){
+        if($runDirectory){[IO.File]::WriteAllText((Join-Path $runDirectory 'stop'),$runId)}
+        try{Invoke-AnalyticsCommand 'Stop'}catch{Write-Output 'WARNING Managed Python state retained; run stop.bat to inspect normal shutdown.'}
+    }
     # Only controlled messages are emitted. Never print native exception values or settings.
     $message = $_.Exception.Message
     if ($message -match '^(Missing configuration:|Invalid .env|Duplicate configuration|DB_URL must|SERVER_PORT must|Java 21|Missing project file:|Oracle |\.env template|Frontend dependencies|npm ci failed|Dependency resolution|Gradle Wrapper|WAR build|V2 |Server port|Process identity|Invalid process|Graceful shutdown|Managed process|Startup timeout)') {

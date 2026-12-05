@@ -1,5 +1,7 @@
 # 5단계 — 공통 모듈 재사용 구조 설계
 
+2026-12-05 적용 메모: 6~8단계는 단일 WAR·명시적 접점 원칙으로 구현했다. audit/analytics 패키지와 내부 python/ 서비스를 추가했으며 기존 업무 Entity/Repository/Service를 분리·중복 생성하지 않았다. 현재 구현 위치/의존성/테스트는 MODULE_CATALOG, 단계별 실행 결과는 STATUS와6~8단계 기록을 따른다. 아래5단계 당시 설계/제약 이력은 보존한다.
+
 설계일: 2026-12-04. 기준 소스: main `2eac2c0`. 이 문서는 현재 단일 Gradle/WAR·Vite 구조를 유지한 논리적 경계와 이식 계약이다. 독립 라이브러리·Gradle 하위 프로젝트·패키지 이동·새 인터페이스를 구현한 상태가 아니다. 파일별 후보/테스트는 [MODULE_CATALOG](MODULE_CATALOG.md), 후속 개발은 [ROADMAP](ROADMAP.md)을 따른다.
 
 ## 1. 조사 결과와 선택

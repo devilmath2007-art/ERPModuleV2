@@ -13,6 +13,9 @@ import java.nio.charset.StandardCharsets;
 @Service
 @Transactional(readOnly = true)
 public class EmpService {
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    private jin.boot.erp.audit.AuditTrail audit;
+
     private final EmpRepository employees;
     private final DeptRepository departments;
     public EmpService(EmpRepository employees, DeptRepository departments) {
@@ -27,6 +30,7 @@ public class EmpService {
         validate(input);
         if (employees.existsById(input.getEmpno())) throw new IllegalArgumentException("이미 사용 중인 사원 번호입니다.");
         employees.saveAndFlush(input);
+        if (audit != null) audit.success(jin.boot.erp.audit.AuditEntry.Domain.EMP, jin.boot.erp.audit.AuditEntry.Action.CREATE, input.getEmpno().longValue());
     }
 
     @Transactional
@@ -39,6 +43,7 @@ public class EmpService {
         existing.setSal(input.getSal()); existing.setComm(input.getComm());
         existing.setDepartment(input.getDepartment());
         employees.saveAndFlush(existing);
+        if (audit != null) audit.success(jin.boot.erp.audit.AuditEntry.Domain.EMP, jin.boot.erp.audit.AuditEntry.Action.UPDATE, id.longValue());
     }
 
     @Transactional
@@ -46,6 +51,7 @@ public class EmpService {
         Emp existing = employees.findById(id).orElseThrow(() -> new IllegalArgumentException("삭제할 사원이 없습니다."));
         employees.delete(existing);
         employees.flush();
+        if (audit != null) audit.success(jin.boot.erp.audit.AuditEntry.Domain.EMP, jin.boot.erp.audit.AuditEntry.Action.DELETE, id.longValue());
     }
 
     private void validate(Emp input) {

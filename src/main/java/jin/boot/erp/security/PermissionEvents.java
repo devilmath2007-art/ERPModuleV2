@@ -22,6 +22,19 @@ public class PermissionEvents {
     public static final String AUTHORIZED_STREAM = PermissionEvents.class.getName() + ".authorized";
     private final ConcurrentHashMap<String, Set<Connection>> subscribers = new ConcurrentHashMap<>();
     private final AtomicLong failedConnections = new AtomicLong();
+    private final org.springframework.security.core.userdetails.UserDetailsService users;
+    private final java.util.concurrent.Executor dispatcher;
+    private final java.util.concurrent.ThreadPoolExecutor pool;
+    private volatile boolean closing;
+    public PermissionEvents(){this(null,false);}
+    @org.springframework.beans.factory.annotation.Autowired
+    public PermissionEvents(org.springframework.beans.factory.ObjectProvider<org.springframework.security.core.userdetails.UserDetailsService> users){this(users.getIfAvailable(),true);}
+    public PermissionEvents(org.springframework.security.core.userdetails.UserDetailsService users,boolean asynchronous){
+        this.users=users;
+        pool=asynchronous?new java.util.concurrent.ThreadPoolExecutor(4,4,0,java.util.concurrent.TimeUnit.SECONDS,
+                new java.util.concurrent.ArrayBlockingQueue<>(128),r->{var t=new Thread(r,"erp-sse-send");t.setDaemon(true);return t;}):null;
+        dispatcher=pool==null?Runnable::run:pool;
+    }
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(PermissionEvents.class);
     protected SseEmitter newEmitter() { return new SseEmitter(600_000L); }
     public SseEmitter subscribe(String username) { return subscribe(username, false, null, () -> true); }
@@ -31,6 +44,7 @@ public class PermissionEvents {
         });
     }
     public SseEmitter subscribe(String username, boolean developer, String sessionId, BooleanSupplier valid) {
+        if(closing)throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,"서버 종료 중입니다.");
         var connection = new Connection(username, developer, sessionId, valid, newEmitter());
         subscribers.compute(username, (key, existing) -> {
             var set = existing == null ? ConcurrentHashMap.<Connection>newKeySet() : existing;
@@ -44,18 +58,35 @@ public class PermissionEvents {
     }
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void changed(Changed event) {
+        refreshEligibility(event.username());
         var connections = subscribers.get(event.username());
-        if (connections != null) connections.forEach(c -> c.send(SseEmitter.event().name("permissions-changed").data("changed")));
+        if (connections != null) connections.forEach(c -> c.schedule(1));
     }
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void approvalChanged(ApprovalChanged event) {
+        subscribers.keySet().forEach(this::refreshEligibility);
         subscribers.values().forEach(set -> set.forEach(c -> {
-            if (c.developer) c.send(SseEmitter.event().name("approval-pending-changed").data("changed"));
+            if (c.developer) c.schedule(2);
         }));
     }
     @Scheduled(fixedDelay = 25_000)
     public void heartbeat() {
-        subscribers.values().forEach(set -> set.forEach(c -> c.send(SseEmitter.event().comment("keepalive"))));
+        subscribers.keySet().forEach(this::refreshEligibility);
+        subscribers.values().forEach(set -> set.forEach(c -> c.schedule(4)));
+    }
+    private void refreshEligibility(String username){
+        if(users==null)return;
+        try{
+            var user=users.loadUserByUsername(username);
+            if(!user.isEnabled()||!user.isAccountNonExpired()||!user.isAccountNonLocked()||!user.isCredentialsNonExpired()) {closeUser(username);return;}
+            boolean developer=user.getAuthorities().stream().anyMatch(a->a.getAuthority().equals("ROLE_DEVELOPER"));
+            var set=subscribers.get(username);if(set!=null)set.forEach(c->c.developer=developer);
+        }catch(RuntimeException unavailable){closeUser(username);}
+    }
+    @org.springframework.context.event.EventListener(org.springframework.context.event.ContextClosedEvent.class)
+    public void shutdown(){
+        closing=true;subscribers.values().forEach(set->set.forEach(Connection::finish));
+        if(pool!=null)pool.shutdown(); // Never wait for a transport write in the context-close thread.
     }
     public void closeSession(String sessionId) {
         closeSession(sessionId, false);
@@ -72,12 +103,31 @@ public class PermissionEvents {
     public int connectionCount() { return subscribers.values().stream().mapToInt(Set::size).sum(); }
     public long failureCount() { return failedConnections.get(); }
     private final class Connection {
-        final String username, sessionId; final boolean developer; final BooleanSupplier valid;
-        final SseEmitter emitter; boolean closed;
+        final String username, sessionId; volatile boolean developer; final BooleanSupplier valid;
+        final SseEmitter emitter; volatile boolean closed;
+        final java.util.concurrent.atomic.AtomicInteger pending=new java.util.concurrent.atomic.AtomicInteger();
+        final java.util.concurrent.atomic.AtomicBoolean scheduled=new java.util.concurrent.atomic.AtomicBoolean();
+        final java.util.concurrent.atomic.AtomicInteger termination=new java.util.concurrent.atomic.AtomicInteger();
         Connection(String username, boolean developer, String sessionId, BooleanSupplier valid, SseEmitter emitter) {
             this.username=username; this.developer=developer; this.sessionId=sessionId; this.valid=valid; this.emitter=emitter;
         }
-        synchronized void retire() {
+        void schedule(int kind){
+            if(closed||closing)return;
+            pending.getAndUpdate(bits->bits|kind);
+            if(!scheduled.compareAndSet(false,true))return;
+            try{dispatcher.execute(()->{
+                try{
+                    int bits;
+                    while(!closed&&(bits=pending.getAndSet(0))!=0){
+                        if((bits&1)!=0)send(SseEmitter.event().name("permissions-changed").data("changed"));
+                        if((bits&2)!=0&&developer)send(SseEmitter.event().name("approval-pending-changed").data("changed"));
+                        if((bits&4)!=0)send(SseEmitter.event().comment("keepalive"));
+                    }
+                }finally{scheduled.set(false);if(pending.get()!=0&&!closed&&!closing)schedule(0);}
+            });}catch(java.util.concurrent.RejectedExecutionException full){scheduled.set(false);failedConnections.incrementAndGet();retire();}
+        }
+        void retire() {
+            termination.set(2);
             closed = true;
             subscribers.computeIfPresent(username, (key, set) -> { set.remove(this); return set.isEmpty() ? null : set; });
         }
@@ -93,20 +143,24 @@ public class PermissionEvents {
                 log.warn("SSE connection retired after unexpected transport failure: {}", unexpected.getClass().getSimpleName());
             }
         }
-        synchronized void finish() {
+        void finish() {
             finish("ended");
         }
-        synchronized void finish(String reason) {
-            if (closed) return;
-            retire(); // 먼저 송신 대상에서 제거하여 heartbeat와의 경합을 막는다.
-            try {
+        void finish(String reason) {
+            if (closed || !termination.compareAndSet(0,1)) return;
+            closed=true;
+            subscribers.computeIfPresent(username,(key,set)->{set.remove(this);return set.isEmpty()?null:set;});
+            try { dispatcher.execute(()->{
+              if(termination.get()!=1)return;
+              try {
                 emitter.send(SseEmitter.event().name("session-ended").data(reason));
                 emitter.complete(); // 정상 종료만 한 번. 실패하면 complete 재시도하지 않는다.
-            } catch (IOException | IllegalStateException disconnected) { failedConnections.incrementAndGet(); }
-            catch (RuntimeException unexpected) {
+              } catch (IOException | IllegalStateException disconnected) { failedConnections.incrementAndGet(); }
+              catch (RuntimeException unexpected) {
                 failedConnections.incrementAndGet();
                 log.warn("SSE connection closed after unexpected transport failure: {}", unexpected.getClass().getSimpleName());
-            }
+              }
+            }); } catch(java.util.concurrent.RejectedExecutionException full){failedConnections.incrementAndGet();}
         }
     }
     @Configuration(proxyBeanMethods = false)

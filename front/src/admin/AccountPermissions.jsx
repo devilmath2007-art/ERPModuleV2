@@ -3,6 +3,7 @@ import { Alert, Button, Form, Table } from 'react-bootstrap';
 import { getAccounts, getPermissionCatalog, getAccountPermissions, saveAccountPermissions, demoteOperator } from '../api/adminPermissionApi.js';
 import AccountApprovals from './AccountApprovals.jsx';
 import UserAccountPolicy from './UserAccountPolicy.jsx';
+import AuditLog from './AuditLog.jsx';
 
 function AccountPermissions() {
   const [accounts, setAccounts] = useState([]);
@@ -79,6 +80,7 @@ function AccountPermissions() {
     } finally {pending.current=false;if(current===revision.current)setBusy(false);}
   };
   return <section>
+    <details><summary>감사 로그 조회</summary><AuditLog /></details>
     <h2>계정 권한 관리</h2>
     <AccountApprovals onApproved={async () => { const response = await getAccounts(); setAccounts(response.data); }} />
     <p>USER의 조회 권한과 OPERATOR의 업무 권한을 관리합니다. DEVELOPER 계정은 역할 변경 대상이 아닙니다.</p>

@@ -13,6 +13,9 @@ import static org.springframework.http.HttpStatus.*;
 @Service
 @Transactional(readOnly = true)
 public class UserAccountAdminService {
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    private jin.boot.erp.audit.AuditTrail audit;
+
     public record UserPolicy(Long id, String username, String role, boolean enabled, boolean managed,
             List<AccountPermissionAdminService.PermissionView> permissions) {}
     private final AccountRepository accounts;
@@ -42,7 +45,9 @@ public class UserAccountAdminService {
         var existing=current.stream().map(a -> a.getPermission().getPermissionId()).collect(Collectors.toSet());
         assignments.deleteAll(current.stream().filter(a -> UserReadPolicyStore.READ_CODES.contains(a.getPermission().getPermissionCode()) && !ids.contains(a.getPermission().getPermissionId())).toList());
         assignments.saveAll(selected.stream().filter(p -> !existing.contains(p.getPermissionId())).map(p -> new AccountPermission(account,p)).toList());
+        boolean auditChanged = audit != null && (!policy.isManaged(id) || !new HashSet<>(ids).equals(current.stream().filter(a -> UserReadPolicyStore.READ_CODES.contains(a.getPermission().getPermissionCode())).map(a -> a.getPermission().getPermissionId()).collect(Collectors.toSet())));
         assignments.flush();policy.manage(id);
+        if (auditChanged) audit.success(jin.boot.erp.audit.AuditEntry.Domain.ACCOUNT, jin.boot.erp.audit.AuditEntry.Action.USER_READS, id);
         events.publishEvent(new PermissionEvents.Changed(account.getUsername()));
         return view(account,"USER",true,selected);
     }
@@ -54,6 +59,7 @@ public class UserAccountAdminService {
         assignments.deleteAll(assignments.findAssignments(id));assignments.flush();
         assignments.saveAll(reads.stream().map(p -> new AccountPermission(account,p)).toList());assignments.flush();
         policy.promote(id);
+        if (audit != null) audit.success(jin.boot.erp.audit.AuditEntry.Domain.ACCOUNT, jin.boot.erp.audit.AuditEntry.Action.PROMOTE, id);
         events.publishEvent(new PermissionEvents.Changed(account.getUsername()));
         return view(account,"OPERATOR",true,reads);
     }
@@ -70,6 +76,7 @@ public class UserAccountAdminService {
         assignments.deleteAll(current.stream().filter(ap -> !UserReadPolicyStore.READ_CODES.contains(ap.getPermission().getPermissionCode())).toList());
         assignments.flush();
         policy.demote(id);
+        if (audit != null) audit.success(jin.boot.erp.audit.AuditEntry.Domain.ACCOUNT, jin.boot.erp.audit.AuditEntry.Action.DEMOTE, id);
         events.publishEvent(new PermissionEvents.Changed(account.getUsername()));
         return view(account,"USER",true,reads);
     }

@@ -234,14 +234,22 @@ class RegistrationWorkflowTest {
         var dev=mvc.perform(get("/api/auth/events").with(user(principal("developer")))).andReturn();
         var op=mvc.perform(get("/api/auth/events").with(user(principal("operator")))).andReturn();
         signup(payload("new-user",VALID,VALID)).andExpect(status().isCreated());
+        awaitApprovalEvents(dev,1);
         assertThat(dev.getResponse().getContentAsString().contains("approval-pending-changed")).isTrue();
         assertThat(op.getResponse().getContentAsString().contains("approval-pending-changed")).isFalse();
         mvc.perform(get("/api/admin/accounts/pending").with(user(principal("developer")))).andExpect(jsonPath("$.length()").value(1));
         mvc.perform(post("/api/admin/accounts/4/approve").with(csrf()).with(user(principal("developer")))).andExpect(status().isOk());
+        awaitApprovalEvents(dev,2);
         int count=dev.getResponse().getContentAsString().split("approval-pending-changed",-1).length-1;assertThat(count).isEqualTo(2);
         doThrow(new org.springframework.dao.DataIntegrityViolationException("mock signup failure")).when(context.getBean(RegistrationPendingStore.class)).markNew(anyLong());
         signup(payload("failed-user",VALID,VALID)).andExpect(status().isConflict());
         assertThat(dev.getResponse().getContentAsString().split("approval-pending-changed",-1).length-1).isEqualTo(count);
         context.getBean(PermissionEvents.class).closeUser("developer");context.getBean(PermissionEvents.class).closeUser("operator");
+    }
+    private static void awaitApprovalEvents(org.springframework.test.web.servlet.MvcResult result,int expected) throws Exception {
+        long deadline=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
+        while(result.getResponse().getContentAsString().split("approval-pending-changed",-1).length-1<expected
+                &&System.nanoTime()<deadline)Thread.sleep(10);
+        assertThat(result.getResponse().getContentAsString().split("approval-pending-changed",-1).length-1).isEqualTo(expected);
     }
 }

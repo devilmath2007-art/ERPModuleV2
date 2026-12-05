@@ -32,7 +32,7 @@ async function render(name, props, user, page = 'dept') {
     },
     useEffect() {}, useRef: value => ({ current: value }),
     document: { getElementById: () => ({ dataset: { page } }) },
-    Button: 'Button', Alert: 'Alert', Table: 'Table', Fields: 'Fields',
+    DistributionPanel:'DistributionPanel', Button: 'Button', Alert: 'Alert', Table: 'Table', Fields: 'Fields',
     Form: { Group: 'Form.Group', Label: 'Form.Label', Control: { Feedback: 'Form.Feedback' }, Check: 'Form.Check' },
     Modal: { Header: 'Modal.Header', Title: 'Modal.Title', Body: 'Modal.Body' },
     ...(name === 'App' ? { Dept: 'Dept', Emp: 'Emp', Emp2: 'Emp2', AccountPermissions: 'AccountPermissions' } : {}),
@@ -115,7 +115,7 @@ async function session(page = 'dept') {
   vm.runInContext(readFileSync(join(__dirname,'api/authState.js'),'utf8').replace(/^import .*;\r?\n/gm,'').replace(/export /g,'')+'\n'+authorization+'\n'+await componentCode('App')+'\nglobalThis.view=App;',context);
   const view=()=>{cursor=0;return context.view();};
   view();cleanup=effect();
-  const flush=async()=>{await Promise.resolve();await Promise.resolve();await Promise.resolve();};
+  const flush=async()=>{for(let i=0;i<8;i++)await Promise.resolve();};
   return{view,requests,events,documentEvents,navigation,flush,cleanup,stream};
 }
 test('focus refresh updates controls in place after account switching',async()=>{
@@ -126,7 +126,7 @@ test('focus refresh updates controls in place after account switching',async()=>
   assert.deepEqual(s.navigation,[]);assert.equal(flatten(s.view()).find(node=>node.type==='Dept').props.access.create,false);s.cleanup();assert.equal(s.events.size,0);
 });
 test('late responses cannot restore stale privileges and logout clears protected screens',async()=>{
-  const s=await session();s.events.get('pageshow')();
+  const s=await session();s.events.get('pagehide')();s.events.get('pageshow')();
   s.requests[1].resolve({data:operator(['DEPT_READ'])});await s.flush();
   s.requests[0].resolve({data:developer});await s.flush();
   const screen=flatten(s.view()).find(node=>node.type==='Dept');assert.equal(screen.props.access.create,false);
