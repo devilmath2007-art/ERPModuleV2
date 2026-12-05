@@ -1,5 +1,11 @@
 # 재사용 모듈 후보
 
+## 2026-12-06 오프라인 EMP3 연구 모듈
+
+python/emp3_lab은 실제 재사용 가능한 신규 Python 모듈이다. 목적은 합성 기업/인사/시간/원가/성과/평가 생성, CSV 무결성/재현 검증, 허용된 Decimal 평가식/민감도 비교다. 의존성은 Python3.12 표준 라이브러리·로컬 metrics.json/schema.py뿐이며 DB/네트워크/키가 없다. 목적/명령/범위는 [모듈 README](../python/emp3_lab/README.md), DB 설계는 [DATABASE](emp3/DATABASE.md), 결과/설정은 [EXPERIMENTS](emp3/EXPERIMENTS.md)다. 사용법은 python 디렉터리에서 `python -m emp3_lab generate|validate|experiment`다. 기존 FastAPI와 분리되어 있고 자동 로딩/Oracle 적재/운영 HR 서비스를 제공하지 않는다.
+
+검증은 emp3_lab/tests의 정상/부정/재현/8유형·정밀도/단위·0/결측·기여 보존 테스트, sample/full-validation.json·reproducibility.json·실험 manifest를 따른다. 실제 DB가 필요한 단계는9-11 이후이며 이번에 제안된28테이블을 생성했다고 해석하지 않는다.
+
 EMP3 9-1~9-7은 설계 후보이며 구현된 새 모듈이 아니다. 실제 기존 구조·개선 영향은 [EMP3_DESIGN](EMP3_DESIGN.md), 사전 챗봇 경계는 [AI_CHATBOT_DESIGN](AI_CHATBOT_DESIGN.md)을 따른다. Security/LatestPermissionFilter·SSE 재조회/정리·AuditTrail/외부 Python 실행 및 기간 검증은 재사용 후보지만 EMP3의 행/필드 인가·감사 READ/EXPORT/EMP3/AI enum은 추가 설계/검증이 필요하다. 기존 USER/DEVELOPER 조회 권한이나 EMP2 정수 상한을 인사·급여 전체에 그대로 적용하지 않는다. Entity/Repository/Service 중복/실제 분리는 이번에 하지 않는다.
 
 현재는 기존 패키지와 파일을 유지한 후보 목록이며 독립 라이브러리나 실제 분리 완료를 의미하지 않는다. 신규 기능 전에 이 목록과 실제 코드를 확인한다. 기본 사용법은 기존 Controller → Service → Repository 흐름 및 React 화면 → api 계층을 재사용하는 것이다. 호스트 프로젝트의 URL·패키지·환경값 차이만 최소 수정한다.

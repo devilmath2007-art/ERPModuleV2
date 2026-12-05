@@ -1,0 +1,33 @@
+{
+  "allow_estimated": false,
+  "annual_partial_mode": "DRAFT_ONLY_WITH_EXPLICIT_MONTHLY_SOURCE_COVERAGE; never an automatic official result",
+  "cent_allocation": "largest remainder with deterministic hash tie break; signed totals conserved",
+  "default_missing_policy": "EXCLUDE",
+  "final_scale": 2,
+  "global_smoothing_alpha": "0",
+  "min_actual_share": ".9",
+  "model_decisions": "no automated promotion termination or compensation",
+  "monetary_credit": "source approved shares only; no automatic multiplication or manager double credit",
+  "optional_default_score": "60",
+  "ordinal_rubric": [
+    0,
+    25,
+    50,
+    75,
+    100
+  ],
+  "precision": 34,
+  "required_missing": "BLOCK_FINAL",
+  "rounding": "HALF_UP",
+  "score_cap": "120",
+  "score_floor": "0",
+  "smoothing_allowed_types": [
+    "INCREASE",
+    "DECREASE"
+  ],
+  "smoothing_opt_in_alpha": ".01",
+  "status": "PROPOSED_NOT_PRODUCTION_HR_APPROVAL",
+  "version": "emp3-research-v1",
+  "weights": "equal within role-specific selected metric model; role-balanced is a review scenario",
+  "zero_or_missing_cost": "no efficiency; independent nonfinancial view remains available"
+}

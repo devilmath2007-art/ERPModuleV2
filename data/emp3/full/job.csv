@@ -1,0 +1,9 @@
+DATASET_ID,ID,CODE,NAME,FAMILY
+SYN-full-009a46312bca,JOB_PROD,PROD,생산 직무 (가상),PROD
+SYN-full-009a46312bca,JOB_SALES,SALES,영업 직무 (가상),SALES
+SYN-full-009a46312bca,JOB_RD,RD,연구개발 직무 (가상),RD
+SYN-full-009a46312bca,JOB_QA,QA,품질관리 직무 (가상),QA
+SYN-full-009a46312bca,JOB_SUPPLY,SUPPLY,물류구매 직무 (가상),SUPPLY
+SYN-full-009a46312bca,JOB_FIN,FIN,회계재무 직무 (가상),FIN
+SYN-full-009a46312bca,JOB_HR,HR,인사총무 직무 (가상),HR
+SYN-full-009a46312bca,JOB_PLAN,PLAN,경영기획 직무 (가상),PLAN

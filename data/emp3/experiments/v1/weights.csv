@@ -1,0 +1,5 @@
+scenario,matched,mean_absolute_shift,mean_signed_shift,within_model_period_spearman,mean_top_decile_overlap,rank_groups
+equal,2500,0.0,0.0,1.0,1.0,125
+role_balanced,2500,2.952876,1.118764,0.946165,0.774,125
+economic_heavy,2500,1.020752,1.015528,0.997527,0.978667,125
+management_heavy,2500,0.219936,-0.183032,0.998472,0.986667,125

@@ -1,0 +1,14 @@
+{
+  "catalog_hash": "04bf16ba30814782c7b4ffae228c81307a309a237f532faec6d55399956fd4ab",
+  "code_hash": "885ba91eab8f9765d8091ec12728038af96dd29ef53c66c018cd384f881fd673",
+  "contract_hash": "5099993a5cb7276595754a1c17eb48f65ce91520510340ec53a32e360d7cc185",
+  "currency": "KRW",
+  "employees": 24,
+  "employer_cost_factor": "1.18",
+  "generator": "1.0.0",
+  "kind": "SYNTHETIC",
+  "label": "sample",
+  "months": 6,
+  "seed": 20261205,
+  "start_year": 2021
+}

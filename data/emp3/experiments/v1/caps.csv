@@ -1,0 +1,5 @@
+cap,matched,mean_absolute_shift,mean_signed_shift,within_model_period_spearman,mean_top_decile_overlap,rank_groups,clipped_item_fraction
+100,2500,4.534492,-4.534492,0.953312,0.696667,125,0.243255
+120,2500,1.697928,-1.697928,0.984226,0.828533,125,0.082243
+150,2500,0.0,0.0,1.0,1.0,125,0.031649
+200,2500,0.657564,0.657564,0.989253,0.8952,125,0.000271

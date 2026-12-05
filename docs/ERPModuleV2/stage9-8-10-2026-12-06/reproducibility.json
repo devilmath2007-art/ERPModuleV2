@@ -1,0 +1,10 @@
+{
+  "status": "PASS",
+  "dataManifestIdentical": true,
+  "dataFilesIncludingManifest": 31,
+  "dataHashedArtifacts": 30,
+  "experimentManifestIdentical": true,
+  "experimentFilesIncludingManifest": 18,
+  "experimentHashedArtifacts": 17,
+  "method": "Fresh full data and experiment generation in distinct runtime directories; manifest bytes/SHA identical"
+}

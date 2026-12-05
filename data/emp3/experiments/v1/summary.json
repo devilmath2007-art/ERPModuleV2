@@ -1,0 +1,18 @@
+{
+  "allocation_scenarios_conserve": true,
+  "appraisals": 2500,
+  "baseline_states": {
+    "CALCULATED": 2500
+  },
+  "controlled_complete_cases": 300,
+  "controlled_tests_are_not_real_hr_ground_truth": true,
+  "financial_rows": 6000,
+  "missing_cost_rows": 1,
+  "negative_value_rows": 18,
+  "partial_source_drafts_over_90pct": 2062,
+  "proposed_states": {
+    "CALCULATED": 803,
+    "INSUFFICIENT": 1697
+  },
+  "zero_cost_rows": 1
+}

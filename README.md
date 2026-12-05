@@ -1,6 +1,6 @@
 # ERPModuleV2
 
-현재 실행 기능은 기존1~8단계이며 EMP3 9-1~9-7은 상세 설계 문서다. EMP3/AI 챗봇의 설치·DB 구축·업무 화면은 아직 구현하지 않았다. 최신 단계/재개 지점은 [STATUS](docs/STATUS.md), 범위/완료 조건은 [ROADMAP](docs/ROADMAP.md), EMP3는 [설계 지도](docs/EMP3_DESIGN.md), 챗봇은 [사전 연계 방향](docs/AI_CHATBOT_DESIGN.md)을 따른다. 각 세부 단계의 저장 결과를 확인하여 중단된 지점부터 재개한다.
+현재 업무 실행 기능은 기존1~8단계다. EMP3 9-1~9-7 상세 설계에 이어9-8 물리 설계,9-9 오프라인 합성 생성기/데이터,9-10 계산 실험/제안 설정을 추가했다. EMP3의 실제 Oracle 구축·Java/React 업무 화면·AI 챗봇은 아직 구현하지 않았다. 최신 단계/재개 지점은 [STATUS](docs/STATUS.md), 범위는 [ROADMAP](docs/ROADMAP.md), [EMP3 지도](docs/EMP3_DESIGN.md), [오프라인 실행법](python/emp3_lab/README.md), [실험/권고](docs/emp3/EXPERIMENTS.md)를 따른다. 완료된 단계의 저장 결과를 확인하고 첫 미완료부터 재개한다.
 
 Java 21 / Spring Boot / Spring Security / React / Vite / Oracle 기반 관리 시스템이다. Thymeleaf 공통 메뉴에 React 업무 화면을 통합하며 Spring Boot WAR 한 개로 실행한다.
 
