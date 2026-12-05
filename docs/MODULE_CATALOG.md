@@ -1,5 +1,7 @@
 # 재사용 모듈 후보
 
+EMP3 9-1~9-7은 설계 후보이며 구현된 새 모듈이 아니다. 실제 기존 구조·개선 영향은 [EMP3_DESIGN](EMP3_DESIGN.md), 사전 챗봇 경계는 [AI_CHATBOT_DESIGN](AI_CHATBOT_DESIGN.md)을 따른다. Security/LatestPermissionFilter·SSE 재조회/정리·AuditTrail/외부 Python 실행 및 기간 검증은 재사용 후보지만 EMP3의 행/필드 인가·감사 READ/EXPORT/EMP3/AI enum은 추가 설계/검증이 필요하다. 기존 USER/DEVELOPER 조회 권한이나 EMP2 정수 상한을 인사·급여 전체에 그대로 적용하지 않는다. Entity/Repository/Service 중복/실제 분리는 이번에 하지 않는다.
+
 현재는 기존 패키지와 파일을 유지한 후보 목록이며 독립 라이브러리나 실제 분리 완료를 의미하지 않는다. 신규 기능 전에 이 목록과 실제 코드를 확인한다. 기본 사용법은 기존 Controller → Service → Repository 흐름 및 React 화면 → api 계층을 재사용하는 것이다. 호스트 프로젝트의 URL·패키지·환경값 차이만 최소 수정한다.
 
 공통 의존성: Java 21, Boot MVC/JPA/Security/Thymeleaf, Oracle JDBC, React/Axios/Bootstrap. 공통 설정: README의 DB_* 및 SERVER_PORT. 기존 DB·시퀀스·권한을 먼저 읽기 전용으로 확인하고 자동 생성하지 않는다.
