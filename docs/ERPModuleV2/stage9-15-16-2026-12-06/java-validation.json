@@ -1,0 +1,10 @@
+{
+  "tests": 95,
+  "skipped": 0,
+  "failures": 0,
+  "errors": 0,
+  "pass": 95,
+  "status": "PASS",
+  "method": "latest per class across affected runs/corrections/regression and safety; final unchanged-case HTTP rerun in emp3-16-final-war.log also PASS; not full-suite",
+  "classes": 27
+}

@@ -1,5 +1,17 @@
 # EMP3 9-13 업무 화면·9-14 보안/감사/SSE 계약
 
+## 9-15~9-16 추가 계약 (2026-12-06 최신)
+
+이 절이 아래의 미착수/rollback 실행기 설명을 갱신한다. GET `/api/emp3/{dataset}/analysis?period=...&employee=...&compare=...`는 Emp3Analysis→기존 scoped list/Emp3EvaluationService→Emp3Calculator를 사용한다. PERIOD PK로 기간을 해석하고 현재·요청 기간 APPRAISAL_READ/HR_PROFILE_READ를 검사한다. 추가 모델 비교는 개인 선택 및 해당 직원 APPRAISAL_READ 행 범위도 요구하여 ASSIGNED의 원래 평가 허용을 다른 metric 원천으로 확장하지 않는다. 경제 항목은 급여/원가 교집합도 요구하며 읽기 감사 실패는503이다.
+
+appraisal 원천1000행,org/assignment500행 상한 내 기존100행 페이지를 완주한다. 초과는 부분 성공이 아닌 거절이다. 선택 기간 employee+model별 최신 REVISION만 남긴다. 부서 귀속은 기간 전체를 덮는 소속1개만 사용하고 불명확하면 미확정 범주다. 타 조직을 보완 조회하지 않는다. 동일 dataset/period/model ID·설정별 임시 점수 비가중 평균(점수 존재 수/전체 수 명시)이며 최종 부서평가나 역할 간 순위가 아니다. 비교 원천은 동일 직원/기간·metric PK이고 없으면 missing이다. 명칭·단위가 비슷해도 다른 metric으로 환산하지 않는다.
+
+보고 전후 dataset LOCK_VERSION/설정·최종 권한 scope 일치를 검사한다. 승인된 앱 경로 변경 감지는409/403이며 임의 외부 SQL 변경까지 원자 snapshot을 보장하지 않는다. 입력/설정 hash·metric 단위·workflow와 TEMPORARY 계산을 구분한다. 분석/경제 전달 숫자는 Decimal 문자열이다. Number는 막대 길이/표시 비율에만 사용하고 점수·평균·금액은 Java에서 계산한다. 그룹 평균은 소수6자리 HALF_UP이며 원래 점수는 설정 scale을 따른다.
+
+기존 Bootstrap Table/Form/Alert/Badge/ProgressBar·테마·api/security·SSE를 재사용했다. 새 그래프 의존성/프로필/DB 객체는 없다. 분석 필터 변경/늦은 응답은 AbortController+sequence로 제거한다. 부모 권한/SSE 무효화는 분석 컴포넌트를 해제해 raw/비교/추세/경제/저장 상태도 비운다. 새 챗봇/registry 구현은 없다.
+
+[사용법](USER_GUIDE.md),[실제 인수](../ERPModuleV2/stage9-15-16-2026-12-06/통합검증보고서.md)를 따른다. Emp3-Preview.ps1은 기존 리허설만 사용하고 업무 DML을405 차단한다. 실제 계정/영속 grant/감사 DB 테스트/새 스키마 생성은 수행하지 않는다.
+
 2026-12-06. 신규 UI/보안 연동의 상세 기준이다. 승인·실제 결과·종료/재개 상태는 STATUS와 stage9-13-14 기록을 따른다. 기존9-11/12의 Oracle/연구 계산 결과를 재사용하며 신규 객체·영속 권한·원본 V1 변경은 없다.9-15 이후는 미착수다.
 
 ## 화면과 기존 모듈 재사용

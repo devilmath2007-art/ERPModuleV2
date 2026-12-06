@@ -1,0 +1,8 @@
+{
+  "tests": 34,
+  "skipped": 0,
+  "failures": 0,
+  "errors": 0,
+  "pass": 34,
+  "method": "latest per class across initial affected run and final corrected runs; disable pass in emp3-15-disable.log"
+}

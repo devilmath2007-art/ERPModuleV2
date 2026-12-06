@@ -25,4 +25,13 @@ class Emp3ReadContractIntegrationTest {
   doThrow(new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,"mock audit failure")).when(audit).read(anyLong(),anyLong());
   var blocked=get(client,path);assertThat(blocked.statusCode()).isEqualTo(503);assertThat(blocked.body()).doesNotContain("AMOUNT","SALARY","mock audit failure");
  }
+ @Test void analysisMatchesEngineAndSourceWithoutWriting()throws Exception{
+  var client=SecurityTestAccounts.login(port);var mapper=new tools.jackson.databind.ObjectMapper();var response=get(client,"/analysis?period=Q202501&employee=E00001&compare=WORKER");assertThat(response.statusCode()).isEqualTo(200);var body=mapper.readTree(response.body());assertThat(body.path("rows").size()).isEqualTo(1);var row=body.path("rows").get(0);var direct=mapper.readTree(get(client,"/appraisals/"+row.path("appraisal").asText()+"/preview").body());assertThat(row.path("preview").path("calculation").path("provisionalScore").asText()).isEqualTo(direct.path("calculation").path("provisionalScore").asText());assertThat(row.path("preview").path("calculation").path("provisionalScore").isString()).isTrue();assertThat(body.path("start").asText()).isEqualTo("2025-01-01");assertThat(body.path("end").asText()).isEqualTo("2025-04-01");assertThat(row.path("comparison").path("model").asText()).isEqualTo("WORKER");assertThat(row.path("comparison").path("inputs").size()).isGreaterThan(0);assertThat(body.path("manpower").size()).isGreaterThan(0);
+  assertThat(get(client,"/analysis?period=Q202501&compare=WORKER").statusCode()).isEqualTo(400);
+ }
+ @Test void newAnalysisEndpointDeniesSystemRoleAndFailsClosedOnAudit()throws Exception{
+  var denied=get(SecurityTestAccounts.login(port,false,"operator-read-test"),"/analysis?period=Q202501&employee=E00001");assertThat(denied.statusCode()).isEqualTo(403);assertThat(denied.body()).doesNotContain("score","inputs","E00001");
+  var anonymous=get(HttpClient.newHttpClient(),"/analysis?period=Q202501");assertThat(anonymous.statusCode()).isEqualTo(401);
+  doThrow(new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,"mock audit failure")).when(audit).read(anyLong(),anyLong());var blocked=get(SecurityTestAccounts.login(port),"/analysis?period=Q202501&employee=E00001");assertThat(blocked.statusCode()).isEqualTo(503);assertThat(blocked.body()).doesNotContain("score","inputs","E00001");
+ }
 }

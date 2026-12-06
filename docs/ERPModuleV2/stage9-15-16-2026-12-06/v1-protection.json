@@ -1,0 +1,9 @@
+{
+  "status": "PASS",
+  "baseline": 13557,
+  "actual": 13557,
+  "prior_verified_at": "2026-12-06T11:29:25+09:00",
+  "unchanged_path_size_older_mtime_hash_reused": 13557,
+  "changed_metadata_rehashed": 0,
+  "issues": []
+}

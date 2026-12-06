@@ -1,5 +1,26 @@
 # ERP 통합 AI 챗봇 — 사전 연계 방향
 
+## 9-16 공통 조회·사전·도구 지도 (2026-12-06 최신)
+
+문서 준비만 완료했다. 챗봇/LLM/adapter/registry/외부 전송/교차 모듈 SQL은 구현하지 않았다. 아래는 현재 Service/API를 향후 allowlist 도구로 감쌀 계약이며 기존 API의 LLM 직접 공개 승인이 아니다.
+
+| 모듈·현재 GET API | 사전·업무 용어 | 권한·계산 경계 |
+|---|---|---|
+|DEPT /api/dept/selectAll, /select/{deptno}, /check?deptno=|DEPTNO1~99 PK,DNAME UTF8 14byte,LOC13byte. 현재 부서/위치이며 기간·계층 없음|DEPT_READ/기존 읽기 정책. DeptService/react-feature-map 재사용. 쓰기 도구 제외|
+|EMP /api/emp/selectAll, /select/{empno}, /check?empno=|EMPNO1~9999 PK,ENAME/JOB/MGR/HIREDATE/SAL/COMM/DEPTNO. SAL/COMM 통화·지급주기 불명|EMP_READ. 현재 응답에 SAL/COMM이 있어 향후 AI 전송 전 별도 필드 whitelist 필수. 조회 권한≠외부 전송 권한|
+|EMP2 /api/emp2/selectAll?start=&end=, /select/{no}, /statistics?start=&end=&basis=sum/avg&threshold=|NO PK,NAME 표시 그룹,POINT,SCORE_DATE. people/recordCount/pointCount/total/average|EMP2_READ. 기존 기간/null/합계·평균 기준은 Emp2Service. 이름 그룹을 동일 직원으로 해석하지 않음|
+|EMP2 /api/analytics/emp2/distribution|기간별 점수 구간 빈도·bucketWidth. Python internal/v1/emp2/distribution|Java 인가 후 최소 정수 점수만 loopback Python. 활성 플래그/내부키·10,000점/1MiB/100구간. 브라우저/AI 직접 Python 호출 금지|
+|EMP3 /api/emp3/{dataset}/dictionary, /context, /records/{resource}|E3_28테이블 PK=DATASET_ID+ID,합성/LIVE 분리. 프로필·시점 조직·보수/원가·성과/귀속·모델/관측/평가. 물리 사전 [CSV](../db/design/emp3/data_dictionary.csv)|현재 계정+현재/역사 grant·행/필드/기간,100행 페이지·10년. grant/map/평가자/증빙/CLOB 원문 제외. 시스템 역할≠HR 권한|
+|EMP3 /chart?asOf=|부서/직원 두 DAG,해당일 재직·소속·FTE,직접/하위 포함 distinct 인원|HR_PROFILE_READ,허용 노드500. 비공개 부모를 채우지 않음. 효력일 조회이며 전체 knownAt 복원 아님|
+|EMP3 /appraisals/{id}/preview, /analysis?period=&employee=&compare=|actual/default/estimated/missing 비중,임시/적격 점수,raw/clip/weight/c,입력·설정 hash,모델PK/code/version,workflow|APPRAISAL_READ 및 분석 HR_PROFILE_READ. 경제 항목 급여/원가 교집합. 비교 직원 행 권한 추가. Decimal 도구만 수치 계산. 다른 기간/버전 혼합 금지|
+|EMP3 /employees/{id}/economics?start=&end=|기간 발생 연봉/총원가 대비 효율,승인 성과 DIRECT/INDIRECT/STRATEGIC 귀속·통화·BEFORE/AFTER_LABOR·costComplete|평가+급여+원가 행 교집합. 완전 월/통화·가치기준 동일,0/결측 분모=null. 지급/인과성/공식 보상 판단으로 해석 금지|
+
+관계: EMP.DEPTNO→DEPT.DEPTNO는 기존 FK. EMP.MGR는 실제 FK/전체 DAG가 보장되지 않는다. EMP2.NAME↔EMP.ENAME/EMP3.DISPLAY_NAME 이름 조인은 금지한다. ACCOUNT↔E3_EMPLOYEE 및 레거시 연결은 명시 검증된 E3_SOURCE_MAP만 후보이며 이번에 실매핑/권한을 만들지 않았다. EMP3는 dataset 포함 FK,직원→고용/소속→ORG/JOB,PERIOD+METRIC→OBSERVATION,MODEL_ITEM→METRIC,APPRAISAL→직원/기간/모델,CALC_RESULT→APPRAISAL/CALC_RUN,OUTCOME→CONTRIBUTION,LABOR_COST→직원/기간을 따른다. 상세 [ERD](../db/design/emp3/ERD.md)·DATABASE를 재사용하며 범용 join을 추가하지 않는다.
+
+용어: EMP3 기간 종료 미포함이며 EMP2 start/end는 기존 Service의 날짜 양끝 포함 기준이다. FTE=근로 비율 합,인원=distinct 직원. 연봉 계약액≠발생액≠총원가,성과 가치≠개인 귀속≠순가치. 실제0≠미평가,기본값≠관측,충족도=가중치 기준. TEMPORARY 재계산≠REVIEW 확정 대기≠OFFICIAL+FINALIZED/RELEASED 최종. 수학적 일관성과 실제 인사 타당성은 별개다.
+
+향후 도구는 서버 principal과 현재 scope로 실행하고 dataset/기간/모델 버전/단위/행수/상관ID/readOnly/source hash/연구·가상 여부를 전달해야 한다. 클라이언트 사용자ID/role/SQL/프롬프트는 권한 근거가 아니다. 권한·감사 실패에는 원문/집계/캐시/그래프도 전달하지 않는다. EMP3 감사는 필수 fail-closed다. 기존 DEPT/EMP/EMP2의 AI 전송 감사/필드 최소화는 adapter 미구현이므로10단계 별도 인수 항목이다. 기존 endpoint를 AI-safe 외부 DTO라고 주장하지 않는다. Python에는 민감 원문/DB자격정보를 보내지 않는다.
+
 2026-12-05 사용자 확정 방향: EMP3 완료 직후10단계 통합 챗봇을 우선 개발하고 통계/ML 도구를 나중에 연결한다. EMP3 전용이 아니라 기존 DEPT/EMP/EMP2·신규 EMP3와 향후 재고/구매/영업/생산/회계의 모듈 도구를 등록한다. 이번은9-1~9-7의 데이터/API 연계 준비이며10단계 상세 아키텍처 인수/구현 완료가 아니다.
 
 ## 공통 도구 계약 후보

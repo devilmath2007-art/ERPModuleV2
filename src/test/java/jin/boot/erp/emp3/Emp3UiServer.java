@@ -9,9 +9,9 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.*;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
-/** Test classpath only. Oracle rehearsal source, memory identities/scopes, every API write rolls back. */
+
+
+/** Test classpath only. Oracle rehearsal source, memory identities/scopes, every API write is blocked. */
 public class Emp3UiServer {
  public static final String PASSWORD="Synthetic-screen-only!";
  public static volatile boolean revoked,brokenAudit;
@@ -26,8 +26,9 @@ public class Emp3UiServer {
    if(revoked||!dataset.equals("SYN-full-009a46312bca")||!hr&&!(payroll&&Set.of("HR_PROFILE_READ","COMPENSATION_READ","LABOR_COST_READ").contains(capability))&&!(finance&&capability.equals("HR_PROFILE_READ")))throw new AccessDeniedException("Fixture denies");
    Set<String> org=finance?Set.of("FIN"):new HashSet<>(db.queryForList("SELECT ID FROM E3_ORG WHERE DATASET_ID=?",String.class,dataset));return new Scope(-1,"E00100",org,false,false);
   }};}
-  @Bean @Primary Emp3Workspace fixtureWorkspace(Emp3Service service){return new Emp3Workspace(service){@Override public Map<String,Object> context(String dataset,LocalDate start,LocalDate end){var result=new LinkedHashMap<>(super.context(dataset,start,end));result.put("testOnly",true);return result;}};}
-  @Bean org.springframework.boot.web.servlet.FilterRegistrationBean<jakarta.servlet.Filter> rollbackWrites(PlatformTransactionManager manager){var bean=new org.springframework.boot.web.servlet.FilterRegistrationBean<jakarta.servlet.Filter>();bean.setFilter((request,response,chain)->{var req=(jakarta.servlet.http.HttpServletRequest)request;if(req.getRequestURI().startsWith("/api/emp3/")&&!Set.of("GET","HEAD","OPTIONS").contains(req.getMethod())){new TransactionTemplate(manager).executeWithoutResult(s->{try{chain.doFilter(request,response);}catch(Exception e){throw new IllegalStateException("Fixture request failed",e);}finally{s.setRollbackOnly();}});}else chain.doFilter(request,response);});bean.setOrder(0);return bean;}
+  @Bean @Primary Emp3Workspace fixtureWorkspace(Emp3Service service){return new Emp3Workspace(service){@Override public Map<String,Object> context(String dataset,LocalDate start,LocalDate end){var result=new LinkedHashMap<>(super.context(dataset,start,end));result.put("testOnly",true);result.put("testOnlyReadOnly",true);result.put("version",0);var resources=new LinkedHashMap<String,Object>();((Map<?,?>)result.get("resources")).forEach((key,value)->{var meta=new LinkedHashMap<>((Map<String,Object>)value);meta.put("write",false);resources.put(key.toString(),meta);});result.put("resources",resources);result.put("capabilities",((java.util.Collection<String>)result.get("capabilities")).stream().filter(c->c.endsWith("_READ")).toList());return result;}};}
+  @Bean org.springframework.boot.web.servlet.FilterRegistrationBean<jakarta.servlet.Filter> readOnlyRequests(){var bean=new org.springframework.boot.web.servlet.FilterRegistrationBean<jakarta.servlet.Filter>();bean.setFilter((request,response,chain)->{var req=(jakarta.servlet.http.HttpServletRequest)request;if(req.getRequestURI().startsWith("/api/emp3/")&&!Set.of("GET","HEAD","OPTIONS").contains(req.getMethod())){((jakarta.servlet.http.HttpServletResponse)response).sendError(405);return;}chain.doFilter(request,response);});bean.setOrder(0);return bean;}
+
  }
  public static void main(String[] args)throws Exception {
   if(!System.getenv("DB_USERNAME").startsWith("E3_REHEARSAL_"))throw new IllegalStateException("Rehearsal schema required");

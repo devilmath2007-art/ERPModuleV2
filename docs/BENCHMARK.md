@@ -29,3 +29,7 @@
 문서의 업무 관계·화면 흐름만 요약했다. Odoo 코드·화면 자산·설문 원문을 복제하지 않았고 설치/배포도 하지 않았다. 향후 실제 코드/패키지 도입 시 해당 버전·배포 형태의 라이선스를 별도 확인한다. ERPNext 추가 비교는 이번 핵심 요구 충족에 필요하지 않아 미실시다.
 
 9-1 완료 조건: 위13영역 공식 근거·자체 확장 구분, 실제 기존 구조와의 차이 [EMP3_DESIGN](EMP3_DESIGN.md) 기록. 문서 조사 PASS, Odoo 실제 제품 실행 NOT TESTED.
+
+## 9-15 보고 화면 참고 갱신 (2026-12-06)
+
+Odoo19.0 공식 [Appraisal analysis](https://www.odoo.com/documentation/19.0/vi/applications/hr/appraisals/reporting.html)의 부서·평가 등급별 막대 보고와 [그룹/검색](https://www.odoo.com/documentation/19.0/applications/general/search.html)의 다중 그룹 구분을 확인했다(공식 검색 본문, 기존 영문 appraisal_analysis 직접 열기 실패). EMP3의 동일 기간·모델 버전별 분리,임시값/원천 비중·정밀 Decimal·경제 귀속·권한 범위는 자체 확장이다. 코드/자산을 복제하지 않았다. Odoo 제품 실행은 NOT TESTED.

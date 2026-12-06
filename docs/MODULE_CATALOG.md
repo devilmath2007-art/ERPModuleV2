@@ -55,3 +55,12 @@ EMP3 9-1~9-7은 설계 후보이며 구현된 새 모듈이 아니다. 실제 �
 ## 2026-12-06 EMP3 9-13~9-14
 
 React17업무 구분/두 조직도·현재/과거시점·공통 테마와既存 API를 연결하고 서버 행/필드/기간·민감 조회 fail-closed 감사·기존 SSE 무효화를 통합했다. 상세 사용/재사용 의존성과 권한·테스트 경계는 [EMP3 UI 및 보안](emp3/UI_SECURITY.md)을 기준으로 한다. `/Emp3View`는 인증 화면이며 HR 권한을 자동 부여하지 않는다. 테스트 전용 신원은 WAR에 포함하지 않는다. 기존 DB 객체/실제 계정/V1 변경 없음.9-15 이후 미착수.
+
+## 9-15~9-16 재사용 접점
+
+| 목적/위치 | 의존성·사용법·DB/설정 | 검증 |
+|---|---|---|
+|Emp3Analysis.java·EvaluationPanel.jsx·emp3Api.js:권한별 연구 보고/비교·추세/경제 시각화|기존 Emp3Service scoped list/Emp3EvaluationService/Emp3Calculator·정밀 Decimal·Audit·Bootstrap ProgressBar·기존 테마/SSE. 승인된 E3_28테이블 SELECT만,추가DDL/라이브러리 없음. GET analysis 계약은 UI_SECURITY,외부 설정/새 모델 버전은 IMPLEMENTATION|Emp3AnalysisTest·Emp3ReadContractIntegrationTest·emp3-ui.test.cjs·실제 브라우저|
+|scripts/Emp3-Preview.ps1·테스트 Emp3UiServer:읽기 전용 합성 화면 실행/정상 종료|Project.Common/JDK/Gradle·기존 리허설 보호 자격정보·메모리 신원/권한/감사. 업무 쓰기405·쓰기UI숨김,loopback18089. 테스트 클래스는 WAR 제외. 생성/적재/실계정 변경 없음. USER_GUIDE에 시작/종료|실제 Start/Stop·권한별 화면·Emp3PreviewSafetyTest·WAR 제외 검사|
+
+AI 연계는 AI_CHATBOT_DESIGN의 기존4모듈 API/키·단위/사전/용어·계산/권한/관계 문서만 준비했다. registry/챗봇/외부 전송은 구현하지 않았다.

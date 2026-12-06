@@ -1,0 +1,7 @@
+package jin.boot.erp.emp3;
+import java.util.*;import java.time.*;import java.math.*;import org.junit.jupiter.api.Test;import static org.assertj.core.api.Assertions.*;
+class Emp3AnalysisTest {
+ Map<String,Object> row(String org,String model,String score){var result=new Emp3Calculator.Result("INSUFFICIENT",null,score==null?null:new BigDecimal(score),BigDecimal.ZERO,BigDecimal.ONE,BigDecimal.ZERO,BigDecimal.ZERO,true,List.of());return Map.of("organizationId",org,"organization",org,"model",model,"preview",Map.of("calculation",result));}
+ @Test void groupsNeverPoolModelVersionsOrConvertMissingToZero(){var groups=Emp3Analysis.groups(List.of(row("A","v1","80"),row("A","v1","100"),row("A","v1",null),row("A","v2","120"),row("B","v1",null)));assertThat(groups).hasSize(3);assertThat(groups.get(0)).containsEntry("mean","90.000000").containsEntry("count",3).containsEntry("scoredCount",2);assertThat(groups.get(1)).containsEntry("mean","120.000000");assertThat(groups.get(2).get("mean")).isNull();}
+ @Test void manpowerUsesFullPeriodMembershipAndDistinctEmployees(){var a=new HashMap<String,Object>();a.put("ORG_ID","A");a.put("EMPLOYEE_ID","E1");a.put("FTE","0.75");a.put("VALID_FROM","2025-01-01");a.put("VALID_TO","2025-04-01");var b=new HashMap<>(a);b.put("EMPLOYEE_ID","E2");b.put("VALID_FROM","2025-02-01");var result=Emp3Analysis.manpower(List.of(a,a,b),LocalDate.parse("2025-01-01"),LocalDate.parse("2025-04-01"));assertThat(result).hasSize(1);assertThat(result.getFirst()).containsEntry("headcount",1).containsEntry("fte","0.75");}
+}
