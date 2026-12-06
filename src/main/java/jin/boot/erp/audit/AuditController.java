@@ -22,7 +22,8 @@ public class AuditController {
         if(page<0||page>100000||size<1||size>100||actor!=null&&actor<1||start!=null&&end!=null&&start.isAfter(end)
                 ||start!=null&&(start.getYear()<1||start.getYear()>9999)||end!=null&&(end.getYear()<1||end.getYear()>=9999))
             throw new ResponseStatusException(BAD_REQUEST,"감사 조회 조건을 확인하세요.");
-        StringBuilder where=new StringBuilder(" WHERE 1=1");List<Object> args=new ArrayList<>();
+        if(domain==AuditEntry.Domain.EMP3)throw new ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN,"HR audit requires separate authorization");
+        StringBuilder where=new StringBuilder(" WHERE DOMAIN<>'EMP3'");List<Object> args=new ArrayList<>();
         if(start!=null){where.append(" AND OCCURRED_AT >= ?");args.add(start.atStartOfDay().atOffset(ZoneOffset.UTC));}
         if(end!=null){where.append(" AND OCCURRED_AT < ?");args.add(end.plusDays(1).atStartOfDay().atOffset(ZoneOffset.UTC));}
         for(var entry:List.of(new AbstractMap.SimpleEntry<>("DOMAIN",domain),new AbstractMap.SimpleEntry<>("ACTION",action),new AbstractMap.SimpleEntry<>("RESULT",result))) {

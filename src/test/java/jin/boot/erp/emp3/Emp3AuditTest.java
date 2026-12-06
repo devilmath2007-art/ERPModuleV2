@@ -1,0 +1,8 @@
+package jin.boot.erp.emp3;
+import jin.boot.erp.audit.*;import org.junit.jupiter.api.Test;import org.mockito.ArgumentCaptor;
+import static org.assertj.core.api.Assertions.*;import static org.mockito.Mockito.*;
+class Emp3AuditTest {
+ @Test void sensitiveReadIsTypedDurableAndContainsNoHrPayload(){var store=mock(AuditStore.class);new Emp3Audit(store,true).read(7,23);var event=ArgumentCaptor.forClass(AuditEntry.class);verify(store).append(event.capture());assertThat(event.getValue().domain()).isEqualTo(AuditEntry.Domain.EMP3);assertThat(event.getValue().action()).isEqualTo(AuditEntry.Action.READ);assertThat(event.getValue().count()).isEqualTo(23);assertThat(event.getValue().targetId()).isNull();assertThat(event.getValue().toString()).doesNotContain("salary","employee","SELECT","SYN-");}
+ @Test void disabledOrFailingAuditBlocksSensitiveResponse(){var store=mock(AuditStore.class);assertThatThrownBy(()->new Emp3Audit(store,false).read(1,1)).isInstanceOf(org.springframework.web.server.ResponseStatusException.class);verifyNoInteractions(store);doThrow(new IllegalStateException("must not be disclosed")).when(store).append(any());assertThatThrownBy(()->new Emp3Audit(store,true).read(1,1)).hasMessageNotContaining("must not be disclosed");}
+ @Test void legacySystemAuditCannotRevealHrReadMetadata(){var db=mock(org.springframework.jdbc.core.JdbcTemplate.class);var controller=new AuditController(db);assertThatThrownBy(()->controller.list(0,25,null,null,AuditEntry.Domain.EMP3,null,null,null)).isInstanceOf(org.springframework.web.server.ResponseStatusException.class);verifyNoInteractions(db);}
+}

@@ -1,0 +1,38 @@
+package jin.boot.erp.emp3;
+import jin.boot.erp.ErpModuleV1Application;
+import java.nio.file.*;import java.time.*;import java.util.*;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.*;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.*;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+/** Test classpath only. Oracle rehearsal source, memory identities/scopes, every API write rolls back. */
+public class Emp3UiServer {
+ public static final String PASSWORD="Synthetic-screen-only!";
+ public static volatile boolean revoked,brokenAudit;
+ public static final java.util.concurrent.atomic.AtomicLong reads=new java.util.concurrent.atomic.AtomicLong();
+ @TestConfiguration public static class Fixture {
+  @Bean @Primary Emp3Audit fixtureAudit(){return new Emp3Audit(null,false){@Override public void read(long actor,long count){if(brokenAudit)throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,"Fixture audit down");reads.incrementAndGet();}};}
+  @Bean @Primary Emp3RevisionSource fixtureRevision(){return new Emp3RevisionSource(null){@Override public String snapshot(String username,String dataset){return revoked?null:username+":"+brokenAudit;}};}
+  @Bean @Primary UserDetailsService fixtureUsers(){String hash=new BCryptPasswordEncoder().encode(PASSWORD);return username->{if(!Set.of("emp3-hr","emp3-payroll","emp3-finance","emp3-none").contains(username))throw new UsernameNotFoundException("Fixture missing");return User.withUsername(username).password(hash).roles("USER").build();};}
+  @Bean @Primary Emp3Policy fixtureScopes(JdbcTemplate db){return new Emp3Policy(db){@Override public Scope require(String dataset,String capability,LocalDate start,LocalDate end){
+   var auth=SecurityContextHolder.getContext().getAuthentication();String user=auth==null?"":auth.getName();
+   boolean hr=user.equals("emp3-hr"),payroll=user.equals("emp3-payroll"),finance=user.equals("emp3-finance");
+   if(revoked||!dataset.equals("SYN-full-009a46312bca")||!hr&&!(payroll&&Set.of("HR_PROFILE_READ","COMPENSATION_READ","LABOR_COST_READ").contains(capability))&&!(finance&&capability.equals("HR_PROFILE_READ")))throw new AccessDeniedException("Fixture denies");
+   Set<String> org=finance?Set.of("FIN"):new HashSet<>(db.queryForList("SELECT ID FROM E3_ORG WHERE DATASET_ID=?",String.class,dataset));return new Scope(-1,"E00100",org,false,false);
+  }};}
+  @Bean @Primary Emp3Workspace fixtureWorkspace(Emp3Service service){return new Emp3Workspace(service){@Override public Map<String,Object> context(String dataset,LocalDate start,LocalDate end){var result=new LinkedHashMap<>(super.context(dataset,start,end));result.put("testOnly",true);return result;}};}
+  @Bean org.springframework.boot.web.servlet.FilterRegistrationBean<jakarta.servlet.Filter> rollbackWrites(PlatformTransactionManager manager){var bean=new org.springframework.boot.web.servlet.FilterRegistrationBean<jakarta.servlet.Filter>();bean.setFilter((request,response,chain)->{var req=(jakarta.servlet.http.HttpServletRequest)request;if(req.getRequestURI().startsWith("/api/emp3/")&&!Set.of("GET","HEAD","OPTIONS").contains(req.getMethod())){new TransactionTemplate(manager).executeWithoutResult(s->{try{chain.doFilter(request,response);}catch(Exception e){throw new IllegalStateException("Fixture request failed",e);}finally{s.setRollbackOnly();}});}else chain.doFilter(request,response);});bean.setOrder(0);return bean;}
+ }
+ public static void main(String[] args)throws Exception {
+  if(!System.getenv("DB_USERNAME").startsWith("E3_REHEARSAL_"))throw new IllegalStateException("Rehearsal schema required");
+  System.setProperty("server.port","18089");System.setProperty("server.address","127.0.0.1");
+  var app=new SpringApplication(ErpModuleV1Application.class,Fixture.class);app.setDefaultProperties(Map.of("erp.audit.enabled","false","erp.bootstrap.enabled","false","erp.browser.enabled","false","erp.runtime.directory",".runtime/emp3-ui","erp.runtime.id",UUID.randomUUID().toString()));var context=app.run(args);
+  Thread.ofPlatform().daemon().start(()->{String last="";while(context.isActive())try{Path command=Path.of(".runtime/emp3-ui/command");if(Files.exists(command)){String text=Files.readString(command).strip();if(!text.equals(last)){last=text;if(text.equals("revoke")||text.equals("silent-revoke"))revoked=true;else if(text.equals("grant"))revoked=false;brokenAudit=text.equals("audit-down");var events=context.getBean(jin.boot.erp.security.PermissionEvents.class);for(String username:List.of("emp3-hr","emp3-payroll","emp3-finance")){if(text.equals("disconnect"))events.closeUser(username);else if(!text.equals("silent-revoke")){events.changed(new jin.boot.erp.security.PermissionEvents.Changed(username));events.invalidateEmp3(username);}}}}Files.writeString(Path.of(".runtime/emp3-ui/audit-proof.json"),"{\"mockDurableReads\":"+reads.get()+",\"realAuditWrites\":0,\"revoked\":"+revoked+"}");Thread.sleep(200);}catch(Exception e){return;}});
+ }
+}

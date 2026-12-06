@@ -10,6 +10,7 @@ import './App.css';
 import Dept from './dept/Dept.jsx';
 import Emp from './emp/Emp.jsx';
 import Emp2 from './emp2/Emp2.jsx';
+import Emp3 from './emp3/Emp3.jsx';
 
 /*
  * App 컴포넌트
@@ -35,6 +36,7 @@ function App() {
     const page = document.getElementById('root')?.dataset.page || new URLSearchParams(window.location.search).get('page') || 'dept';
     if (authError) return <p role="alert">로그인 정보를 확인하지 못했습니다. 새로고침하거나 다시 로그인하세요.</p>;
     if (!user) return <p role="status">로그인 정보 확인 중...</p>;
+    if (page === 'emp3') return <Emp3 key={user.username} authChecking={checking}/>;
     const access = domainAccess(user, page.toUpperCase());
     if (page === 'admin') return user.role === 'DEVELOPER' ? <div hidden={checking}><AccountPermissions key={user.username} /></div> : <p role="alert">이 화면에 접근할 권한이 없습니다.</p>;
     if (!access.visible) return <p role="alert">이 화면에 접근할 권한이 없습니다. <a href="/">메인 화면</a></p>;

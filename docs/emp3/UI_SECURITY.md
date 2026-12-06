@@ -1,0 +1,65 @@
+# EMP3 9-13 업무 화면·9-14 보안/감사/SSE 계약
+
+2026-12-06. 신규 UI/보안 연동의 상세 기준이다. 승인·실제 결과·종료/재개 상태는 STATUS와 stage9-13-14 기록을 따른다. 기존9-11/12의 Oracle/연구 계산 결과를 재사용하며 신규 객체·영속 권한·원본 V1 변경은 없다.9-15 이후는 미착수다.
+
+## 화면과 기존 모듈 재사용
+
+`/Emp3View`를 기존 Thymeleaf 메인/공통 메뉴·React 부트스트랩에 연결했다. 페이지 껍데기는 인증된 사용자가 열 수 있지만 API에서 허용한 데이터/작업만 표시한다. 시스템 역할은 HR 권한을 대신하지 않는다. 기존 `Fields.jsx`, React Bootstrap Modal/Table/Form/Nav, Axios CSRF 및 `watchCurrentUser`의 기존 스트림을 재사용한다. 새 UI 프레임워크·조직도 라이브러리·React 라우터·공통 모듈 물리 분리는 없다. 기존 DEPT/EMP/EMP2 업무 소스/계약은 보존했다.
+
+| 업무 | 기존 데이터/API 연결 |
+|---|---|
+|인사/조직|employee,org,employment,assignment,reporting,job,org_parent·추가/이력/주 소속·책임/역량|
+|연봉/인건비|compensation,labor_cost. 통화/주기/자료 상태/발생액/배부/잔여·허용된 등록|
+|목표·실적|observation의 TARGET/ACTUAL/이전값/원분자·분모/단위·누락 상태. 별도 목표 테이블을 만들지 않음|
+|성과·기여도|project,time_entry,outcome,contribution. 초안 성과/공동 귀속·직접/간접/전략·독립 승인|
+|맨파워|허용된 시점의 재직자 distinct·FTE·조직별 직접/하위 포함 인원. 포함 인원을 서로 더해 중복 집계하지 않음|
+|평가 항목|metric의 code/version/name/unit/type/sensitivity. 회사 범위 APPRAISAL_MODEL_WRITE로 새 버전만 등록|
+|평가 모델|model/model_item. 항목/가중치/누락 정책/기본값/c/clip을 명시해 새 버전 등록·승인|
+|평가 관리|appraisal 초안/REVIEW 대기·확정/공개 상태 조회, 새 회차·허용된 검토/공개. 전용 계산/통계 화면은9-15 범위로 남김|
+
+일반 기록은 기존 API의 추가/정정 체인 방식을 따르며 삭제/범용 PUT을 추가하지 않는다. 입력기에는 업무 라벨·참조 선택·필수값/자료 상태·날짜·충돌/권한 오류를 표시한다. 모델/항목/평가/공동 귀속은 전용 양식을 사용하며 자유 SQL/계산식 코드를 입력하지 않는다. 화면의 버튼은 context의 허용 작업에만 표시하고 저장 때 서버가 다시 검증한다. 기간 종료는 미포함이다.
+
+기록 목록은50행·ID 다음 페이지, 참조 선택은 최대100행(더 넓은 기간의 참조는 조회 기간을 좁혀 사용), 조직도는 최대500노드다. 제한을 무시하고 전 테이블을 브라우저에 적재하지 않는다. 모달 편집 중 정상 focus/주기 재조회는 입력을 보존하며, 권한/SSE 무효화·페이지 종료·인증 실패는 요청을 취소하고 민감 상태·참조·입력기를 비운다. 오래된 비동기 응답은 revision/AbortController로 무시한다. 직접 API는 화면 권한과 관계없이 같은 정책을 적용한다.
+
+## Odoo 참고·두 조직도
+
+2026-12-06 Odoo19 공식 [Departments](https://www.odoo.com/documentation/19.0/applications/hr/employees/departments.html)의 계층 카드/인원/펼침·접힘/상세와 [New employees](https://www.odoo.com/documentation/19.0/applications/hr/employees/new_employee.html)의 관리자 조직 관계를 확인했다. 구조/상호작용을 참고했으며 소스·이미지를 복제하지 않았다. 자체 확장은 독립 부서/직원 그래프, 유효일/범위 인가, 민감 필드 제외 및 가상 표시다.
+
+부서 중심은 조직 부모·직접 소속·하위 포함 인원, 직원 중심은 재직/소속/보고선·직무/직급·FTE를 제공한다. 확대/축소50~150%, 전체/개별 펼침/접힘, 이름/코드/조직 검색과 조상 경로 유지, 선택 상세, 방향키/Home/End/Enter를 지원한다. HTML tree/group/treeitem과 aria-expanded·라벨·포커스 표시를 사용한다. 화면 밖 노드는 스크롤 가능하며 사용자 선택이 없는 상세를 임의로 열지 않는다.
+
+`asOf`의 `[당일,다음날)`로 업무 효력일을 조회하고 재직자만 포함한다. 서버가 허용된 노드만 반환하며 숨겨진 부모/관리자 원문 ID·이름을 추가하지 않는다. 인원은 전체 기업 수치로 추정하지 않고 허용 범위만 distinct 집계한다. knownAt 전체 bitemporal 복원은 이번 구현이 아니다. 원본/정정 이력 중 superseded 기록은 시점 자료/권한 소속·부모 판단에서 제외한다.
+
+라이트/다크/시스템 모드는 Bootstrap data-bs-theme 및 기존 스타일 변수를 사용하고 기존 DOM 테마 속성을 복구한다. 선택은 비민감 로컬 설정이며 인증/권한을 저장하지 않는다. CSS는 EMP3 범위/뷰포트에 한정해 기존 세 화면을 재작성하지 않았다. 데스크톱 실제 화면/키보드를 확인했으며 공식 WCAG 인증/스크린리더 전 제품 인수·실제 모바일 기기는 별도 검증이다.
+
+## API/공통 조회 계약
+
+기존 `/api/emp3/{dataset}/records/{resource}`, dictionary, 안전 서비스/인사를 유지하고 다음을 추가했다.
+
+- `GET /context?start&end`: 허용 자원/읽기·쓰기·필드 입력 메타/작업 capability. 읽기 전용 사용자에게는 타 조직 활동을 추론할 수 있는 회사 LOCK_VERSION을 주지 않고0으로 반환한다. 실제 수정/검토/승인 capability에만 낙관적 쓰기 버전을 제공한다.
+- `GET /chart?asOf`: 기존 scoped list/시간/행 필터로 구성한 조직·직원 노드.500 초과는422, 누락을 성공으로 잘라 표시하지 않는다.
+- `POST /metrics?start&end`: 회사 범위 APPRAISAL_MODEL_WRITE·expectedVersion, 새 code/version/name/unit/calcType/sensitivity. 기존 항목 덮어쓰기 없음.
+- records의 Oracle DATE는 YYYY-MM-DD, NUMBER/금액/가중치는 Decimal 문자열로 직렬화해 UTC 전날 표시와 JS Number 정밀도 손실을 막는다. 계산 API의 기존 연구용 수학 계약은 바꾸지 않았다.
+
+프런트 Axios는 emp3Api.js에만 두고 브라우저는 Oracle/Python/외부 모델에 직접 접속하지 않는다. future AI도 동일 호출자 SecurityContext/Service·행/필드/기간·감사/한도/사전을 재사용해야 한다. 자유 SQL·이름 join·LLM 도구·외부 민감 전송은 추가하지 않았다. 일시 캐시는 화면의 현재 범위에만 두고 권한 변경 시 폐기한다.
+
+## 권한·감사·SSE
+
+서버는 현재 ACCOUNT(enabled/승인)·현재 및 조회 기간의 capability/ORG/SELF/ASSIGNED를 매 요청 검증한다. 기관 시스템 DEVELOPER/USER의 기본 HR 허용은 없다. 읽기 끝에도 동일 범위를 재확인하고 달라지면 응답을 내보내지 않는다. 보수/원가·경제 자료는 대상 행 범위의 교집합을 요구하며 일반 관측 목록은 ECONOMIC 및 보수/원가 분류 원천을 제외한다. 평가자/증빙/개별 raterlevel은 목록에서 제거한다. ASSIGNED는 같은 직원/기간의 다른 모델이 아니라 정확한 appraisal ID에만 연결한다. 전체/이전 조직 관계를 합쳐 권한을 넓히지 않는다.
+
+민감한 scoped list/조직도 원천·평가 preview·경제 조회는 `Emp3Audit`가 기존 AuditStore의 독립 트랜잭션 append 성공을 확인한 뒤 반환한다. 비활성/오류이면503으로 차단한다. 저장 값은 EMP3/READ·actor ID·건수·결과/사유·요청 UUID이며 이름/연봉/평가값/본문/SQL/쿠키/토큰을 받지 않는다. 신규 enum은 기존 varchar 길이에 들어가므로 DDL 변경이 없다. 업무 변경 감사는 기존 AuditTrail의 커밋 후 best-effort EMP3/UPDATE를 재사용하며 무손실 쓰기 감사를 보장한다고 주장하지 않는다.
+
+기존 시스템 관리자 감사 조회(`/api/admin/audit`)의 count/list에서 EMP3를 제외하고 직접 EMP3 필터도403으로 거절한다. 시스템 관리자가 HR 열람 메타정보를 자동으로 얻지 않게 한 것이며, 별도 HR 감사 viewer/내보내기/보존·삭제 기능은 제공하지 않는다. 읽기 감사는 응답 전달 전 내구성을 요구하지만 네트워크 수신까지 보장하지 않는다. 원천 단위 여러 Service 조회가 한 요청 UUID에 여러 로그를 남길 수 있다.
+
+기존 PermissionEvents의 연결/큐/정리/25초 heartbeat/재연결 체계를 재사용하고 payload는 `emp3-changed: changed`만 전송한다. 새 스트림·브로커·테이블은 없다. 업무 커밋 신호는 수정한 동일 사용자의 이미 관찰 중인 세션에만 보내 타 조직의 비공개 활동 존재를 방송하지 않는다. 요청 실패/롤백에는 커밋 신호가 없다. context를 허용받고 기존 SSE가 활성인 사용자만 watch한다. 최대256개·비활성 제거/15분 만료다.
+
+권한 metadata(현재 계정/기간 grant/매핑)는 활성 watch만2초 주기로 fingerprint 비교한다. 외부 변경으로 회수돼도 이미 허용됐던 사용자에게 최소 무효화 신호를 보내며, 관련 없는 계정/신규 미허가 사용자에게 방송하지 않는다. DB 오류도 기존 화면을 무효화한다. 서버의 매 API 거절은 즉시 현재 DB 기준이며, 열린 화면 제거는 최대2초 점검 주기+DB/전송/HTTP 시간이다. zero-latency 보장은 아니다. 연결 오류/재연결/포커스/가시성 복귀·60초 fallback에도 context를 재확인하고 원본 권한 판단을 SSE에 맡기지 않는다.
+
+## 안전한 검증·운영 경계
+
+실제 계정의 권한과 영속 grant를 변경하지 않았다. 기존 Oracle 객체·데이터/시퀀스·신규 full278,933행·LOCK_VERSION0을 전후 확인했다. 새 DDL은 없으므로 추가 승인 요청도 없다. 실제 HR 사용자에게 권한을 부여하는 운영 인수는 별도 범위이며 이번 검증 성공으로 자동 부여하지 않는다.
+
+`emp3UiServer`는 테스트 클래스 경로에만 있고 WAR에 포함되지 않는다. 기존 E3_REHEARSAL_* Oracle 가상 자료만 허용하며 신원/범위/권한 회수/감사 결과는 메모리다. 요청 쓰기는 트랜잭션 검증 후 rollback한다. 실제 감사 테이블은 호출하지 않는다. 이 단계에서는 새 리허설 객체를 만들지 않았으며 다른 PC에 없으면 임의로 생성하지 않는다.
+
+검증용 실행은 로컬 비공개 설정을 읽어 기존 리허설 계정으로 자식 환경을 설정한 뒤 `gradlew emp3UiServer`로 수행했다. 브라우저 테스트 신원은 emp3-hr/payroll/finance/none이며 코드에 표시한 테스트 전용 문구는 실제 계정 비밀번호가 아니다. `.runtime/emp3-ui/command`의 silent-revoke/grant/disconnect/audit-down은 테스트 클래스 전용 메모리 제어이며 웹 endpoint가 아니다. 종료는 해당 실행 ready ID가 일치하는 ManagedShutdown 파일로만 한다. 다른 프로세스를 포트만 보고 종료하지 않는다.
+
+실제 감사 쓰기 테스트 ERP_AUDIT_WRITE_INTEGRATION와 실제 계정에 임시 grant를 연결하는 ERP_EMP3_GRANT_WRITE_INTEGRATION은 명시 승인 없이 활성화하지 않는다. 과거 계산/데이터·해당 이전 검증은 유효성을 확인해 재사용했다. 실제 감사 DB의 신규 READ enum 저장 재시험·실제 HR grant 운영·타PC/장기 부하/실제 모바일·전체 과거 knownAt/이의/다면 UI는 NOT TESTED/후속으로 구분한다.

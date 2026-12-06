@@ -10,7 +10,8 @@ axios.interceptors.request.use(async config => {
 });
 
 axios.interceptors.response.use(response => response, error => {
-  if ([401, 403].includes(error?.response?.status) && error.config?.url !== '/api/auth/me') {
+  if ([401, 403].includes(error?.response?.status) && error.config?.url !== '/api/auth/me'
+      && !(error.response.status===403&&error.config?.url?.startsWith('/api/emp3/'))) {
     window.dispatchEvent(new Event('erp-auth-changed'));
   }
   return Promise.reject(error);

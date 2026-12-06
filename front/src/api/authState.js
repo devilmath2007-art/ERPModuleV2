@@ -38,14 +38,16 @@ export function watchCurrentUser({ onUser, onChecking = () => {}, onError }) {
     const changed=()=>{if(active&&stream===connection)refresh();};
     connection.addEventListener('permissions-changed',changed);
     connection.addEventListener('approval-pending-changed',changed);
+    connection.addEventListener('emp3-changed',()=>{if(active&&stream===connection)window.dispatchEvent(new Event('erp-emp3-invalidated'));});
     connection.addEventListener('session-ended',event=>{
       if(!active||stream!==connection)return;
       closeStream();invalidate();
       if(event?.data==='logout'){loggingOut=true;onError({response:{status:401}});}
       else refresh();
     });
-    connection.onopen=()=>{if(active&&stream===connection){clearInterval(fallback);fallback=undefined;refresh();}};
-    connection.onerror=()=>{if(active&&stream===connection&&!fallback){fallback=setInterval(visible,60000);refresh();}};
+    const invalidateEmp3=()=>{if(typeof Event==='function')window.dispatchEvent(new Event('erp-emp3-invalidated'));};
+    connection.onopen=()=>{if(active&&stream===connection){clearInterval(fallback);fallback=undefined;invalidateEmp3();refresh();}};
+    connection.onerror=()=>{if(active&&stream===connection&&!fallback){invalidateEmp3();fallback=setInterval(visible,60000);refresh();}};
   };
   const hide=()=>{paused=true;invalidate();closeStream();};
   const logout=event=>{

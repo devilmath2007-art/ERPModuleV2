@@ -89,3 +89,11 @@ tasks.register('reviewServer', JavaExec) {
     systemProperty 'erp.runtime.directory', layout.projectDirectory.dir('.runtime/review').asFile.absolutePath
     systemProperty 'erp.runtime.id', UUID.randomUUID().toString()
 }
+
+// Explicit isolated EMP3 UI fixture. No account/grant changes, no actual audit writes.
+tasks.register('emp3UiServer', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'jin.boot.erp.emp3.Emp3UiServer'
+    workingDir projectDir
+}

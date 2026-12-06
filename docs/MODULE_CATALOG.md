@@ -51,3 +51,7 @@ EMP3 9-1~9-7은 설계 후보이며 구현된 새 모듈이 아니다. 실제 �
 - Java emp3/*.java: JdbcTemplate·기존 Security/CSRF·트랜잭션을 재사용하는 조직/인사·보수/원가/성과/귀속·모델/평가 버전/계산/행·필드·기간 인가·안전 조회/사전. 필요 DB는 승인된 E3_28테이블 및 기존 ACCOUNT SELECT. 설정/실제 사용/권한 분리는 [IMPLEMENTATION](emp3/IMPLEMENTATION.md). 기존12개 권한과 DEVELOPER를 HR로 해석하지 않는다. 테스트는 emp3/*Test, Emp3HttpIntegrationTest, Emp3AuthorizedHttpIntegrationTest 및 기존 전체 회귀다.
 - scripts/Emp3Schema.java·Emp3-Oracle.ps1·New-Emp3Rehearsal.ps1: 기존 Project.Common의 환경/JDK/JDBC/ACL 재사용. 새 스키마 리허설·명시 수동 DDL/트랜잭션 적재·복구/왕복·기존6테이블 암호화 백업/보존·메타데이터 검사. 자동 앱 초기화가 아니며 현재 적용된 환경에 create/load를 반복하지 않는다.
 - python/emp3_lab/oracle_plan.py: 기존 스키마/합성 manifest를 재사용한28개 typed/hash load plan, DB 접속 없음. java_vectors.py: 변경하지 않은 Python 식/원장으로 Java 동등성 자료를 결정적으로 출력. 목적/명령은 IMPLEMENTATION, 신규 단위 검증은 test_oracle_plan.py. 기존 생성/8백만 의미 검증은 동일 원천 hash로 재사용한다.
+
+## 2026-12-06 EMP3 9-13~9-14
+
+React17업무 구분/두 조직도·현재/과거시점·공통 테마와既存 API를 연결하고 서버 행/필드/기간·민감 조회 fail-closed 감사·기존 SSE 무효화를 통합했다. 상세 사용/재사용 의존성과 권한·테스트 경계는 [EMP3 UI 및 보안](emp3/UI_SECURITY.md)을 기준으로 한다. `/Emp3View`는 인증 화면이며 HR 권한을 자동 부여하지 않는다. 테스트 전용 신원은 WAR에 포함하지 않는다. 기존 DB 객체/실제 계정/V1 변경 없음.9-15 이후 미착수.

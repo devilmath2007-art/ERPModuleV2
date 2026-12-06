@@ -24,7 +24,7 @@ public class Emp3Policy {
         var organizations=new HashSet<String>();boolean self=false,assigned=false;
         for(var g:grants){switch((String)g.get("SCOPE_KIND")){case "ORG"->organizations.add((String)g.get("ORG_ID"));case "SELF"->self=employee!=null;case "ASSIGNED"->assigned=employee!=null;default->throw new AccessDeniedException("Invalid scope");}}
         // Descendants must exist for the complete requested interval; historical scopes cannot expand to current peers.
-        if(!organizations.isEmpty()){var edges=db.queryForList("SELECT CHILD_ID,PARENT_ID FROM E3_ORG_PARENT WHERE DATASET_ID=? AND VALID_FROM<=? AND (VALID_TO IS NULL OR VALID_TO>=?)",dataset,java.sql.Date.valueOf(start),java.sql.Date.valueOf(end));if(edges.size()>5000)throw new AccessDeniedException("Scope limit");boolean changed;do{changed=false;for(var e:edges)if(organizations.contains(e.get("PARENT_ID")))changed|=organizations.add((String)e.get("CHILD_ID"));}while(changed);}
+        if(!organizations.isEmpty()){var edges=db.queryForList("SELECT CHILD_ID,PARENT_ID FROM E3_ORG_PARENT P WHERE DATASET_ID=? AND NOT EXISTS (SELECT 1 FROM E3_ORG_PARENT N WHERE N.DATASET_ID=P.DATASET_ID AND N.SUPERSEDES_ID=P.ID) AND VALID_FROM<=? AND (VALID_TO IS NULL OR VALID_TO>=?)",dataset,java.sql.Date.valueOf(start),java.sql.Date.valueOf(end));if(edges.size()>5000)throw new AccessDeniedException("Scope limit");boolean changed;do{changed=false;for(var e:edges)if(organizations.contains(e.get("PARENT_ID")))changed|=organizations.add((String)e.get("CHILD_ID"));}while(changed);}
         if(organizations.isEmpty()&&!self&&!assigned)throw new AccessDeniedException("EMP3 mapping required");
         return new Scope(actor,employee,Set.copyOf(organizations),self,assigned);
     }

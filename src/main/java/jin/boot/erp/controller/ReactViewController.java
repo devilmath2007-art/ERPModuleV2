@@ -19,6 +19,8 @@ public class ReactViewController {
     public String employees(Model model, Authentication authentication) throws java.io.IOException { return view("emp", model, authentication); }
     @GetMapping("/Emp2SelectView")
     public String scores(Model model, Authentication authentication) throws java.io.IOException { return view("emp2", model, authentication); }
+    @GetMapping("/Emp3View")
+    public String personnel(Model model, Authentication authentication) throws java.io.IOException { return view("emp3",model,authentication); }
     @GetMapping("/AccountPermissionsView")
     public String accountPermissions(Model model, Authentication authentication) throws java.io.IOException { return view("admin", model, authentication); }
     private String view(String page, Model model, Authentication authentication) throws java.io.IOException {
@@ -28,7 +30,7 @@ public class ReactViewController {
         boolean allowed = authorities.contains("ROLE_DEVELOPER") || (!page.equals("admin") && ((authorities.contains("ROLE_USER") && authorities.contains(domain + "_READ"))
                 || (authorities.contains("ROLE_OPERATOR") && java.util.stream.Stream.of("READ", "CREATE", "UPDATE", "DELETE")
                         .anyMatch(action -> authorities.contains(domain + "_" + action)))));
-        if (!allowed) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "해당 관리 화면에 접근할 권한이 없습니다.");
+        if (!allowed && !page.equals("emp3")) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "해당 관리 화면에 접근할 권한이 없습니다.");
         try (var stream = new ClassPathResource("static/react/.vite/manifest.json").getInputStream()) {
             var entry = mapper.readTree(stream).get("index.html");
             model.addAttribute("script", "/react/" + entry.get("file").asText());
@@ -37,7 +39,7 @@ public class ReactViewController {
             model.addAttribute("styles", css);
         }
         model.addAttribute("page", page);
-        model.addAttribute("title", page.equals("admin") ? "계정 권한 관리" : page.equals("emp") ? "사원 관리" : page.equals("emp2") ? "점수 관리" : "부서 관리");
+        model.addAttribute("title", page.equals("emp3")?"EMP3 인사·조직":page.equals("admin") ? "계정 권한 관리" : page.equals("emp") ? "사원 관리" : page.equals("emp2") ? "점수 관리" : "부서 관리");
         return "react";
     }
 }

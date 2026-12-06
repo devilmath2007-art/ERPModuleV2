@@ -12,6 +12,7 @@ import static org.assertj.core.api.Assertions.*;
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT,properties={"erp.audit.enabled=false","erp.browser.enabled=false"})
 @Import({SecurityTestAccounts.class,Emp3AuthorizedHttpIntegrationTest.Fixture.class})
 class Emp3AuthorizedHttpIntegrationTest {
+ @org.springframework.test.context.bean.override.mockito.MockitoBean jin.boot.erp.emp3.Emp3Audit fixtureAudit;
  @LocalServerPort int port;
  static volatile boolean revoked;
  @TestConfiguration static class Fixture {

@@ -1,0 +1,9 @@
+{
+ "status":"PASS",
+ "environment":"loopback test-classpath server, Oracle rehearsal synthetic full data, memory accounts/grants/audit, write-request rollback",
+ "organizationNodes":23,"employeeNodes":100,"manpowerFte":"100.00",
+ "financeScopeEmployees":6,"financeSalaryButtons":0,"noGrantTables":0,"noGrantCards":0,
+ "checks":["department and employee graphs","zoom/fold/unfold/search/ancestor path/details/keyboard","light and dark modes","as-of 2021-06-30 QA historical parent","salary50 rows and pagination","business list APIs and model8 rows","employee/model/appraisal creation then rollback","business DATE ISO and exact decimal display","silent revocation without explicit signal clears two tabs through existing SSE","direct salary API denied after revocation","SSE disconnect/reconnect does not restore revoked privileges","grant restore returns graph","mock audit failure clears graph/table and blocks direct response"],
+ "realAccountChanges":0,"persistentGrants":0,"realAuditWrites":0,
+ "timingPolicy":"every server request reauthorizes; out-of-band scope metadata detection every2seconds plus DB/HTTP latency, not a zero-latency guarantee"
+}

@@ -9,6 +9,9 @@ import org.springframework.web.bind.annotation.*;
 public class Emp3Controller {
     private final Emp3Service service;private final Emp3EvaluationService evaluations;
     public Emp3Controller(Emp3Service service,Emp3EvaluationService evaluations){this.service=service;this.evaluations=evaluations;}
+    @org.springframework.beans.factory.annotation.Autowired private Emp3Workspace workspace;
+    @GetMapping("/context") public Map<String,Object> context(@PathVariable String dataset,@RequestParam LocalDate start,@RequestParam LocalDate end){return workspace.context(dataset,start,end);}
+    @GetMapping("/chart") public Map<String,Object> chart(@PathVariable String dataset,@RequestParam LocalDate asOf){return workspace.chart(dataset,asOf);}
     @GetMapping("/records/{resource}") public Map<String,Object> list(@PathVariable String dataset,@PathVariable String resource,@RequestParam LocalDate start,@RequestParam LocalDate end,@RequestParam(defaultValue="") String after,@RequestParam(defaultValue="50") int limit){return service.list(dataset,resource,start,end,after,limit);}
     @PostMapping("/records/{resource}") public Map<String,Object> append(@PathVariable String dataset,@PathVariable String resource,@RequestParam LocalDate start,@RequestParam LocalDate end,@RequestBody Emp3Service.Append request){return service.append(dataset,resource,start,end,request);}
     @GetMapping("/dictionary") public Map<String,Object> dictionary(@PathVariable String dataset,@RequestParam LocalDate start,@RequestParam LocalDate end){return service.dictionary(dataset,start,end);}
@@ -17,6 +20,7 @@ public class Emp3Controller {
     @PostMapping("/appraisals/{appraisal}/calculate") public Map<String,Object> calculate(@PathVariable String dataset,@PathVariable String appraisal,@RequestBody Emp3EvaluationService.Save request){return evaluations.calculate(dataset,appraisal,request);}
     @PostMapping("/appraisals/{appraisal}/transition") public Map<String,Object> transition(@PathVariable String dataset,@PathVariable String appraisal,@RequestBody Emp3EvaluationService.Transition request){return evaluations.transition(dataset,appraisal,request);}
     @PostMapping("/models") public Map<String,Object> model(@PathVariable String dataset,@RequestParam LocalDate start,@RequestParam LocalDate end,@RequestBody Emp3EvaluationService.Model request){return evaluations.model(dataset,start,end,request);}
+    @PostMapping("/metrics") public Map<String,Object> metric(@PathVariable String dataset,@RequestParam LocalDate start,@RequestParam LocalDate end,@RequestBody Emp3EvaluationService.Metric request){return evaluations.metric(dataset,start,end,request);}
     @PostMapping("/appraisals") public Map<String,Object> appraisal(@PathVariable String dataset,@RequestBody Emp3EvaluationService.Appraisal request){return evaluations.appraisal(dataset,request);}
     @PostMapping("/models/{model}/approve") public Map<String,Object> approveModel(@PathVariable String dataset,@PathVariable String model,@RequestParam LocalDate start,@RequestParam LocalDate end,@RequestBody Emp3EvaluationService.Save request){return evaluations.approveModel(dataset,model,start,end,request);}
     @PostMapping("/outcomes/{outcome}/contributions") public Map<String,Object> contributions(@PathVariable String dataset,@PathVariable String outcome,@RequestParam LocalDate start,@RequestParam LocalDate end,@RequestBody Emp3EvaluationService.Shares request){return evaluations.contributions(dataset,outcome,start,end,request);}

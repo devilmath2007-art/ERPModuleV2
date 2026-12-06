@@ -14,17 +14,23 @@ import static org.springframework.http.HttpStatus.*;
 /** Explicit allowlist, bound values, bounded pages, server-side row/field scope. No free SQL. */
 @Service
 public class Emp3Service {
-    final JdbcTemplate db;final Emp3Policy policy;final Emp3Settings settings;
-    public Emp3Service(JdbcTemplate db,Emp3Policy policy,Emp3Settings settings){this.db=db;this.policy=policy;this.settings=settings;}
+    final JdbcTemplate db;final Emp3Policy policy;final Emp3Settings settings;final Emp3Audit audit;
+    public Emp3Service(JdbcTemplate db,Emp3Policy policy,Emp3Settings settings,Emp3Audit audit){this.db=db;this.policy=policy;this.settings=settings;this.audit=audit;}
+    public Emp3Audit auditor(){return audit;}
+    @org.springframework.beans.factory.annotation.Autowired private org.springframework.context.ApplicationEventPublisher events;
+    @org.springframework.beans.factory.annotation.Autowired private org.springframework.beans.factory.ObjectProvider<jin.boot.erp.audit.AuditTrail> trails;
+    public JdbcTemplate database(){return db;}
+    public Emp3Policy policy(){return policy;}
+    public Emp3Settings configuration(){return settings;}
     static String id(String s){if(s==null||!s.matches("[A-Za-z0-9_.:-]{1,64}"))throw new IllegalArgumentException("Identifier format");return s;}
     static void window(LocalDate start,LocalDate end){if(start==null||end==null||!end.isAfter(start)||end.isAfter(start.plusYears(10)))throw new IllegalArgumentException("Period must be [start,end), at most ten years");}
     record Filter(String sql,List<Object> args) {}
     Filter filter(String dataset,Emp3Catalog.Resource r,Emp3Policy.Scope scope,LocalDate start,LocalDate end){
         var args=new ArrayList<Object>();String owner=r.owner();String organizations=scope.organizations().isEmpty()?"NULL":String.join(",",Collections.nCopies(scope.organizations().size(),"?"));
         String employee=owner.equals("APPRAISAL_ID")?"(SELECT A.EMPLOYEE_ID FROM E3_APPRAISAL A WHERE A.DATASET_ID=T.DATASET_ID AND A.ID=T.APPRAISAL_ID)":owner.equals("EMPLOYEE_ID")?"T.EMPLOYEE_ID":r.table().equals("E3_EMPLOYEE")?"T.ID":null;
-        if(employee!=null){String org="EXISTS (SELECT 1 FROM E3_ASSIGNMENT S WHERE S.DATASET_ID=T.DATASET_ID AND S.EMPLOYEE_ID="+employee+" AND S.ORG_ID IN ("+organizations+") AND S.VALID_FROM<=? AND (S.VALID_TO IS NULL OR S.VALID_TO>=?))";args.addAll(scope.organizations());args.add(java.sql.Date.valueOf(start));args.add(java.sql.Date.valueOf(end));
+        if(employee!=null){String org="EXISTS (SELECT 1 FROM E3_ASSIGNMENT S WHERE S.DATASET_ID=T.DATASET_ID AND S.EMPLOYEE_ID="+employee+" AND NOT EXISTS (SELECT 1 FROM E3_ASSIGNMENT N WHERE N.DATASET_ID=S.DATASET_ID AND N.SUPERSEDES_ID=S.ID) AND S.ORG_ID IN ("+organizations+") AND S.VALID_FROM<=? AND (S.VALID_TO IS NULL OR S.VALID_TO>=?))";args.addAll(scope.organizations());args.add(java.sql.Date.valueOf(start));args.add(java.sql.Date.valueOf(end));
             if(scope.self()){String selfGuard=r.table().equals("E3_APPRAISAL")?" AND T.STATUS IN ('DRAFT','RELEASED')":Set.of("E3_CALC_RESULT","E3_APPRAISAL_ITEM").contains(r.table())?" AND EXISTS (SELECT 1 FROM E3_APPRAISAL SA WHERE SA.DATASET_ID=T.DATASET_ID AND SA.ID=T.APPRAISAL_ID AND SA.STATUS='RELEASED')":"";org+=" OR ("+employee+"=?"+selfGuard+")";args.add(scope.employee());}
-            if(scope.assigned()&&Set.of("E3_APPRAISAL","E3_APPRAISAL_ITEM","E3_CALC_RESULT").contains(r.table())){org+=" OR EXISTS (SELECT 1 FROM E3_APPRAISAL AP WHERE AP.DATASET_ID=T.DATASET_ID AND AP.EMPLOYEE_ID="+employee+" AND AP.EVALUATOR_ID=? AND EXISTS (SELECT 1 FROM E3_PERIOD P WHERE P.DATASET_ID=AP.DATASET_ID AND P.ID=AP.PERIOD_ID AND P.START_ON=? AND P.END_ON=?))";args.add(scope.employee());args.add(java.sql.Date.valueOf(start));args.add(java.sql.Date.valueOf(end));}
+            if(scope.assigned()&&Set.of("E3_APPRAISAL","E3_APPRAISAL_ITEM","E3_CALC_RESULT").contains(r.table())){org+=" OR EXISTS (SELECT 1 FROM E3_APPRAISAL AP WHERE AP.DATASET_ID=T.DATASET_ID AND AP.ID="+(r.table().equals("E3_APPRAISAL")?"T.ID":"T.APPRAISAL_ID")+" AND AP.EMPLOYEE_ID="+employee+" AND AP.EVALUATOR_ID=? AND EXISTS (SELECT 1 FROM E3_PERIOD P WHERE P.DATASET_ID=AP.DATASET_ID AND P.ID=AP.PERIOD_ID AND P.START_ON=? AND P.END_ON=?))";args.add(scope.employee());args.add(java.sql.Date.valueOf(start));args.add(java.sql.Date.valueOf(end));}
             return new Filter("("+org+")",args);
         }
         if(owner.equals("META")){return new Filter(scope.organizations().isEmpty()?"1=0":"1=1",args);}
@@ -35,23 +41,30 @@ public class Emp3Service {
     Filter temporal(Emp3Catalog.Resource r,LocalDate start,LocalDate end){
         var args=new ArrayList<Object>();String sql="";
         if(List.of(r.columns()).contains("VALID_FROM")){sql+=" AND T.VALID_FROM<? AND (T.VALID_TO IS NULL OR T.VALID_TO>?)";args.add(java.sql.Date.valueOf(end));args.add(java.sql.Date.valueOf(start));}
+        if(List.of(r.columns()).contains("SUPERSEDES_ID"))sql+=" AND NOT EXISTS (SELECT 1 FROM "+r.table()+" N WHERE N.DATASET_ID=T.DATASET_ID AND N.SUPERSEDES_ID=T.ID)";
         String period=List.of(r.columns()).contains("PERIOD_ID")?"T.PERIOD_ID":r.owner().equals("APPRAISAL_ID")?"(SELECT A.PERIOD_ID FROM E3_APPRAISAL A WHERE A.DATASET_ID=T.DATASET_ID AND A.ID=T.APPRAISAL_ID)":r.table().equals("E3_CONTRIBUTION")?"(SELECT O.PERIOD_ID FROM E3_OUTCOME O WHERE O.DATASET_ID=T.DATASET_ID AND O.ID=T.OUTCOME_ID)":null;
         if(period!=null){sql+=" AND EXISTS (SELECT 1 FROM E3_PERIOD P WHERE P.DATASET_ID=T.DATASET_ID AND P.ID="+period+" AND P.START_ON>=? AND P.END_ON<=?)";args.add(java.sql.Date.valueOf(start));args.add(java.sql.Date.valueOf(end));}return new Filter(sql,args);
     }
     public Map<String,Object> list(String dataset,String resource,LocalDate start,LocalDate end,String after,int limit){
         id(dataset);window(start,end);if(limit<1||limit>100)throw new IllegalArgumentException("Page limit 1..100");if(after!=null&&!after.isEmpty())id(after);
         var r=Emp3Catalog.get(resource);var scope=policy.require(dataset,r.capability(),start,end);var f=filter(dataset,r,scope,start,end);
+        var snapshots=new LinkedHashMap<String,Emp3Policy.Scope>();snapshots.put(r.capability(),scope);
         var args=new ArrayList<Object>();args.add(dataset);args.add(after==null?" ":after.isEmpty()?" ":after);args.addAll(f.args());
         var time=temporal(r,start,end);String temporal=time.sql();args.addAll(time.args());
-        if(resource.equals("observation"))temporal+=" AND EXISTS (SELECT 1 FROM E3_METRIC M WHERE M.DATASET_ID=T.DATASET_ID AND M.ID=T.METRIC_ID AND M.CALC_TYPE<>'ECONOMIC')";
-        if(resource.equals("calc_result")){for(String extra:List.of("LABOR_COST_READ","COMPENSATION_READ")){var extraScope=policy.require(dataset,extra,start,end);var extraFilter=filter(dataset,r,extraScope,start,end);temporal+=" AND "+extraFilter.sql();args.addAll(extraFilter.args());}}
+        if(resource.equals("observation"))temporal+=" AND EXISTS (SELECT 1 FROM E3_METRIC M WHERE M.DATASET_ID=T.DATASET_ID AND M.ID=T.METRIC_ID AND M.CALC_TYPE<>'ECONOMIC' AND M.SENSITIVITY NOT IN ('COMPENSATION','LABOR_COST'))";
+        if(resource.equals("calc_result")){for(String extra:List.of("LABOR_COST_READ","COMPENSATION_READ")){var extraScope=policy.require(dataset,extra,start,end);snapshots.put(extra,extraScope);var extraFilter=filter(dataset,r,extraScope,start,end);temporal+=" AND "+extraFilter.sql();args.addAll(extraFilter.args());}}
         String calculationMeta=resource.equals("calc_result")?",(SELECT C.RUN_KIND FROM E3_CALC_RUN C WHERE C.DATASET_ID=T.DATASET_ID AND C.ID=T.RUN_ID) AS RUN_KIND,(SELECT A.STATUS FROM E3_APPRAISAL A WHERE A.DATASET_ID=T.DATASET_ID AND A.ID=T.APPRAISAL_ID) AS APPRAISAL_STATE":"";
         var rows=db.queryForList("SELECT "+columns(r)+calculationMeta+" FROM "+r.table()+" T WHERE T.DATASET_ID=? AND T.ID>? AND "+f.sql()+temporal+" ORDER BY T.ID FETCH FIRST "+(limit+1)+" ROWS ONLY",args.toArray());
         boolean more=rows.size()>limit;if(more)rows=new ArrayList<>(rows.subList(0,limit));
+        // Oracle DATE is a business date, not an instant; Decimal must not pass through JS Number.
+        for(var row:rows)for(int i=0;i<r.columns().length;i++){String name=r.columns()[i];Object value=row.get(name);if(value!=null){if(r.types()[i].equals("DATE"))row.put(name,Emp3Integrity.date(value).toString());else if(value instanceof BigDecimal number)row.put(name,number.toPlainString());}}
         // Never expose evaluator identity or evidence pointers through generic list/tool responses.
-        for(var row:rows){row.remove("EVALUATOR_ID");row.remove("APPROVER_ID");row.remove("EVIDENCE_REF");row.remove("INPUT_HASH");row.remove("RATER_LEVEL");if(row.get("MANAGER_ID")!=null){try{requiredRow(dataset,"employee",row.get("MANAGER_ID").toString(),r.capability(),start,end);}catch(ResponseStatusException e){row.remove("MANAGER_ID");}}}
+        for(var row:rows){row.remove("EVALUATOR_ID");row.remove("APPROVER_ID");row.remove("EVIDENCE_REF");row.remove("INPUT_HASH");row.remove("RATER_LEVEL");if(row.get("MANAGER_ID")!=null){try{requiredRow(dataset,"employee",row.get("MANAGER_ID").toString(),r.capability(),start,end);}catch(ResponseStatusException e){row.remove("MANAGER_ID");row.put("MANAGER_RESTRICTED",true);}}}
         if(resource.equals("calc_result"))for(var row:rows)row.put("EVALUATION_STATE","OFFICIAL".equals(row.get("RUN_KIND"))&&Set.of("FINALIZED","RELEASED").contains(row.get("APPRAISAL_STATE"))?"FINAL":"TEMPORARY");
         String next=more?(String)rows.getLast().get("ID"):"";
+        // Recheck after the query and persist only a typed count before releasing any response.
+        for(var snapshot:snapshots.entrySet())if(!snapshot.getValue().equals(policy.require(dataset,snapshot.getKey(),start,end)))throw new AccessDeniedException("EMP3 scope changed");
+        audit.read(scope.actor(),rows.size());
         return Map.of("dataset",dataset,"synthetic",dataset.startsWith("SYN-"),"resource",resource,"start",start,"end",end,"rows",rows,"next",next,"researchOnly",true);
     }
     Map<String,Object> requiredRow(String dataset,String resource,String rowId,String capability,LocalDate start,LocalDate end){
@@ -64,7 +77,7 @@ public class Emp3Service {
         return Map.of("version","emp3-query-v1","resources",resources,"rowScope","current account + current and historical grant + dataset + organization/employee + requested period", "joins","No names/free SQL; source mappings require explicit review", "externalTransmissionApproved",false);
     }
     void lock(String dataset,long expected){var rows=db.queryForList("SELECT LOCK_VERSION FROM E3_DATASET WHERE DATASET_ID=? FOR UPDATE WAIT 5",id(dataset));if(rows.size()!=1||((Number)rows.getFirst().get("LOCK_VERSION")).longValue()!=expected)throw new ResponseStatusException(CONFLICT,"EMP3 revision conflict");}
-    void advance(String dataset){db.update("UPDATE E3_DATASET SET LOCK_VERSION=LOCK_VERSION+1 WHERE DATASET_ID=?",dataset);}
+    void advance(String dataset){db.update("UPDATE E3_DATASET SET LOCK_VERSION=LOCK_VERSION+1 WHERE DATASET_ID=?",dataset);if(events!=null)events.publishEvent(new Emp3Events.Changed(dataset,org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication()==null?null:org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication().getName()));if(trails!=null&&trails.getIfAvailable()!=null)trails.getObject().success(jin.boot.erp.audit.AuditEntry.Domain.EMP3,jin.boot.erp.audit.AuditEntry.Action.UPDATE,null,1L);}
     public record Append(long expectedVersion,Map<String,Object> values,String parentId) {public Append{if(values==null||values.isEmpty()||values.size()>50)throw new IllegalArgumentException("Record fields required");values=Collections.unmodifiableMap(new LinkedHashMap<>(values));}}
     @Transactional public Map<String,Object> append(String dataset,String resource,LocalDate start,LocalDate end,Append request){
         window(start,end);var r=Emp3Catalog.get(resource);

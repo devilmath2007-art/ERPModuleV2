@@ -9,6 +9,7 @@
         <a sec:authorize="hasRole('DEVELOPER') or (hasRole('USER') and hasAuthority('EMP_READ')) or (hasRole('OPERATOR') and hasAnyAuthority('EMP_READ','EMP_CREATE','EMP_UPDATE','EMP_DELETE'))" data-domain-menu="EMP" th:href="@{/EmpSelectView}">사원 관리</a>
         <a sec:authorize="hasRole('DEVELOPER') or (hasRole('USER') and hasAuthority('EMP2_READ')) or (hasRole('OPERATOR') and hasAnyAuthority('EMP2_READ','EMP2_CREATE','EMP2_UPDATE','EMP2_DELETE'))" data-domain-menu="EMP2" th:href="@{/Emp2SelectView}">점수 관리</a>
         <a data-domain-menu="ADMIN" sec:authorize="hasRole('DEVELOPER')" th:href="@{/AccountPermissionsView}">계정 권한 관리</a>
+        <a th:href="@{/Emp3View}">인사·조직 EMP3</a>
         <span data-current-identity>로그인: <span sec:authentication="name"></span> · ROLE:
             <span sec:authorize="hasRole('DEVELOPER')">DEVELOPER</span>
             <span sec:authorize="hasRole('OPERATOR')">OPERATOR</span>

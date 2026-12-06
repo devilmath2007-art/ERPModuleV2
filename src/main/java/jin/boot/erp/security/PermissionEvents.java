@@ -101,6 +101,8 @@ public class PermissionEvents {
         if (connections != null) connections.forEach(Connection::finish);
     }
     public int connectionCount() { return subscribers.values().stream().mapToInt(Set::size).sum(); }
+    public Set<String> activeUsernames(){return Set.copyOf(subscribers.keySet());}
+    public void invalidateEmp3(String username){var set=subscribers.get(username);if(set!=null)set.forEach(c->c.schedule(8));}
     public long failureCount() { return failedConnections.get(); }
     private final class Connection {
         final String username, sessionId; volatile boolean developer; final BooleanSupplier valid;
@@ -122,6 +124,7 @@ public class PermissionEvents {
                         if((bits&1)!=0)send(SseEmitter.event().name("permissions-changed").data("changed"));
                         if((bits&2)!=0&&developer)send(SseEmitter.event().name("approval-pending-changed").data("changed"));
                         if((bits&4)!=0)send(SseEmitter.event().comment("keepalive"));
+                        if((bits&8)!=0)send(SseEmitter.event().name("emp3-changed").data("changed"));
                     }
                 }finally{scheduled.set(false);if(pending.get()!=0&&!closed&&!closing)schedule(0);}
             });}catch(java.util.concurrent.RejectedExecutionException full){scheduled.set(false);failedConnections.incrementAndGet();retire();}

@@ -15,7 +15,9 @@ import static org.assertj.core.api.Assertions.*;
 /** Only SELECTs existing ACCOUNT; test grants are new E3 rows in the test rollback transaction. */
 @SpringBootTest(properties={"erp.browser.enabled=false","erp.audit.enabled=false"})
 @Transactional
+@org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable(named="ERP_EMP3_GRANT_WRITE_INTEGRATION",matches="true")
 class Emp3PolicyIntegrationTest {
+    @org.springframework.test.context.bean.override.mockito.MockitoBean jin.boot.erp.emp3.Emp3Audit fixtureAudit;
     @Autowired JdbcTemplate db;@Autowired Emp3Policy policy;@Autowired Emp3Service service;@Autowired Emp3EvaluationService evaluations;
     String dataset="SYN-full-009a46312bca";LocalDate start=LocalDate.of(2025,1,1),end=LocalDate.of(2026,1,1);long actor;
     @BeforeEach void principal(){var account=db.queryForList("SELECT ID,USERNAME FROM ACCOUNT WHERE ENABLED=1 AND REGISTRATION_PENDING=0 ORDER BY ID FETCH FIRST 1 ROWS ONLY");if(account.isEmpty())throw new IllegalStateException("Enabled account needed for rollback-scoped policy test");actor=((Number)account.getFirst().get("ID")).longValue();SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated(account.getFirst().get("USERNAME"),null,List.of(new SimpleGrantedAuthority("ROLE_DEVELOPER"))));}

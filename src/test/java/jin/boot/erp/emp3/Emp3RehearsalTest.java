@@ -20,7 +20,7 @@ class Emp3RehearsalTest {
         if(!System.getenv("EMP3_REHEARSAL_USER").startsWith("E3_REHEARSAL_"))throw new IllegalStateException("Isolated schema required");
         ds=new DriverManagerDataSource(System.getenv("EMP3_REHEARSAL_URL"),System.getenv("EMP3_REHEARSAL_USER"),System.getenv("EMP3_REHEARSAL_PASSWORD"));db=new JdbcTemplate(ds);tx=new TransactionTemplate(new DataSourceTransactionManager(ds));
         var policy=new Emp3Policy(db){@Override public Scope require(String d,String capability,LocalDate a,LocalDate b){if(!d.equals(dataset))throw new org.springframework.security.access.AccessDeniedException("Fixture dataset only");return new Scope(-1,"E00100",new HashSet<>(db.queryForList("SELECT ID FROM E3_ORG WHERE DATASET_ID=?",String.class,d)),false,false);}};
-        var env=new StandardEnvironment();service=new Emp3Service(db,policy,new Emp3Settings(env));evaluation=new Emp3EvaluationService(service,new ObjectMapper());
+        var env=new StandardEnvironment();service=new Emp3Service(db,policy,new Emp3Settings(env),org.mockito.Mockito.mock(Emp3Audit.class));evaluation=new Emp3EvaluationService(service,new ObjectMapper());
     }
     @Test void everySafeResourceExecutesAgainstOracleAndDatasetInvariantsHold(){tx.executeWithoutResult(status->{for(String resource:Emp3Catalog.RESOURCES.keySet())assertThat(service.list(dataset,resource,start,end,"",2).get("resource")).isEqualTo(resource);new Emp3Integrity(db).validate(dataset);status.setRollbackOnly();});}
     Map<String,Object> history(){var m=new LinkedHashMap<String,Object>();m.put("VALID_FROM",start.toString());m.put("VALID_TO",end.toString());m.put("REVISION",1);m.put("RECORDED_AT","2026-12-06T00:00:00+09:00");return m;}

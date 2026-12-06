@@ -1,0 +1,8 @@
+{
+  "status": "PASS",
+  "baseline": 13557,
+  "actual": 13557,
+  "prior_hashes_reused_by_unchanged_metadata": 13557,
+  "newer_or_changed_size_hashed": 0,
+  "issues": []
+}

@@ -76,3 +76,7 @@ EMP2 화면의 “점수 구간 분포 분석”은 기존 기간 검증·EMP2_R
 신규 Oracle 적용·복구/재개·안전 조회/관리 API·변경 가능한 연구 계산 설정은 [EMP3 구현 계약](docs/emp3/IMPLEMENTATION.md)을 따른다. 기존 데이터·시퀀스·V1은 보존하고 신규 E3_28테이블 및 검증 합성 full 경계만 적용했다. 현재 실제 계정에 인사/급여/평가 권한을 자동 부여하지 않으며, 신규 API는 명시한 행/필드/기간 grant가 없으면403이다. 백엔드만 구현했으며 React 화면/통합 챗봇은 이번 범위 밖이다.
 
 초기 연구 설정은 외부 Spring 속성 `erp.emp3.cap=120`, `floor=0`, `alpha=0`, `min-actual=.9`, `default-score=60`, `allow-estimated=false`, `tolerance=10`, `ordinal-points=0,25,50,75,100`, `scale=2`를 쓴다. 설정 prefix는 모두 `erp.emp3.`이며 OS 환경변수(예: ERP_EMP3_MIN_ACTUAL), 별도 외부 properties 또는 실행 인수로 바꾼다. 모델 항목의 가중치/정책/기본값/c/상한은 새 버전으로 관리한다. 키/비밀번호는 인수로 전달하지 않는다. `ERP_EMP3_ENABLED=false`로 신규 HTTP 경로를 비활성화할 수 있다.
+
+## 2026-12-06 EMP3 9-13~9-14
+
+React17업무 구분/두 조직도·현재/과거시점·공통 테마와既存 API를 연결하고 서버 행/필드/기간·민감 조회 fail-closed 감사·기존 SSE 무효화를 통합했다. 상세 사용/재사용 의존성과 권한·테스트 경계는 [EMP3 UI 및 보안](docs/emp3/UI_SECURITY.md)을 기준으로 한다. `/Emp3View`는 인증 화면이며 HR 권한을 자동 부여하지 않는다. 테스트 전용 신원은 WAR에 포함하지 않는다. 기존 DB 객체/실제 계정/V1 변경 없음.9-15 이후 미착수.
