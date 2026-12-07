@@ -10,9 +10,9 @@ public class Emp3Events {
  record Watch(String revision,long touched) {}
  final ConcurrentHashMap<Key,Watch> watches=new ConcurrentHashMap<>();final Emp3RevisionSource source;final PermissionEvents events;
  public Emp3Events(Emp3RevisionSource source,PermissionEvents events){this.source=source;this.events=events;}
- public void watch(String username,String dataset){
+ public String watch(String username,String dataset){
   var key=new Key(username,dataset);if(watches.size()>=256&&!watches.containsKey(key)){poll();if(watches.size()>=256)throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,"EMP3 watch limit");}
-  watches.put(key,new Watch(source.snapshot(username,dataset),System.currentTimeMillis()));
+  String revision=source.snapshot(username,dataset);watches.put(key,new Watch(revision,System.currentTimeMillis()));return revision;
  }
  @Scheduled(fixedDelay=2000) public void poll(){
   var active=events.activeUsernames();long now=System.currentTimeMillis();

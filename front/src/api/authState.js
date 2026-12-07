@@ -1,8 +1,8 @@
 import { getCurrentUser } from './authApi.js';
 
 // One stream, one in-flight state request, and at most one follow-up per observer.
-export function watchCurrentUser({ onUser, onChecking = () => {}, onError }) {
-  let active=true, paused=false, revision=0, stream, fallback, username, loggingOut=false, flight, pending=false;
+export function watchCurrentUser({ onUser, onChecking = () => {}, onError, preserveVerified = false }) {
+  let active=true, paused=false, revision=0, stream, fallback, username, loggingOut=false, flight, pending=false, verified=false;
   const closeStream=()=>{stream?.close();stream=undefined;clearInterval(fallback);fallback=undefined;};
   const invalidate=()=>{revision++;pending=false;flight?.controller?.abort();flight=undefined;};
   const dispatchUser=data=>{
@@ -13,17 +13,17 @@ export function watchCurrentUser({ onUser, onChecking = () => {}, onError }) {
   };
   const refresh=()=>{
     if(!active||paused||loggingOut)return;
-    const current=++revision;onChecking();
+    const current=++revision;if(!preserveVerified||!verified)onChecking();
     if(flight){pending=true;return;}
     const request={controller:typeof AbortController==='undefined'?undefined:new AbortController()};flight=request;
     getCurrentUser(request.controller?.signal).then(({data})=>{
       if(!active||paused||loggingOut||current!==revision)return;
       if(username!==undefined&&username!==data.username)closeStream();
-      username=data.username;onUser(data);if(!stream)connect();dispatchUser(data);
+      username=data.username;verified=true;onUser(data);if(!stream)connect();dispatchUser(data);
     }).catch(error=>{
       if(!active||paused||loggingOut||current!==revision||request.controller?.signal.aborted)return;
       if([401,403].includes(error?.response?.status)){closeStream();pending=false;dispatchUser(null);}
-      onError(error);
+      verified=false;onError(error);
     }).finally(()=>{
       if(flight!==request)return;
       flight=undefined;
@@ -45,9 +45,9 @@ export function watchCurrentUser({ onUser, onChecking = () => {}, onError }) {
       if(event?.data==='logout'){loggingOut=true;onError({response:{status:401}});}
       else refresh();
     });
-    const invalidateEmp3=()=>{if(typeof Event==='function')window.dispatchEvent(new Event('erp-emp3-invalidated'));};
-    connection.onopen=()=>{if(active&&stream===connection){clearInterval(fallback);fallback=undefined;invalidateEmp3();refresh();}};
-    connection.onerror=()=>{if(active&&stream===connection&&!fallback){invalidateEmp3();fallback=setInterval(visible,60000);refresh();}};
+    const checkEmp3=()=>{if(typeof Event==='function')window.dispatchEvent(new Event('erp-emp3-check'));};
+    connection.onopen=()=>{if(active&&stream===connection){clearInterval(fallback);fallback=undefined;checkEmp3();refresh();}};
+    connection.onerror=()=>{if(active&&stream===connection&&!fallback){checkEmp3();fallback=setInterval(visible,60000);refresh();}};
   };
   const hide=()=>{paused=true;invalidate();closeStream();};
   const logout=event=>{

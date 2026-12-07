@@ -21,10 +21,12 @@ import Emp3 from './emp3/Emp3.jsx';
  * 부서 조회, 등록, 수정, 삭제 화면을 표시한다.
  */
 function App() {
+    const page = document.getElementById('root')?.dataset.page || new URLSearchParams(window.location.search).get('page') || 'dept';
     const [user, setUser] = useState(null);
     const [authError, setAuthError] = useState(false);
     const [checking, setChecking] = useState(false);
     useEffect(() => watchCurrentUser({
+        preserveVerified: page === 'emp3',
         onChecking: () => { setChecking(true); setAuthError(false); },
         onUser: next => { setUser(next); setChecking(false); syncPermissionNavigation(next); },
         onError: error => {
@@ -33,7 +35,6 @@ function App() {
             if (error?.response?.status === 401) window.location.assign('/login');
         },
     }), []);
-    const page = document.getElementById('root')?.dataset.page || new URLSearchParams(window.location.search).get('page') || 'dept';
     if (authError) return <p role="alert">로그인 정보를 확인하지 못했습니다. 새로고침하거나 다시 로그인하세요.</p>;
     if (!user) return <p role="status">로그인 정보 확인 중...</p>;
     if (page === 'emp3') return <Emp3 key={user.username} authChecking={checking}/>;

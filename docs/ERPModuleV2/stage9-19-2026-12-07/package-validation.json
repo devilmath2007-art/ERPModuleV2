@@ -1,0 +1,6 @@
+{
+  "status": "PASS",
+  "testClassesInWar": [],
+  "build": "bootWar PASS",
+  "bundleWarning": "533.02kB minified; existing lint warnings2"
+}

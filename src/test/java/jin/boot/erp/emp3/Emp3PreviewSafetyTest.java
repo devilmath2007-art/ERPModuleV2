@@ -6,6 +6,7 @@ import jakarta.servlet.FilterChain;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 class Emp3PreviewSafetyTest {
+ @Test void expiryCommandOnlyInvalidatesInMemoryFixtureSessions(){var session=mock(jakarta.servlet.http.HttpSession.class);Emp3UiServer.sessions.put("fixture-session",session);Emp3UiServer.expireSessions();verify(session).invalidate();assertThat(Emp3UiServer.sessions).isEmpty();}
  @Test void previewCannotReadOperationalModulesOrEnumerateRealUsernames()throws Exception{
   var filter=new Emp3UiServer.Fixture().readOnlyRequests().getFilter();
   for(String path:java.util.List.of("/api/dept","/api/emp","/api/emp2","/api/admin/accounts","/api/auth/check-username")){var request=new MockHttpServletRequest("GET",path);var response=new MockHttpServletResponse();var chain=mock(FilterChain.class);filter.doFilter(request,response,chain);assertThat(response.getStatus()).isEqualTo(404);verifyNoInteractions(chain);}

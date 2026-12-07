@@ -16,8 +16,8 @@ public class Emp3Workspace {
   for(String c:List.of("APPRAISAL_MODEL_WRITE","APPRAISAL_MODEL_APPROVE","APPRAISAL_REVIEW","APPRAISAL_RELEASE","APPRAISAL_CONTRIBUTION_APPROVE"))if(service.policy().has(dataset,c,start,end))capabilities.add(c);
   if(resources.isEmpty())throw new org.springframework.security.access.AccessDeniedException("EMP3 access denied");
   boolean canChange=capabilities.stream().anyMatch(c->c.endsWith("_WRITE")||c.endsWith("_APPROVE")||c.endsWith("_REVIEW")||c.endsWith("_RELEASE"));Long version=canChange?service.database().queryForObject("SELECT LOCK_VERSION FROM E3_DATASET WHERE DATASET_ID=?",Long.class,dataset):0L;
-  var auth=org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();if(events!=null&&auth!=null)events.watch(auth.getName(),dataset);
-  return Map.of("dataset",dataset,"version",version,"resources",resources,"capabilities",capabilities,"researchOnly",true);
+  var auth=org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();String accessRevision=events!=null&&auth!=null?events.watch(auth.getName(),dataset):null;
+  return Map.of("dataset",dataset,"version",version,"resources",resources,"capabilities",capabilities,"researchOnly",true,"accessRevision",accessRevision==null?"":accessRevision);
  }
  List<Map<String,Object>> rows(String dataset,String resource,LocalDate at){
   var all=new ArrayList<Map<String,Object>>();String after="";do{var page=service.list(dataset,resource,at,at.plusDays(1),after,100);for(Object row:(List<?>)page.get("rows"))all.add((Map<String,Object>)row);after=(String)page.get("next");if(all.size()>500||all.size()==500&&!after.isEmpty())throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY,"Chart scope exceeds500; narrow the organization");}while(!after.isEmpty());return all;

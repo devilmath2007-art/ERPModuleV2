@@ -103,3 +103,11 @@ PowerShell은 Private 기본 게이트웨이 인터페이스 하나·방화벽 �
 기존 EMP3 업무 쓰기 가드에 더해 register GET/POST와 비EMP3 업무 쓰기도 테스트 필터에서 차단한다. POST login/logout·정확한 sensitivity만 허용하며 후자는 여전히 인증/CSRF·비영속 기존 엔진이다. 실제 Oracle 감사/권한 쓰기 opt-in은 꺼져 있다. 이전의 localhost 전용 서술은 기본/역사적 경계이며 이번 승인 LAN만 예외다. 실제 인수/물리 기기 미검증은9-18 보고서를 따른다.
 
 9-18 최종 보강:미리보기 API 읽기는 EMP3와 auth/me·auth/events·CSRF만 허용하며 운영 모듈/실제 사용자명 확인은 차단한다. 권한/데이터 정책은 테스트 클래스에만 적용된다.
+
+## 9-19 재검증과 상태 수명
+
+화면 metadata60초·focus/visibility15초 임계·서버 권한 감시2초·SSE25초 keepalive를 유지한다. keepalive는 주석이라 화면 이벤트가 아니다. SSE open/error는 `erp-emp3-check`로 context를 확인하고 실제 `emp3-changed`는 기존 즉시 무효화를 유지한다. 동일 현재 사용자 정보 재수신도 조회 확인만 하며 UI를 비우지 않는다. App의 quiet 검증은 EMP3만 opt-in이고 타 업무의 기존 checking 동작은 바꾸지 않는다.
+
+context는 이미 사용하던 Emp3Events.watch의 현재 grants/maps SHA256 지문을 accessRevision으로 반환한다(원천 행/급여값 없음). 행·기간 범위 변경은 capabilities가 같아도 다른 지문이다. 전체 context의 정렬된 메타데이터가 같으면 scope/graph/references/하위 key를 교체하지 않는다. 실제 지문/권한·버전 변경은 기존 clear/reload로 데이터를 폐기한다. clear는 root/검증 요청 취소 및 epoch 증가·그래프 캐시/참조/민감 자식 제거를 수행해 늦은 응답 복원을 차단한다. 서버 행·필드·기간 인가/필수 Audit 정책은 그대로다.
+
+확인 실패/실제 회수에서는 민감 자료 제거가 우선이며 상위 메뉴 선택 상태·입력 기간·테마는 남긴다. pagehide/계정 변경·로그아웃은 기존 정리를 유지한다. 단순 렌더와 remount를 구분하며 주기 연장/보안 제거/강제 새로고침을 해결책으로 쓰지 않았다. 테스트 전용 same/expire 파일 명령은 각각 동일권한 알림/메모리 HttpSession.invalidate용이고 HTTP 경로나 운영WAR에는 포함되지 않는다. 실제 grant·계정·감사 쓰기 없음.

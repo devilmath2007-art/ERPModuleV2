@@ -78,3 +78,7 @@ AI 연계는 AI_CHATBOT_DESIGN의 기존4모듈 API/키·단위/사전/용어·�
 ## 9-18 미리보기 실행 재사용
 
 루트 preview-local/lan/stop.bat → `scripts/Emp3-Preview.Entry.ps1`(포트선택/UAC/관리 실행 탐색) → 기존 `Emp3-Preview.ps1`(Project.Common 외부 설정·리허설·Gradle test classpath·UUID ManagedShutdown) 흐름이다. `Emp3-Preview.Network.ps1`은 Private 인터페이스/서브넷·임시 방화벽 정책만 분리한다. DB 구조/설정 생성 없이 기존 E3_ 리허설 SELECT만 사용한다. 네트워크 모의 검증은 `scripts/tests/Test-Emp3PreviewNetwork.ps1`, Java 가드는 Emp3PreviewSafetyTest, 실제 검증은9-18 기록을 따른다. 새 라이브러리/운영 프로필·실제 모듈 분리 없음.
+
+## 9-19 상태 유지 재사용
+
+`front/src/emp3/accessState.js`는 context 권한 메타데이터의 안정 비교만 담당한다. 기존 Emp3Events/RevisionSource의 불투명 지문을 재사용하고 새 권한 저장소/DB 객체를 만들지 않는다. `watchCurrentUser`의 preserveVerified는 EMP3만 opt-in,기존 타 업무 기본값은 유지한다. 테스트는 emp3-state.test.cjs(반복 타이머/transport/동일권한/지문변경/늦은 응답/401)·기존 live-permissions 및 실제 Local/LAN 대기를 따른다. [그래프 현황](emp3/GRAPH_STATUS.md)은 개발 완료 주장과 재사용 후보를 구분한다.
