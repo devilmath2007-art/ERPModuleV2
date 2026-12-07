@@ -1,4 +1,13 @@
-# ERP 통합 AI 챗봇 — 사전 연계 방향
+# ERP 통합 AI 챗봇 — 설계 색인과 기존 연계 지도
+
+## 2026-12-07 최신 — 10-1 공통 아키텍처 설계 완료
+
+기준8982732. 사용자 최신 승인은 **10-1 설계·문서만**이며 아래9-16/17의 ‘10단계 미승인’은 당시 이력이다. 챗봇·NLU/registry·업무도구·새API는 아직 구현하지 않았다. 현재 단일 기준은 [공통 아키텍처](chatbot/ARCHITECTURE.md),[NLU 교체 계약](chatbot/NLU_ADAPTER_DESIGN.md),[도구19후보/사전 구조](chatbot/TOOL_CONTRACT_DESIGN.md),[권한·문맥·감사](chatbot/SECURITY_DESIGN.md),[CPU 측정계획](chatbot/PERFORMANCE_TEST_PLAN.md),[독립 연구 결합/단계 의존성](chatbot/RESEARCH_INTEGRATION_PLAN.md)이다. 이 문서는 기존 API/관계·의미의 색인으로 재사용한다.
+
+Ollama/gemma3:4b·외부LLM은 후보이며 규칙/TF-IDF·LR/SVM/RF/로컬·외부LLM/혼합 모두 공통 NLU 계약으로 교체한다. 독립 `C:\PythonStudy\Condamin\ERPChatbotResearch` 결과를 기다리며 모델/호출순서·임계값을 확정하지 않는다. 연구폴더 수정/학습·모델설치/외부호출·DB/실계정·감사쓰기 및10-2구현은 하지 않았다.
+
+코드 조사 정정:EMP2 통계 basis는 `sum/average`이고 `avg`가 아니다. 기존 EMP 응답 SAL/COMM은 챗봇안전DTO에서 제외해야 한다. Service 직접호출만으로 레거시 URL 인가가 적용되지 않으므로10-5의 동일 정책 연결이 도구 활성화 전제다. 기존 안전 조회 지도와 새 설계의 후보/구현 상태를 구분한다.
+
 
 ## 9-16 공통 조회·사전·도구 지도 (2026-12-06 최신)
 
@@ -8,7 +17,7 @@
 |---|---|---|
 |DEPT /api/dept/selectAll, /select/{deptno}, /check?deptno=|DEPTNO1~99 PK,DNAME UTF8 14byte,LOC13byte. 현재 부서/위치이며 기간·계층 없음|DEPT_READ/기존 읽기 정책. DeptService/react-feature-map 재사용. 쓰기 도구 제외|
 |EMP /api/emp/selectAll, /select/{empno}, /check?empno=|EMPNO1~9999 PK,ENAME/JOB/MGR/HIREDATE/SAL/COMM/DEPTNO. SAL/COMM 통화·지급주기 불명|EMP_READ. 현재 응답에 SAL/COMM이 있어 향후 AI 전송 전 별도 필드 whitelist 필수. 조회 권한≠외부 전송 권한|
-|EMP2 /api/emp2/selectAll?start=&end=, /select/{no}, /statistics?start=&end=&basis=sum/avg&threshold=|NO PK,NAME 표시 그룹,POINT,SCORE_DATE. people/recordCount/pointCount/total/average|EMP2_READ. 기존 기간/null/합계·평균 기준은 Emp2Service. 이름 그룹을 동일 직원으로 해석하지 않음|
+|EMP2 /api/emp2/selectAll?start=&end=, /select/{no}, /statistics?start=&end=&basis=sum/average&threshold=|NO PK,NAME 표시 그룹,POINT,SCORE_DATE. people/recordCount/pointCount/total/average|EMP2_READ. 기존 기간/null/합계·평균 기준은 Emp2Service. 이름 그룹을 동일 직원으로 해석하지 않음|
 |EMP2 /api/analytics/emp2/distribution|기간별 점수 구간 빈도·bucketWidth. Python internal/v1/emp2/distribution|Java 인가 후 최소 정수 점수만 loopback Python. 활성 플래그/내부키·10,000점/1MiB/100구간. 브라우저/AI 직접 Python 호출 금지|
 |EMP3 /api/emp3/{dataset}/dictionary, /context, /records/{resource}|E3_28테이블 PK=DATASET_ID+ID,합성/LIVE 분리. 프로필·시점 조직·보수/원가·성과/귀속·모델/관측/평가. 물리 사전 [CSV](../db/design/emp3/data_dictionary.csv)|현재 계정+현재/역사 grant·행/필드/기간,100행 페이지·10년. grant/map/평가자/증빙/CLOB 원문 제외. 시스템 역할≠HR 권한|
 |EMP3 /chart?asOf=|부서/직원 두 DAG,해당일 재직·소속·FTE,직접/하위 포함 distinct 인원|HR_PROFILE_READ,허용 노드500. 비공개 부모를 채우지 않음. 효력일 조회이며 전체 knownAt 복원 아님|
@@ -41,7 +50,7 @@ AI 조회/분석 감사는 typed 행위/도구ID·버전·성공/거부·건수�
 
 ## 후속 순서
 
-10-1~10-12의 상세 작업은 ROADMAP을 따른다. 단계별로 전체 아키텍처→LLM adapter→도구 registry→데이터/용어 사전→권한/안전 조회→기존3모듈→EMP3→대화 UI→복합 조회→Python/그래프→문맥/근거→통합 검증 순이다.10단계의 구현/외부 접속은 현재 승인되지 않았다. 이후11통계·12ML·13대시보드·14보고서·15Agent·16실제 모듈 독립화를 승인 범위에 따라 연결한다.
+10-1~10-12의 상세 작업은 ROADMAP을 따른다. 단계별로 전체 아키텍처→NLU adapter→도구 registry→데이터/용어 사전→권한/안전 조회→기존3모듈→EMP3→대화 UI→복합 조회→Python/그래프→문맥/근거→통합 검증 순이다.10단계의 구현/외부 접속은 현재 승인되지 않았다. 이후11통계·12ML·13대시보드·14보고서·15Agent·16실제 모듈 독립화를 승인 범위에 따라 연결한다.
 
 ## 9-17 공통 용어·계산 근거 접점 (후속 설계만)
 

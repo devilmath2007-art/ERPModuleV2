@@ -86,3 +86,9 @@ AI 연계는 AI_CHATBOT_DESIGN의 기존4모듈 API/키·단위/사전/용어·�
 ## 9-20 공통 도움말 재사용 갱신
 
 Explanation은 EMP3 전용 모양을 없애고 EMP2 분포 설명까지 같은 B형으로 사용한다. 사용 계약/테마/접근성은 [COMMON_UI](COMMON_UI.md). 위치 `front/src/common/Explanation.jsx`, `help.css`; descriptor/actual/children 유지, 별도 API/DB 없음. 정적 적용17곳·고유 내용78단위, 숫자 상세2곳은 기존 흐름에 공통색/실선만 적용. 보존/제외 목록은 [이번 기록](ERPModuleV2/stage9-20-2026-12-07/검증보고서.md)을 따른다.
+
+## 10-1 통합 챗봇 설계상 재사용(구현 아님)
+
+기존인증/LatestPermissionFilter·SSE/권한UI,AuditStore/Emp3Audit,Dept/Emp/Emp2Service,EMP3 Workspace/Service/Evaluation/Analysis/Insights/Calculator,AnalyticsClient/Python 내부분포,기존테마·표/막대·Explanation을재사용한다. 위치/의존성/DB/설정/테스트는위의기존항목이원본이며재복제하지않는다. 정확한19후보별입력/출력/단위/민감분류/한도/소스와사전구조는 [TOOL_CONTRACT_DESIGN](chatbot/TOOL_CONTRACT_DESIGN.md),계약별연결은 [ARCHITECTURE](chatbot/ARCHITECTURE.md)를따른다.
+
+새NLU/registry/챗봇모듈·실행설정·DB는아직없다. 기존URL읽기정책이private SecurityConfig 메서드에있어Service직접호출인가연결은후속필수,EMP금액제거·레거시조회상한·챗봇감사저장매핑도활성화전검증조건이다. 합성계약/부정권한/기존계산동등성·성능계획은후속용이며이번에실행완료로표시하지않는다。

@@ -82,3 +82,9 @@ ApiCorsConfig에는 기존 출처 설정이 남아 있다. 새 호스트/출처�
 ## 9-17 공통 설명 재사용 원칙
 
 `front/src/common/Explanation.jsx`는 기존 Bootstrap 모달로 term/actual을 구분한다. 정적 descriptor(한글/영어 기준/정의/목적/적용/수식/변수/가상 예시/출처/해석/한계)와 인가된 실제 계산 노드를 분리한다. descriptor 버전을 기록하고 업무별 정의는 해당 모듈이 소유한다. 새 업무도 먼저 기존 설명/API/계산 엔진을 재사용한다. 설명을 위해 DB 조회 권한을 넓히거나 비밀값/개인 데이터를 정적 도움말에 저장하지 않는다. 미래 챗봇은 같은 정의와 인가 API를 사용할 수 있으나 이번에는 챗봇/새 프레임워크를 구현하지 않았다.
+
+## 10-1 챗봇 연결 경계(설계만)
+
+[ARCHITECTURE](chatbot/ARCHITECTURE.md)는기존단일WAR/서비스경계를유지하고NLU후보→서버검증plan→고정도구/현재인가→기존서비스→정확한근거응답으로연결한다. 독립서버/GenericCRUD/인증복제/동적plugin은추가하지않는다. [도구계약](chatbot/TOOL_CONTRACT_DESIGN.md)은기존모듈소유정의/DTO·상한을재사용하며사전및 [NLU교체계약](chatbot/NLU_ADAPTER_DESIGN.md)만느슨한연결지점으로설계한다.
+
+Legacy Controller의URL 인가를Service직접호출이자동상속하지않음을확인했다.10-5에서기존정책의최소공유접점및전후인가테스트가필요하며현재안전도구가이미존재한다고주장하지않는다. EMP3는현재scope/필수감사를그대로호출하고대화·캐시도회수한다. 9-20 B형은 [COMMON_UI](COMMON_UI.md)그대로재사용한다. 모델/threshold·외부전송/보존·감사저장확장은별도결정이며이번소스/설정/DB변경은없다。
