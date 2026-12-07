@@ -4,7 +4,8 @@
 
 - 완료:배치3개·읽기 전용 LAN 실행/정상 종료·보안 경계 구현, 자동 모의36/Java7·실제 로컬 접속/조회/권한·정상 종료 PASS. 기존18089 서버 보존.
 - 완료:Private/UAC·실제 방화벽3규칙/내부IP·정상 종료/정리·최종 LAN 재시작 PASS. 현재 http://172.30.1.17:18090/Emp3View READY 유지。
-- 진행/미완료:최종 문서/보안/Git 전달。
+- 완료:보안 변경23blob/신규이력23blob 검출0·문서82링크/JSON4 PASS. 내용 커밋 62702e13c41d98564d37a98fc61f1a5669c395ca private origin/main push·SHA 일치 PASS。
+- 진행 중/승인 범위 미완료:없음.9-18 종료·LAN 서버 유지. 다른 물리기기 실제접속만 사용자 확인 예정。
 - 재개:[9-18 체크포인트](ERPModuleV2/stage9-18-2026-12-07/CHECKPOINT.md)와runtime active/host 상태의 첫 미완료부터 계속. 다른 물리 기기 확인은 사용자 인수로구분.
 - 경계:DB DDL/DML·실계정/감사 쓰기·V1 변경 없음.10단계 미착수. LAN 완료 후 실행 상태 유지.
 
