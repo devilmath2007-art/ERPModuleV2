@@ -82,3 +82,7 @@ AI 연계는 AI_CHATBOT_DESIGN의 기존4모듈 API/키·단위/사전/용어·�
 ## 9-19 상태 유지 재사용
 
 `front/src/emp3/accessState.js`는 context 권한 메타데이터의 안정 비교만 담당한다. 기존 Emp3Events/RevisionSource의 불투명 지문을 재사용하고 새 권한 저장소/DB 객체를 만들지 않는다. `watchCurrentUser`의 preserveVerified는 EMP3만 opt-in,기존 타 업무 기본값은 유지한다. 테스트는 emp3-state.test.cjs(반복 타이머/transport/동일권한/지문변경/늦은 응답/401)·기존 live-permissions 및 실제 Local/LAN 대기를 따른다. [그래프 현황](emp3/GRAPH_STATUS.md)은 개발 완료 주장과 재사용 후보를 구분한다.
+
+## 9-20 공통 도움말 재사용 갱신
+
+Explanation은 EMP3 전용 모양을 없애고 EMP2 분포 설명까지 같은 B형으로 사용한다. 사용 계약/테마/접근성은 [COMMON_UI](COMMON_UI.md). 위치 `front/src/common/Explanation.jsx`, `help.css`; descriptor/actual/children 유지, 별도 API/DB 없음. 정적 적용17곳·고유 내용78단위, 숫자 상세2곳은 기존 흐름에 공통색/실선만 적용. 보존/제외 목록은 [이번 기록](ERPModuleV2/stage9-20-2026-12-07/검증보고서.md)을 따른다.

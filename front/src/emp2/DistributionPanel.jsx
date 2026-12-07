@@ -1,3 +1,4 @@
+import Explanation from '../common/Explanation.jsx';
 import React, { useState, useEffect, useRef } from 'react';
 import { Alert, Button, Form, Table } from 'react-bootstrap';
 import { getDistribution } from '../api/analyticsApi.js';
@@ -25,8 +26,8 @@ export default function DistributionPanel({ disabled=false }={}) {
     }catch(failure){if(current===revision.current&&!controller.signal.aborted)setError(errorMessage(failure));}
     finally{if(current===revision.current)setBusy(false);}
   };
-  return <section aria-label="점수 분포 분석"><h3>점수 구간 분포</h3>
-    <p>현재 기간의 점수 값만 내부 분석기로 전달합니다. 기존 합계·평균 통계는 그대로 유지합니다.</p>
+  return <section aria-label="점수 분포 분석"><h3><Explanation label="점수 구간 분포"><p>현재 기간의 점수 값만 내부 분석기로 전달합니다. 기존 합계·평균 통계는 그대로 유지합니다.</p></Explanation></h3>
+    <p>현재 기간의 점수 값만 내부 분석기로 전달합니다.</p>
     <Form onSubmit={search}><fieldset disabled={disabled||busy}>
       {['start','end','bucketWidth'].map(name=><Form.Group key={name}><Form.Label htmlFor={`distribution-${name}`}>{{start:'분포 시작일',end:'분포 종료일',bucketWidth:'구간 너비'}[name]}</Form.Label>
         <Form.Control id={`distribution-${name}`} type={name==='bucketWidth'?'text':'date'} value={form[name]} onChange={e=>setForm({...form,[name]:e.target.value})}/></Form.Group>)}

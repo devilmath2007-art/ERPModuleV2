@@ -1,0 +1,10 @@
+:root,[data-bs-theme="light"]{--erp-context-blue:#2563a6}
+[data-bs-theme="dark"]{--erp-context-blue:#8ab4f8}
+button.erp-help-term[type="button"]{appearance:none;display:inline;padding:0;border:0;border-radius:0;background:none;color:var(--erp-context-blue);font:inherit;letter-spacing:inherit;line-height:inherit;text-align:inherit;text-decoration:none;vertical-align:baseline;cursor:help}
+button.erp-help-term[type="button"]:hover,button.erp-help-term[type="button"]:active{color:var(--erp-context-blue);background:none;text-decoration:none}
+.erp-help-term:focus-visible,.erp-help-action:focus-visible{outline:2px solid var(--erp-context-blue);outline-offset:3px}
+.erp-help-action{position:fixed;z-index:1080;min-height:32px;padding:5px 10px;border:1px solid var(--bs-border-color,#cbd5e1);border-radius:5px;background:var(--bs-body-bg,#fff);color:var(--erp-context-blue);font:500 .8rem/1.4 system-ui,sans-serif;box-shadow:0 3px 10px #0002;cursor:pointer;white-space:nowrap}
+.erp-detail-link.btn,.erp-detail-link.btn:hover,.erp-detail-link.btn:focus,.erp-detail-link.btn:active{color:var(--erp-context-blue);text-decoration:underline;text-decoration-style:solid;text-underline-offset:.15em;cursor:pointer}
+.erp-explanation{white-space:normal;overflow-wrap:anywhere}
+.erp-explanation dt{color:var(--bs-emphasis-color);font-weight:650}
+.erp-explanation dd{color:var(--bs-body-color);margin-bottom:.8rem}

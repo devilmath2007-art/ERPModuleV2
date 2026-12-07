@@ -3,7 +3,7 @@ const flatten=n=>Array.isArray(n)?n.flatMap(flatten):n&&typeof n==='object'?[n,.
 const text=n=>Array.isArray(n)?n.map(text).join(''):n&&typeof n==='object'?text(n.children):n==null?'':String(n);
 async function screen(){
  const {transformWithOxc}=await import('vite');const states=[],effects=[],calls=[];let cursor=0,fail=false,deferred;
- const context=vm.createContext({AbortController,Date,TextEncoder,React:{createElement:(type,props,...children)=>({type,props:props||{},children})},Alert:'Alert',Button:'Button',Table:'Table',Form:Object.assign('Form',{Group:'Group',Label:'Label',Control:'Control'}),
+ const context=vm.createContext({AbortController,Date,TextEncoder,React:{createElement:(type,props,...children)=>({type,props:props||{},children})},Explanation:'Explanation',Alert:'Alert',Button:'Button',Table:'Table',Form:Object.assign('Form',{Group:'Group',Label:'Label',Control:'Control'}),
   useState(v){const i=cursor++;if(!(i in states))states[i]=v;return[states[i],next=>states[i]=typeof next==='function'?next(states[i]):next];},useRef(v){const i=cursor++;if(!(i in states))states[i]={current:v};return states[i];},useEffect(fn){effects.push(fn);},
   getDistribution:async(params,signal)=>{calls.push({params,signal});if(fail)throw{response:{data:{message:'분석 서비스가 비활성화되어 있습니다.'}}};if(deferred)return deferred;return{data:{distribution:{validCount:0,buckets:[{lower:0,upper:1000000000,upperInclusive:true,count:0}]},excludedCount:1}};}});
  const validation=fs.readFileSync(path.join(__dirname,'validation.js'),'utf8').replace(/export /g,'');

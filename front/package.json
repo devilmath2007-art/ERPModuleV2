@@ -8,7 +8,7 @@
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "node --test src/emp3-ui.test.cjs src/emp3-state.test.cjs src/analytics-ui.test.cjs src/audit-ui.test.cjs src/dept/Dept.test.cjs src/management.test.cjs src/validation.test.js src/role-ui.test.cjs src/descriptions.test.cjs src/admin-permissions.test.cjs src/live-permissions.test.cjs src/registration-ui.test.cjs src/user-account-ui.test.cjs ../src/test/js/dept-validation.test.cjs ../src/test/js/login-remember.test.cjs"
+    "test": "node --test src/emp3-ui.test.cjs src/emp3-state.test.cjs src/help-ui.test.cjs src/analytics-ui.test.cjs src/audit-ui.test.cjs src/dept/Dept.test.cjs src/management.test.cjs src/validation.test.js src/role-ui.test.cjs src/descriptions.test.cjs src/admin-permissions.test.cjs src/live-permissions.test.cjs src/registration-ui.test.cjs src/user-account-ui.test.cjs ../src/test/js/dept-validation.test.cjs ../src/test/js/login-remember.test.cjs"
   },
   "dependencies": {
     "axios": "^1.21.0",

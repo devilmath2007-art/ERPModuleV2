@@ -1,3 +1,5 @@
+import Explanation from '../common/Explanation.jsx';
+import {help} from './presentation.js';
 import {useState} from 'react';
 import {Button,Form,Badge} from 'react-bootstrap';
 import {treeRows,display} from './catalog.js';
@@ -21,6 +23,6 @@ export default function OrganizationChart({data}){
   </div>
   <p className="text-body-secondary">기준일 {data?.asOf} · 허용된 노드 {nodes.length}개 · 인원은 열람 범위 내 직접 소속 기준입니다. 방향키로 탐색하고 Enter로 상세를 엽니다.</p>
   <div className="org-layout"><div className="org-viewport" tabIndex={0} aria-label="가로·세로 스크롤 가능한 조직도"><div className="org-canvas" style={{zoom}}>{visible.length?branch(null):<p role="status">검색 결과 또는 열람 가능한 조직이 없습니다.</p>}</div></div>
-   <aside className="org-detail" aria-label="조직도 상세정보"><h3>상세정보</h3>{selected?<dl>{Object.entries(selected).filter(([k,v])=>!['id','orgId','depth','hasChildren','parentId','restrictedParent'].includes(k)&&v!=null).map(([key,value])=><div key={key}><dt>{{id:'사번·코드',label:'명칭',subtitle:'분류·직책',organization:'소속 조직',orgId:'조직 코드',headcount:'직접 소속 인원',totalHeadcount:'하위 포함 인원',fte:'근로 비율',directFte:'직접 소속 FTE',totalFte:'하위 포함 FTE',grade:'직급'}[key]??key}</dt><dd>{String(value).split(' · ').map(display).join(' · ')}</dd></div>)}</dl>:<p>카드를 선택하면 허용된 상세정보를 표시합니다.</p>}</aside></div>
+   <aside className="org-detail" aria-label="조직도 상세정보"><h3>상세정보</h3>{selected?<dl>{Object.entries(selected).filter(([k,v])=>!['id','orgId','depth','hasChildren','parentId','restrictedParent'].includes(k)&&v!=null).map(([key,value])=><div key={key}><dt>{['fte','directFte','totalFte'].includes(key)?<Explanation term={help.terms.fte} label={{id:'사번·코드',label:'명칭',subtitle:'분류·직책',organization:'소속 조직',orgId:'조직 코드',headcount:'직접 소속 인원',totalHeadcount:'하위 포함 인원',fte:'근로 비율',directFte:'직접 소속 FTE',totalFte:'하위 포함 FTE',grade:'직급'}[key]??key}/>:{id:'사번·코드',label:'명칭',subtitle:'분류·직책',organization:'소속 조직',orgId:'조직 코드',headcount:'직접 소속 인원',totalHeadcount:'하위 포함 인원',fte:'근로 비율',directFte:'직접 소속 FTE',totalFte:'하위 포함 FTE',grade:'직급'}[key]??key}</dt><dd>{String(value).split(' · ').map(display).join(' · ')}</dd></div>)}</dl>:<p>카드를 선택하면 허용된 상세정보를 표시합니다.</p>}</aside></div>
  </section>;
 }
