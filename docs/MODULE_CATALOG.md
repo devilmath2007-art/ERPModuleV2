@@ -64,3 +64,13 @@ React17업무 구분/두 조직도·현재/과거시점·공통 테마와既存 
 |scripts/Emp3-Preview.ps1·테스트 Emp3UiServer:읽기 전용 합성 화면 실행/정상 종료|Project.Common/JDK/Gradle·기존 리허설 보호 자격정보·메모리 신원/권한/감사. 업무 쓰기405·쓰기UI숨김,loopback18089. 테스트 클래스는 WAR 제외. 생성/적재/실계정 변경 없음. USER_GUIDE에 시작/종료|실제 Start/Stop·권한별 화면·Emp3PreviewSafetyTest·WAR 제외 검사|
 
 AI 연계는 AI_CHATBOT_DESIGN의 기존4모듈 API/키·단위/사전/용어·계산/권한/관계 문서만 준비했다. registry/챗봇/외부 전송은 구현하지 않았다.
+
+## 9-17 추가 재사용 접점
+
+| 목적/위치 | 사용법·의존성·DB·설정·검증 |
+| --- | --- |
+| 공통 설명 `front/src/common/Explanation.jsx` | React/기존 react-bootstrap Modal. term 설명 descriptor와 이미 인가한 actual 노드를 분리 전달. DB/새 환경설정 없음. 60항목/8모델 descriptor는 `front/src/emp3/explanations.json`,버전emp3-help-v1. 프런트 테스트/다크·라이트 실제 검증 |
+| 업무 표시 `front/src/emp3/presentation.js`, `BusinessTable.jsx` | 이미 인가한 refs에서 이름 해결·원본 ID 일반 fallback 금지. 관리 상세는 서버 inspect 필요. API는 기존 emp3Api.js. ID/0/403·경합 프런트 검증 |
+| 읽기 분석 `src/main/java/jin/boot/erp/emp3/Emp3Insights.java` | 기존 service/policy/audit/workspace/evaluation/analysis/Calculator/Contribution 주입. 28개 E3_ 기존 구조 SELECT만. 상세 인가·단일 관측·기여 원장·맨파워·가중치 민감도, 기존 연구 설정 사용. Insights/ReadContract/PreviewSafety 및 회귀 검증 |
+
+설명은 업무 용어/수학 예시를 재사용하되 실제 데이터는 항상 서버 행·필드·기간 인가 후 주입한다. 정적 JSON에 급여/평가 실데이터를 넣지 않는다. 별도 라이브러리·실제 모듈 분리 없음.

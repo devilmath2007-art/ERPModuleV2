@@ -8,3 +8,9 @@ export const action=(dataset,path,body,params)=>axios.post(`${base(dataset)}/${p
 
 export const analysis=(dataset,params,signal)=>axios.get(`${base(dataset)}/analysis`,{params,signal});
 export const economics=(dataset,employee,params,signal)=>axios.get(`${base(dataset)}/employees/${encodeURIComponent(employee)}/economics`,{params,signal});
+
+export const detail=(dataset,resource,id,params,signal)=>axios.get(`${base(dataset)}/details/${encodeURIComponent(resource)}/${encodeURIComponent(id)}`,{params,signal});
+export const observations=(dataset,params,signal)=>axios.get(`${base(dataset)}/observation-summary`,{params,signal});
+export const manpower=(dataset,params,signal)=>axios.get(`${base(dataset)}/manpower`,{params,signal});
+export const contributionTrace=(dataset,employee,params,signal)=>axios.get(`${base(dataset)}/employees/${encodeURIComponent(employee)}/contribution-trace`,{params,signal});
+export const sensitivity=(dataset,body,signal)=>axios.post(`${base(dataset)}/sensitivity`,body,{signal});

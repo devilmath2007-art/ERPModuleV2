@@ -12,6 +12,12 @@ public class Emp3Controller {
     @org.springframework.beans.factory.annotation.Autowired private Emp3Workspace workspace;
     @org.springframework.beans.factory.annotation.Autowired private Emp3Analysis analysis;
     @GetMapping("/analysis") public Map<String,Object> analysis(@PathVariable String dataset,@RequestParam String period,@RequestParam(defaultValue="") String employee,@RequestParam(defaultValue="") String compare){return analysis.report(dataset,period,employee,compare);}
+    @org.springframework.beans.factory.annotation.Autowired private Emp3Insights insights;
+    @GetMapping("/details/{resource}/{record}") public Map<String,Object> detail(@PathVariable String dataset,@PathVariable String resource,@PathVariable String record,@RequestParam LocalDate start,@RequestParam LocalDate end){return analysis.exact(service.detail(dataset,resource,record,start,end));}
+    @GetMapping("/observation-summary") public Map<String,Object> observations(@PathVariable String dataset,@RequestParam LocalDate start,@RequestParam LocalDate end,@RequestParam(defaultValue="") String after){return insights.observations(dataset,start,end,after);}
+    @GetMapping("/manpower") public Map<String,Object> manpower(@PathVariable String dataset,@RequestParam LocalDate asOf,@RequestParam LocalDate start,@RequestParam LocalDate end){return insights.manpower(dataset,asOf,start,end);}
+    @GetMapping("/employees/{employee}/contribution-trace") public Map<String,Object> contributionTrace(@PathVariable String dataset,@PathVariable String employee,@RequestParam LocalDate start,@RequestParam LocalDate end){return insights.contributionTrace(dataset,employee,start,end);}
+    @PostMapping("/sensitivity") public Map<String,Object> sensitivity(@PathVariable String dataset,@RequestBody Emp3Insights.Scenario request){return insights.sensitivity(dataset,request);}
     @GetMapping("/context") public Map<String,Object> context(@PathVariable String dataset,@RequestParam LocalDate start,@RequestParam LocalDate end){return workspace.context(dataset,start,end);}
     @GetMapping("/chart") public Map<String,Object> chart(@PathVariable String dataset,@RequestParam LocalDate asOf){return workspace.chart(dataset,asOf);}
     @GetMapping("/records/{resource}") public Map<String,Object> list(@PathVariable String dataset,@PathVariable String resource,@RequestParam LocalDate start,@RequestParam LocalDate end,@RequestParam(defaultValue="") String after,@RequestParam(defaultValue="50") int limit){return service.list(dataset,resource,start,end,after,limit);}

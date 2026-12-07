@@ -1,0 +1,6 @@
+{
+  "status": "PASS",
+  "testAccountsInWar": false,
+  "newDependencies": false,
+  "bundleWarning": "531.39kB minified main chunk; build PASS; performance budget/long load NOT TESTED; no unrelated entrypoint refactor"
+}

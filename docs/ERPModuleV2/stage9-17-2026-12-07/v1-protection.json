@@ -1,0 +1,8 @@
+{
+  "status": "PASS",
+  "baseline": 13557,
+  "actual": 13557,
+  "unchangedMetadataHashReuse": 13557,
+  "changedMetadataHashCheck": 0,
+  "issues": []
+}

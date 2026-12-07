@@ -75,3 +75,21 @@ appraisal 원천1000행,org/assignment500행 상한 내 기존100행 페이지�
 검증용 실행은 로컬 비공개 설정을 읽어 기존 리허설 계정으로 자식 환경을 설정한 뒤 `gradlew emp3UiServer`로 수행했다. 브라우저 테스트 신원은 emp3-hr/payroll/finance/none이며 코드에 표시한 테스트 전용 문구는 실제 계정 비밀번호가 아니다. `.runtime/emp3-ui/command`의 silent-revoke/grant/disconnect/audit-down은 테스트 클래스 전용 메모리 제어이며 웹 endpoint가 아니다. 종료는 해당 실행 ready ID가 일치하는 ManagedShutdown 파일로만 한다. 다른 프로세스를 포트만 보고 종료하지 않는다.
 
 실제 감사 쓰기 테스트 ERP_AUDIT_WRITE_INTEGRATION와 실제 계정에 임시 grant를 연결하는 ERP_EMP3_GRANT_WRITE_INTEGRATION은 명시 승인 없이 활성화하지 않는다. 과거 계산/데이터·해당 이전 검증은 유효성을 확인해 재사용했다. 실제 감사 DB의 신규 READ enum 저장 재시험·실제 HR grant 운영·타PC/장기 부하/실제 모바일·전체 과거 knownAt/이의/다면 UI는 NOT TESTED/후속으로 구분한다.
+
+## 9-17 조회·계산 계약 (2026-12-07)
+
+기존 인증/CSRF·Emp3Policy·행/필드/기간 인가·필수 typed Audit·SSE/권한 무효화를 재사용한다. 새 역할/영속 grant/DB 객체는 없다. 내부 ID 숨김은 서버 인가의 대체가 아니다.
+
+| 접점 (`/api/emp3/{dataset}` 아래) | 서버 경계 |
+| --- | --- |
+| GET `/details/{resource}/{record}` | READ와 같은 행·기간의 기존 WRITE/APPRAISAL_REVIEW, MODEL/METRIC은 MODEL_WRITE. 보수/경제 항목은 추가 금융 교집합. 평가 연결도 APPRAISAL_READ 개별 검사 |
+| GET `/observation-summary` | APPRAISAL_READ 범위, 기존 민감 항목 제외 계약, 현재 설정의 단일 관측 계산. 50행 페이지 |
+| GET `/employees/{id}/contribution-trace` | 개인/기간의 APPRAISAL·LABOR_COST·COMPENSATION 교집합과 원장 범위. 다른 직원 배분은 반환하지 않음. 원본 증빙 ID는 같은 행 관리 권한에만 허용 |
+| GET `/manpower` | 기존 조직도/직원 범위. 업무분/책임은 평가 열람 범위. 경제 집계는 HR/평가/보수/원가의 동일 순수 ORG 범위에만 보수적으로 허용 |
+| POST `/sensitivity` | 기존 인증/CSRF 필수, SELECT 및 기존 Decimal 엔진만. 모델/평가/감사 DB 쓰기 없음. 동일 원천/설정 지문·버전/최종 인가 재확인 |
+
+상세에서는 평가자/승인자/관리자 식별자를 제거한다. 동적 설명은 이미 인가한 값만 받으며 공통 설명 JSON에는 실제 인사·급여를 넣지 않는다. 취소/401/403/503·scope 무효화 시 자식 민감 상태를 제거한다. 조회 참조가 준비된 뒤 scope를 표시해 초기 계산 경합을 막는다. 모델/기간/참조 변경은 민감도 요청 취소·결과 초기화를 수행한다.
+
+맨파워는 기준일 계층 distinct/FTE와 기간 전체 유효 단일 소속의 업무분/비용을 구분한다. 조직 성과/원가는 동일 기간 전체 하위 조직 범위를 쓴다. 직원500, 비용5000, 성과1000, 조직/부모500 및 기존 평가항목1000 상한이며 초과 시 부분 결과를 전체로 반환하지 않는다. 혼합 금융 scope/불완전 비용/다중 기준은 보류한다. 승인 원천 없음은 null이며 실제 승인 배분0과 구분한다. 민감도 순위 집단은 직무·등급·트랙·원 모델이며 가중치 변화는 비영속이다. 관리자라는 이유로 팀 금액을 자동 귀속하지 않는다.
+
+실제 브라우저/부정 인가/원천 일치 증거는 [9-17 보고서](../ERPModuleV2/stage9-17-2026-12-07/통합검증보고서.md). 실제 감사/계정 권한 쓰기는 NOT TESTED(미승인), 합성 신원+메모리 감사로 검증했다.

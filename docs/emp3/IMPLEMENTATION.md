@@ -90,3 +90,7 @@ EXPERIMENTS 권고를 초기 계산에 적용한다. 원본 합성 CSV/model_ite
 ## 2026-12-06 EMP3 9-13~9-14
 
 React17업무 구분/두 조직도·현재/과거시점·공통 테마와既存 API를 연결하고 서버 행/필드/기간·민감 조회 fail-closed 감사·기존 SSE 무효화를 통합했다. 상세 사용/재사용 의존성과 권한·테스트 경계는 [EMP3 UI 및 보안](UI_SECURITY.md)을 기준으로 한다. `/Emp3View`는 인증 화면이며 HR 권한을 자동 부여하지 않는다. 테스트 전용 신원은 WAR에 포함하지 않는다. 기존 DB 객체/실제 계정/V1 변경 없음.9-15 이후 미착수.
+
+## 9-17 구현 갱신
+
+기존 service/policy/workspace/evaluation/analysis를 확장하고 SELECT 전용 `Emp3Insights`를 추가했다. Entity/Repository/계산 엔진을 복제하거나 물리 모듈을 분리하지 않았다. React는 기존 Bootstrap/차트/API 파일·SSE 무효화와 공통 `Explanation`을 사용한다. 일반 이름 기반 표, 행 범위 관리 상세, 단일 관측 요약, 기여 원장 경로, 계층 맨파워/책임13관점, 비영속 민감도 구현 및 영향/실제 검증을 완료했다. 추가 DB/실계정 grant/감사 쓰기는 없다. [이용 안내](USER_GUIDE.md),[전체 검증](../ERPModuleV2/stage9-17-2026-12-07/통합검증보고서.md).

@@ -1,0 +1,9 @@
+{
+  "tests": 54,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "status": "PASS",
+  "method": "latest class result across implementation/regression/final affected runs; not entire suite",
+  "pass": 54
+}

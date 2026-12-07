@@ -20,4 +20,5 @@ class Emp3PreviewSafetyTest {
    var response=new MockHttpServletResponse();var chain=mock(FilterChain.class);filter.doFilter(request,response,chain);verify(chain).doFilter(request,response);
   }
  }
+ @Test void onlyExactReadOnlySensitivityPostReachesCsrfAndAuthentication()throws Exception{var filter=new Emp3UiServer.Fixture().readOnlyRequests().getFilter();var request=new MockHttpServletRequest("POST","/api/emp3/SYN-full-009a46312bca/sensitivity");var response=new MockHttpServletResponse();var chain=mock(FilterChain.class);filter.doFilter(request,response,chain);verify(chain).doFilter(request,response);}
 }

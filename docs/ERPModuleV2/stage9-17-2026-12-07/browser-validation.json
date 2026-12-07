@@ -1,0 +1,29 @@
+{
+  "status": "PASS",
+  "port": 18091,
+  "isolatedRuntime": true,
+  "existing18089Untouched": true,
+  "checks": [
+    "ordinary observation business names/period/units/actual zero; no management buttons",
+    "bilingual metric definitions, fictional examples separated",
+    "admin raw observation ID/numerator/denominator/evidence in scoped modal",
+    "ordinary direct details API denied",
+    "baseline weights yield zero differences; weight01.1=1000 yields scores/ranks changing (E00090 rank3->2, E00091 2->1, E00089 1->3)",
+    "item weight contribution breakdown",
+    "direct0/strategic65909285.42; three approved 7.5% allocations preserve currency rounding",
+    "company0direct/100inclusive/FTE100; divisions35/40/25; prior year counts differ",
+    "organization financial subtree aligns performance and labor costs",
+    "13 responsibility views show missing vs observed vs estimated; same source not double counted",
+    "department/model quarterly mean comparison 2025Q1 vs2024Q4",
+    "finance only6 employees and no evaluation/management UI",
+    "initial metadata race fixed; immediate fresh entry sensitivity calculation succeeds",
+    "silent revocation removes all tables/graphs/sensitivity",
+    "light/dark screenshots inspected",
+    "final large shared help modal readable in dark and light; close restores focus",
+    "final admin raw detail linked appraisal metadata empty when no direct lineage; honest limitation"
+  ],
+  "realAuditWrites": 0,
+  "realAccountChanges": 0,
+  "persistentGrants": 0,
+  "ddlDml": 0
+}

@@ -6,3 +6,5 @@
 @media(prefers-color-scheme:dark){.emp3-page{--emp3-surface:var(--bs-body-bg,#18232d)}.org-card{box-shadow:none}}
 html[data-bs-theme="dark"]:has(#root[data-page="emp3"]){color-scheme:dark;background:#151c24;color:#e7edf3}html[data-bs-theme="dark"] body:has(#root[data-page="emp3"]){color:#e7edf3;background:#151c24}html[data-bs-theme="dark"] body:has(#root[data-page="emp3"]) .navigation a{color:#b9e4e7}
 .emp3-page [role="alert"]{color:var(--bs-alert-color)}body:has(#root[data-page="emp3"]) .navigation{padding:18px 0;margin-bottom:24px}body:has(#root[data-page="emp3"]) .navigation form{background:transparent;border:0;padding:0;margin:0}
+
+.erp-explanation[open]{min-width:min(34rem,75vw);padding:1rem;background:var(--bs-body-bg);border:1px solid var(--bs-border-color);border-radius:.5rem;white-space:normal}.erp-explanation dt{color:var(--bs-emphasis-color);font-weight:650}.erp-explanation dd{color:var(--bs-body-color);margin-bottom:.8rem}.erp-explanation summary{cursor:pointer;color:var(--bs-link-color)}
