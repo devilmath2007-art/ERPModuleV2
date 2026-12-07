@@ -74,3 +74,7 @@ AI 연계는 AI_CHATBOT_DESIGN의 기존4모듈 API/키·단위/사전/용어·�
 | 읽기 분석 `src/main/java/jin/boot/erp/emp3/Emp3Insights.java` | 기존 service/policy/audit/workspace/evaluation/analysis/Calculator/Contribution 주입. 28개 E3_ 기존 구조 SELECT만. 상세 인가·단일 관측·기여 원장·맨파워·가중치 민감도, 기존 연구 설정 사용. Insights/ReadContract/PreviewSafety 및 회귀 검증 |
 
 설명은 업무 용어/수학 예시를 재사용하되 실제 데이터는 항상 서버 행·필드·기간 인가 후 주입한다. 정적 JSON에 급여/평가 실데이터를 넣지 않는다. 별도 라이브러리·실제 모듈 분리 없음.
+
+## 9-18 미리보기 실행 재사용
+
+루트 preview-local/lan/stop.bat → `scripts/Emp3-Preview.Entry.ps1`(포트선택/UAC/관리 실행 탐색) → 기존 `Emp3-Preview.ps1`(Project.Common 외부 설정·리허설·Gradle test classpath·UUID ManagedShutdown) 흐름이다. `Emp3-Preview.Network.ps1`은 Private 인터페이스/서브넷·임시 방화벽 정책만 분리한다. DB 구조/설정 생성 없이 기존 E3_ 리허설 SELECT만 사용한다. 네트워크 모의 검증은 `scripts/tests/Test-Emp3PreviewNetwork.ps1`, Java 가드는 Emp3PreviewSafetyTest, 실제 검증은9-18 기록을 따른다. 새 라이브러리/운영 프로필·실제 모듈 분리 없음.

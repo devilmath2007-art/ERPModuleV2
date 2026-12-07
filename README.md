@@ -84,3 +84,7 @@ React17업무 구분/두 조직도·현재/과거시점·공통 테마와既存 
 ## EMP3 9-17 사용자 검토 반영
 
 이름 중심 목표·실적, 공통 설명, 기여 계산 경로, 계층 맨파워와 임시 가중치 민감도 이용은 [EMP3 이용 안내](docs/emp3/USER_GUIDE.md)를 따른다. 안전한 미리보기는 기존 승인 리허설/localhost·테스트 신원만 사용한다. 기본 포트 점유 시 `./scripts/Emp3-Preview.ps1 Start -Port 18091` 및 동일 포트 Stop을 사용한다. 기존 데이터를 생성/수정하거나 실제 계정 권한을 부여하지 않는다. [9-17 검증보고서](docs/ERPModuleV2/stage9-17-2026-12-07/통합검증보고서.md), [현재 상태](docs/STATUS.md).
+
+## EMP3 내부망 미리보기 (9-18)
+
+현재 PC만: `preview-local.bat`, 같은 신뢰 내부망: `preview-lan.bat`, 정상 종료: `preview-stop.bat`. LAN은 Windows Private 프로필 및 UAC가 필요하고 선택 IPv4/인터페이스·로컬 서브넷으로 제한한다.18089 점유 시 기존 프로세스를 보존하고 빈 포트를 출력한다. READY 콘솔의 URL·합성 계정으로 접속한다. [실행·계정·방화벽·종료 안내](docs/emp3/USER_GUIDE.md),[9-18 검증](docs/ERPModuleV2/stage9-18-2026-12-07/검증보고서.md).
