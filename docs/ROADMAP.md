@@ -278,3 +278,13 @@ EMP3 완료 직후 우선 개발하고11~15단계 도구를 점진 연결한다.
 10-1 완료조건:기존코드/API/권한과일관성·모델교체계약/연구인계·확장가능도구/사전·안전/수치근거·측정가능성·기존계획충돌/링크·문서전용변경·증분보안·비공개main push/SHA/clean확인. 실제챗봇성능/권한실행은NOT TESTED이며[검증보고서](ERPModuleV2/stage10-1-2026-12-07/검증보고서.md)에구분한다. STATUS/체크포인트에서첫미완료만재개한다.10-1에서종료,10-2는별도승인전시작하지않는다。
 
 10-1 설계종료:6상세문서/19후보·107링크/JSON1·소스/실행설정불변PASS.내용f99f054 비공개main 전달/SHA·변경/신규이력16blob보안PASS.종료기록은STATUS/체크포인트,실제구현/성능NOT TESTED.10-2미착수.
+
+## 2026-12-10 I01 최소 연결 사전 조사
+
+사용자는 EMP_COUNT1개 최소 연결을 승인했으나 I01-A에서 레거시 count 서비스 부재/EMP3 dataset·조직·계산 범위 및 관리자 역할 교집합 미확정으로 구현 전 중단했다. [I01 체크포인트](ERPModuleV2/stageI01-2026-12-10/CHECKPOINT.md)의 대상·권한·감사 검증 결정을 다음 선행조건으로 둔다. 기존10-2~12 전체 구현 완료/승인으로 확대하지 않는다. 소스/DB/실제 조회 변경 없음, 실제/모의 통합 NOT TESTED, 정상 완료 전 commit/push 미수행.
+
+I01-B 재개 갱신(2026-12-10): EMP3 기존 집계/DEVELOPER+기존 HR grant 교집합/필수 감사 INSERT 정책 확정. 기존 chart 의미는 허용 범위 재직 주 소속·직접/하위포함 distinct이며 평가 대상 수가 아니다. 실제 READ ONLY 점검에서 SYNTHETIC1/LIVE0, 영업부0, HR_PROFILE_READ grant0이므로 원본·grant 변경 금지 조건상 구현 전 중단. 준비된 실제 dataset/조직/기존 grant 확인이 다음 선행조건이다. 연결·실제 수치·보안/감사/회수는 NOT TESTED, commit/push 미수행. 기존 I01 체크포인트에 누적 보존했다.
+
+I01-P 완료(2026-12-10): 최신 사용자가 SYNTHETIC 준비 점검만 승인. dataset SYN-full-009a46312bca·영업 가상 팀1/SALES_T1·asOf2025-12-31을 추천, DEVELOPER ID1 존재·HR_PROFILE_READ grant0 확인. 기존 정책은 현재/조회기간 grant 교집합과 필수 감사를 요구한다. 별도 최소 grant 적용/회수 승인·준비 후 I01 연결 재개 검토하며 이번에는 Oracle SELECT만 수행했다. 기존 I01 체크포인트에 누적, 업무코드/권한변경/연결/추가테스트/commit/push 없음. 보고 후 대기.
+
+I01 최소 grant 적용·회수안 준비 완료(2026-12-10): db/design/i01_sales_t1_grant_apply.sql·revoke.sql 및 기존 I01 기록 위치 GRANT_PLAN.md. 계정1/ORG SALES_T1/HR_PROFILE_READ·기간[2025-12-31,2026-12-11)는 하루전용이 아니며 기존HR자원/기간·하위포함 정책을 유지한다. 이번에는 준비·정적검토·ERP문서/SQL commit/push만 승인. 실제권한/감사쓰기/민감조회/SQL실행/연결은별도후속승인 대기다.

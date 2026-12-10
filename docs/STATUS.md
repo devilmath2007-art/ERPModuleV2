@@ -1,5 +1,40 @@
 # 현재 상태
 
+## 2026-12-10 I01 최소 grant 적용·회수안 준비 완료
+
+- 최신 승인: 기존 조사 재사용·권한 적용/회수 SQL2개와 [짧은 절차](ERPModuleV2/stageI01-2026-12-10/GRANT_PLAN.md) 준비·문서/SQL만 commit/push. DB조회/SQL실행/권한변경/감사쓰기/민감조회/서버·연결·테스트 변경/재실행 없음.
+- 고정 대상: 계정1/dataset SYN-full-009a46312bca/ORG SALES_T1/HR_PROFILE_READ, 신규키 I01P_A1_SALES_T1_HR_20261210. 기간[2025-12-31,2026-12-11), Oracle적용일2026-12-10만 허용. 하루/숫자전용이 아니며 기간내 HR행·공통메타 조회 및 기존 하위포함 정책 적용. leaf조건 변경 시중단.
+- 적용은 기존ID/기존HR grant 발견 시중단·신규1행, 회수는 영수증으로 확인된 정확한8컬럼 신규행만1삭제. 자동COMMIT없음·기존grant/감사 보존. 실제 SQL 컴파일/실행 및 보안/감사는 NOT TESTED.
+- 다음: 사용자의 기간/실허용범위 검토·후속 신규grant INSERT1/동일행 DELETE1·각COMMIT·기존 정상인증/READ감사 INSERT 승인 대기. 실제 적용일이 달라지면 SQL 날짜/키 재검토. 준비물 전달 후 I01/DB실행 자동 시작 금지.
+
+
+## 2026-12-10 I01-P 완료 — SYNTHETIC 준비 점검만
+
+- 최신 범위: SYNTHETIC 조직·기간·기존계정/HR grant READ ONLY 조사, 모든Oracle쓰기/권한변경/챗봇연결 금지. 이전 LIVE/영업부 부재는 합성 검증의 차단 조건이 아니다.
+- 확인: SYN-full-009a46312bca(가온제조유통 — 합성 연구 전용), [2021-01-01,2026-01-01),23조직. 추천 영업 가상 팀1/SALES_T1, asOf2025-12-31, 유효고용·소속 존재/하위 없음. headcount=직접 주 소속 재직자, totalHeadcount=하위포함 distinct. 실제 숫자는 chart 미호출로 NOT TESTED.
+- 권한: 활성·승인 DEVELOPER ID1 존재, HR_PROFILE_READ grant0. 최소 필요는 해당계정+dataset+HR_PROFILE_READ+ORG SALES_T1. 현재/조회일 모두 유효해야 하며 점검일 적용 예시는 [2025-12-31,2026-12-11). 실제 부여/회수 절차는 별도 승인 필요, 적용하지 않았다.
+- 기존 [I01 체크포인트](ERPModuleV2/stageI01-2026-12-10/CHECKPOINT.md)에 조직/권한·관리절차·감사근거 누적. READ ONLY 진단 PASS, 업무코드/데이터/권한/감사쓰기/서버실행/테스트재실행 없음. 기존5문서/로컬진단 재사용, commit/push 미수행.
+- 다음: 준비 결과 보고 후 대기. 추천 조건·최소 grant의 별도 부여/회수·감사 검증 범위 승인 없이 I01 구현/권한변경을 시작하지 않는다.
+
+
+## 2026-12-10 I01-B 재개 — 실제 조직·기존 grant 부재로 중단
+
+- 최신 확정: EMP3 기존 집계/DEVELOPER만+기존HR scope/필수감사 INSERT·서버실행 허용. 역할·감사 결정 대기는 해소됐으며 기존 전역 ERP 권한은 유지한다.
+- 의미 확인: chart의 headcount는 asOf 허용 범위 재직자·직접 주 소속 수, totalHeadcount는 하위포함 distinct. 평가 대상 수 아님. 정확한 의미/제외조건은 [기존 I01 체크포인트](ERPModuleV2/stageI01-2026-12-10/CHECKPOINT.md)5항 재개 결과에 저장.
+- 실제 READ ONLY 준비점검 PASS: SYNTHETIC dataset1/LIVE0, 영업부 정확명 조직0, HR_PROFILE_READ grant 전체0·유효 grant 보유 DEVELOPER0. 비밀/개인 원문 출력·데이터/권한/감사 쓰기 없음.
+- 중단: 실제 대상·기존 grant가 없어 업무 조회/연결 구현 불가. Python/Java 코드 변경·서버실행·실 chart 조회 없음. 업무 수치/보안·감사·회수/모의 통합 NOT TESTED. 연구95개·ERP 회귀 재실행 없음.
+- 저장: 기존5문서 갱신 및 Git 제외 .runtime/I01Readiness.java1개. 정상 완료 아님·commit/push 미수행. 다음은 원본/grant 변경 없이 사용할 준비된 실제 대상 환경/dataset/조직·기존 HR grant 확인. 다른 업무 확장 금지.
+
+
+## 2026-12-10 I01-A — 사전 조사 후 중단
+
+- 최신 사용자 승인: EMP_COUNT1개 최소 ERP 연결 사전 조사/가능 시 구현. 과거10-2미승인을 이 범위만 대체하며 전체10단계/UI 확장 승인이 아니다.
+- 확인: 레거시 EMP에는 부서·기준일 count 서비스 없음. EMP3 chart에는 dataset/asOf/HR grant 기반 headcount가 있으나 대상 조직·직접/하위포함·'관리자 이상' 역할 교집합 미확정. 기존 내부 Python은 EMP2 분포 전용, NLU 연결 없음.
+- 중단: 신규 집계/SQL 금지·권한/계산 불명확 시 중단 지시 준수. 구현/DB조회/서버실행/실제 감사쓰기/테스트 재실행 없음. 실제 직원 수·ERP 보안/모의 통합 NOT TESTED.
+- 저장: [I01 체크포인트](ERPModuleV2/stageI01-2026-12-10/CHECKPOINT.md), 이 STATUS·ROADMAP만 변경. 연구는 자체 STATUS/체크포인트만 저장. 정상 완료 아님, commit/push 미수행.
+- 다음: EMP3 chart 또는 별도 승인할 레거시 집계 대상 선택, 정확한 기존 역할·행권한·필수 감사 검증 허용 범위 결정 후 재개. 안전 경계/기존 권한 유지.
+
+
 ## 2026-12-07 최신 승인 — 10-1 설계
 
 - 기준8982732. 완료:모델중립9계층/NLU·도구19후보/사전·보안/근거/CPU측정·독립연구인계6문서 및기존색인/로드맵갱신.
