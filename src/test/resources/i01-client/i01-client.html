@@ -1,0 +1,27 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>I01 최소 요청 검증</title>
+<h1>I01 최소 요청 검증</h1>
+<p>테스트 전용 정적 클라이언트. 정상 로그인과 기존 CSRF를 사용하며 비밀번호·토큰을 표시하지 않습니다.</p>
+<p><a href="/login">정상 로그인</a></p>
+<form id="request">
+<label>dataset <input id="dataset" value="SYN-full-009a46312bca"></label><br>
+<label>기준일 <input id="asOf" value="2025-12-31"></label><br>
+<label>질문 <input id="message" size="70" value="2025년 12월 31일 영업 가상 팀1의 재직 인원수는?"></label><br>
+<label>revision <input id="revision" type="number" value="0" min="0"></label><br>
+<button>요청</button></form><pre id="result">대기</pre>
+<script>
+document.querySelector('#request').addEventListener('submit',async event=>{
+ event.preventDefault();const result=document.querySelector('#result');
+ try {
+  result.textContent='처리 중';
+  const csrf=await (await fetch('/api/csrf',{cache:'no-store'})).json();
+  const body={dataset:document.querySelector('#dataset').value,asOf:document.querySelector('#asOf').value,
+   message:document.querySelector('#message').value,revision:Number(document.querySelector('#revision').value)};
+  const response=await fetch('/api/chatbot/emp-count',{method:'POST',cache:'no-store',
+   headers:{'Content-Type':'application/json',[csrf.headerName]:csrf.token},body:JSON.stringify(body)});
+  const text=await response.text();let value;
+  try{value=JSON.parse(text);}catch(error){value={code:response.status===401?'LOGIN_REQUIRED':'NON_JSON_RESPONSE'};}
+  result.textContent=JSON.stringify({httpStatus:response.status,...value},null,2);
+  if(response.ok&&typeof value.revision==='number')document.querySelector('#revision').value=value.revision;
+ }catch(error){result.textContent='요청 실패';}
+});
+</script></html>

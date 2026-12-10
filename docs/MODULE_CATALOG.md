@@ -92,3 +92,7 @@ Explanation은 EMP3 전용 모양을 없애고 EMP2 분포 설명까지 같은 B
 기존인증/LatestPermissionFilter·SSE/권한UI,AuditStore/Emp3Audit,Dept/Emp/Emp2Service,EMP3 Workspace/Service/Evaluation/Analysis/Insights/Calculator,AnalyticsClient/Python 내부분포,기존테마·표/막대·Explanation을재사용한다. 위치/의존성/DB/설정/테스트는위의기존항목이원본이며재복제하지않는다. 정확한19후보별입력/출력/단위/민감분류/한도/소스와사전구조는 [TOOL_CONTRACT_DESIGN](chatbot/TOOL_CONTRACT_DESIGN.md),계약별연결은 [ARCHITECTURE](chatbot/ARCHITECTURE.md)를따른다.
 
 새NLU/registry/챗봇모듈·실행설정·DB는아직없다. 기존URL읽기정책이private SecurityConfig 메서드에있어Service직접호출인가연결은후속필수,EMP금액제거·레거시조회상한·챗봇감사저장매핑도활성화전검증조건이다. 합성계약/부정권한/기존계산동등성·성능계획은후속용이며이번에실행완료로표시하지않는다。
+
+## I01 EMP_COUNT 최소 연결 접점(2026-12-10 진행)
+
+기존 analytics.AnalyticsClient의loopback/내부키/본문상한/timeout과python/app/main.py 인증을재사용한다. 새emp3.EmpCountChatbot은기존Emp3Service.policy/list·Emp3Workspace.chart/Emp3Audit만호출하고신규집계SQL/인가서비스를만들지않는다. 연구erp_interpret.py는기존저장모델/Nlu/Dialogue를재사용하는stdin/stdout해석어댑터이며DB/직원응답을받지않는다. 실행은외부ERP_CHATBOT_ENABLED/ERP_CHATBOT_RESEARCH_ROOT/ERP_CHATBOT_PYTHON설정opt-in, 기존Python환경과모델환경을분리한다. 상세계약/검증상태는I01체크포인트에서진행결과를구분한다.

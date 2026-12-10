@@ -67,6 +67,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/admin/**", "/AccountPermissionsView").hasRole("DEVELOPER")
                 // EMP3 capabilities are checked against current DB grants in every service.
                 // No DEVELOPER/USER fallback grants access to HR, compensation or appraisals.
+                .requestMatchers("/api/chatbot/**").hasRole("DEVELOPER")
                 .requestMatchers("/api/emp3/**").authenticated()
                 .requestMatchers(HttpMethod.HEAD, "/api/auth/me", "/api/csrf").hasAnyRole("DEVELOPER", "OPERATOR", "USER")
                 .requestMatchers(HttpMethod.GET, "/api/dept/selectAll", "/api/dept/select/{deptno}", "/api/dept/check")

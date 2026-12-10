@@ -33,18 +33,26 @@ public class AnalyticsClient {
     }
     public void requireEnabled(){if(!enabled)throw new ResponseStatusException(SERVICE_UNAVAILABLE,"분석 서비스가 비활성화되어 있습니다.");}
     public JsonNode distribution(List<Long> points,long width) {
-        requireEnabled();String id=UUID.randomUUID().toString();
+        String id=UUID.randomUUID().toString();
+        return exchange("/internal/v1/emp2/distribution",Map.of("requestId",id,"points",points,"bucketWidth",width),
+                value->validate(value,id,points.size(),width));
+    }
+    public JsonNode interpret(Map<String,Object> payload) {
+        return exchange("/internal/v1/chatbot/interpret",payload,value->{});
+    }
+    private JsonNode exchange(String path,Map<String,Object> payload,java.util.function.Consumer<JsonNode> validator) {
+        requireEnabled();
         try {
-            byte[] body=mapper.writeValueAsBytes(Map.of("requestId",id,"points",points,"bucketWidth",width));
+            byte[] body=mapper.writeValueAsBytes(payload);
             if(body.length>LIMIT)throw new ResponseStatusException(UNPROCESSABLE_ENTITY,"분석 요청 크기를 초과했습니다.");
-            var request=HttpRequest.newBuilder(base.resolve("/internal/v1/emp2/distribution")).timeout(Duration.ofSeconds(5))
+            var request=HttpRequest.newBuilder(base.resolve(path)).timeout(Duration.ofSeconds(5))
                     .header("Content-Type","application/json").header("X-Internal-Key",key).POST(HttpRequest.BodyPublishers.ofByteArray(body)).build();
             var future=http.sendAsync(request,info->new LimitedBody());
             HttpResponse<byte[]> response;
             try{response=future.get(7,TimeUnit.SECONDS);}catch(TimeoutException timedOut){future.cancel(true);throw timedOut;}
             if(response.statusCode()==401||response.statusCode()==403)throw new ResponseStatusException(SERVICE_UNAVAILABLE,"분석 서비스 인증을 확인하세요.");
             if(response.statusCode()!=200)throw new ResponseStatusException(BAD_GATEWAY,"분석 서비스 응답을 확인하지 못했습니다.");
-            JsonNode value=mapper.readTree(response.body());validate(value,id,points.size(),width);return value;
+            JsonNode value=mapper.readTree(response.body());validator.accept(value);return value;
         }catch(ResponseStatusException controlled){throw controlled;}
         catch(InterruptedException interrupted){Thread.currentThread().interrupt();throw new ResponseStatusException(SERVICE_UNAVAILABLE,"분석 요청이 중단되었습니다.");}
         catch(Exception unavailable){

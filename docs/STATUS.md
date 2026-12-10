@@ -1,5 +1,14 @@
 # 현재 상태
 
+## 2026-12-10 I01 EMP_COUNT 최소 연결 완료
+
+- 실제경로: 기존로그인/CSRF·DEVELOPER→최신HRscope/조직후보→내부키/loopback FastAPI→실저장TF-IDF+LinearSVC/NLU/Dialogue→Java해석검증/재인가→기존chart/필수감사→최소응답. 신규집계SQL/학습/운영UI/다른의도없음·gatefalse.
+- 실제질문'2025년12월31일영업가상팀1의재직인원수는?'→EMP_COUNT·measures확인(budget1)→'실제직원수'→새POST HTTP200/영업가상팀1/2025-12-31/headcount10/직접주소속재직자·중복제외/synthetictrue PASS.
+- 새경로부여전403→부여후실응답→정확회수/COMMIT후같은로그인세션403·auth/me유지 PASS. 실감사성공사이클READ8/[1,7]·원본6테이블행수불변·grant최종0 PASS. 중간요청/502실패2사이클은회수우선/잔존0으로별도기록, 원인추가분석은범위밖으로종료.
+- 선택결과 Java23/ERP Python11/연구신규5 PASS, 기존연구95결과재사용·전체재실행없음. 실제내부무키401/범위밖차단확인. 감사실패·타역할등은모의/격리, 실재타dataset/실감사장애/전체보안인수 NOT TESTED. bootWar·수정PS구문 PASS.
+- 이번서버기존Stop절차Python/V2정상종료 PASS·8088/8000리스너0, 남은grant/worker/자동작업없음. 종료스크립트문제별도개선없음. opt-in외부ERP_CHATBOT_ENABLED/연구root·모델호환Python설정, 기본비활성. 다음시작은이완료결과부터확인하며후속기능자동착수없음.
+- 변경은승인된연결/관련테스트·최소문서만각저장소별도검토/commit/push. 연구기존STATUS/I01_checkpoint미커밋2개보존·혼입없음. 세부근거/실패는기존I01체크포인트에누적, 최종SHA는실제Git/완료보고확인.
+
 ## 2026-12-10 임시 HR grant 실제 적용·검증·회수 완료
 
 - 승인범위: bf8921f의지정신규grant INSERT1/COMMIT·실인증/민감READ감사·정확DELETE1/COMMIT·기존세션차단·이번서버정리. Oracle현재일2026-12-10·SQL일치확인, 업무소스/계정/기존grant/원본/schema/연구기존변경보존.

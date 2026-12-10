@@ -56,6 +56,14 @@ async def distribution(value: DistributionRequest):
     return distribute(value)
 
 
+from app.chatbot import InterpretRequest, interpret
+
+
+@api.post("/internal/v1/chatbot/interpret", dependencies=[Depends(authorize)])
+def chatbot_interpret(value: InterpretRequest):
+    return interpret(value)
+
+
 class LimitedBody:
     """Read at most LIMIT bytes before invoking FastAPI, including chunked input."""
     def __init__(self, inner):

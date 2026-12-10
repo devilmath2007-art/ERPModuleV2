@@ -290,3 +290,5 @@ I01-P 완료(2026-12-10): 최신 사용자가 SYNTHETIC 준비 점검만 승인.
 I01 최소 grant 적용·회수안 준비 완료(2026-12-10): db/design/i01_sales_t1_grant_apply.sql·revoke.sql 및 기존 I01 기록 위치 GRANT_PLAN.md. 계정1/ORG SALES_T1/HR_PROFILE_READ·기간[2025-12-31,2026-12-11)는 하루전용이 아니며 기존HR자원/기간·하위포함 정책을 유지한다. 이번에는 준비·정적검토·ERP문서/SQL commit/push만 승인. 실제권한/감사쓰기/민감조회/SQL실행/연결은별도후속승인 대기다.
 
 2026-12-10 지정합성임시권한실검증완료: 실제계정1/principal·부여전거절/INSERT1·COMMIT/SALES_T1 2025-12-31 headcount10=totalHeadcount10·기존조회대조/조직·기간밖차단/실감사READ9/정확DELETE1·COMMIT/기존로그인세션거절 확인. grant잔존0·이번시작서버최종PID/포트잔존0. Stop명령Python식별오류1은체크포인트에미확정원인으로보존. 감사실패3개는모의PASS, 실재타dataset·실감사장애·챗봇연결NOT TESTED. 전체보안인수/챗봇구현완료아니며다음연결범위는별도승인대기.
+
+2026-12-10 I01 EMP_COUNT 최소연결완료: 실저장모델/NLU·Dialogue→Java기존인가/chart/감사→지정합성조직2025-12-31직접HEADCOUNT10을새POST에서확인. 부여전/회수후같은세션403·실감사8·grant잔존0·이번서버정상종료. 선택Java23/ERP Python11/연구신규5 PASS·기존연구95재사용. 중간실패/회수·NOT TESTED는기존체크포인트구분. 전체챗봇/보안인수·다른업무확장아니며후속기능착수없음.

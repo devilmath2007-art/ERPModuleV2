@@ -83,6 +83,7 @@ try {
         try {
             foreach($name in @($saved.Keys)){if($name.ToUpperInvariant() -notin @('SYSTEMROOT','WINDIR','PATH','PATHEXT','COMSPEC','TEMP','TMP','USERPROFILE','APPDATA','LOCALAPPDATA')){[Environment]::SetEnvironmentVariable($name,$null,'Process')}}
             $env:INTERNAL_API_KEY=$settings.INTERNAL_API_KEY;$env:FASTAPI_PORT=$settings.FASTAPI_PORT
+            foreach($chatbotName in @('ERP_CHATBOT_RESEARCH_ROOT','ERP_CHATBOT_PYTHON')){if($settings.ContainsKey($chatbotName)){[Environment]::SetEnvironmentVariable($chatbotName,$settings[$chatbotName],'Process')}}
             $env:ERP_PYTHON_RUNTIME_DIRECTORY=$directory;$env:ERP_PYTHON_RUNTIME_ID=$id;$env:PYTHONUTF8='1'
             # Let Windows detach the console; pipe-based redirection can keep the calling script alive.
             # The server opens its own runtime logs before starting Uvicorn.

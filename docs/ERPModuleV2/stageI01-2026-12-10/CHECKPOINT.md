@@ -123,3 +123,50 @@ I01-P 완료, I01 연결은 미구현 상태다. 다음 한 동작은 추천 대
 서버정리: 기존 Project.ps1 Stop을실행해V2 stop신호로정상종료했다. Python정리중`Python identity mismatch; unrelated processes protected`로명령종료코드1이발생했으므로스크립트전체PASS로기록하지않는다. 이후CIM PID12552/29660모두없음·8088/8000리스너각0을직접확인했다. 강제kill/타프로세스종료/보호검사우회/소스수정없음. 종료중식별오류의정확한원인은미확정이며필요시별도후속점검대상이다. 이번시작서버의최종잔존없음, grant잔존없음.
 
 실재타dataset·실감사장애·모든브라우저/역할조합·챗봇Python연결은NOT TESTED. 본결과는지정합성범위의임시권한/기존API실검증이며챗봇연결완료/전체ERP보안인수가아니다. 기존GRANT_PLAN은당시준비안으로보존한다. 결과문서/STATUS/ROADMAP만검토후commit/push하며최종SHA는실제이력/완료보고로확인한다. 다음한동작은잔존권한없는상태에서이결과를검토하고별도I01최소연결범위승인여부확인이다. 자동재부여/연결확장금지.
+
+
+**EMP_COUNT 최소 연결 구현 중간 저장 — 2026-12-10**
+
+최신승인에따라설계전용경계는이번직접주소속HEADCOUNT1경로만구현승인으로대체. 기준ERP c344794/연구 c807173, 연구 STATUS/I01_checkpoint기존미커밋2파일보존·이작업커밋에포함하지않는다. 내부FastAPI/AnalyticsClient 인증·상한·timeout재사용, 연구erp_interpret.py는기존저장모델+NLU/Dialogue를bounded transcript로재사용. Python으로직원/chart/결과/세션cookie/DB자격을보내지않는다. Java새POST /api/chatbot/emp-count는DEVELOPER/CSRF·최신HRscope·인가orgsnapshot·sessionrevision·응답schema·집계직전/후재인가·기존chart/audit만사용한다. 신규집계SQL·모델학습·UI없음.
+
+저장: Java컨트롤러/경계테스트·보안HTTP테스트, 내부transport추출·FastAPI어댑터·환경allowlist추가. 실제모델예시질문→measures확인→HEADCOUNT·EMP_COUNT·SALES_T1·2025-12-31·gatefalse확인. 기존95+신규5중신규5 PASS, FastAPI경계4 PASS/기존EMP2 Python7 PASS. 실제adapter→모델worker3.375초/ANALYSIS_READY 확인(4초worker예산). Java테스트초기컴파일/Mockito재설정오류수정후선택재검증중. 다음은Java검증·필요회귀·빌드·새경로실인증준비후grant적용/조회/회수·정리다. 아직이번grant적용/서버시작없음. 의미있는단위완료후재개.
+
+
+연결 경계 최종 선택검증 저장: Java23 PASS(새경계10/새실HTTP보안2/기존transport4/security4/audit3), ERP FastAPI4+기존EMP2 Python7=11 PASS, 연구어댑터5 PASS. 기존연구95는core/model불변으로재사용. PowerShell수정2파일구문PASS·bootWar PASS. 신규Java상태저장은의존성/감사실패전에는확정하지않아기존transcript/revision/예산을보존하며권한실패는문맥폐기한다. 날짜READ ONLY확인2026-12-10. 이번grant미적용.
+
+새POST실검증을위해기존절차서버시작중. ERP_CHATBOT_ENABLED=true와trusted research root/python은외부process환경에서만설정, 기존분포Python환경/설치불변. src/test/resources/i01-client는테스트용최소JSONPOST폼이며WAR에포함하지않고이번실행의명시static-locations로해당디렉터리만노출(전체.runtime공개없음), 기존CSRF/로그인사용·인증값표시없음. 다음실로그인/새경로부여전차단확인후에만임시grant적용한다. 서버/로그인/새실경로진행결과는계속즉시기록한다.
+
+
+실검증로그인대기저장: 새WAR/연결소스의이번서버V2 PID8408/runId c81e49c062f34050a49badc1c81824e2/8088, Python PID10308/runId8735986cfd41422cabb25b42ed258f6a/8000(이번시작2026-12-10T04:46Z). 기존 Project Start -SkipBuild 성공. 내부신규 POST /internal/v1/chatbot/interpret는실제무키요청HTTP401 PASS(ERP조회없음). 새테스트클라이언트 /i01-client.html은정상로그인으로리다이렉트, 재시작으로기존세션재사용불가하여사용자계정1로그인필요. 비밀번호/쿠키/토큰열람없음. 아직이번grant INSERT/COMMIT없음. 로그인후새POST의403→적용→필요계산기준확인→실모델/기존chart결과/감사→회수→같은세션403·이번서버정리를진행한다. 기존chart검증을새경로PASS로대체하지않는다. 전체선택테스트완료되어별도백그라운드테스트/자동화/agent없음, 서버는수동로그인대기만한다.
+
+
+새연결실검증 grant적용즉시기록: 실제정상로그인 auth/me DEVELOPER principal을DB계정1과대조, /api/chatbot/emp-count 최소클라이언트의기존CSRF POST는부여전HTTP403/I01_DENIED 확인. 기존검토SQL/Oracle당일2026-12-10·지정키부재·원본6테이블baseline확인후동일전용실행기로신규grant INSERT1/8컬럼일치1/COMMIT성공. .runtime/I01Execution.properties=APPLY_COMMITTED. 이번권한은새경로검증동안만유지하며실패/중단시정확회수우선. 다음은새POST의해석/누락확인/실count·범위밖·실감사·회수후동일세션차단이다.
+
+
+새경로검증중안전회수: 부재dataset/기간밖2025-12-30·2026-12-11은새POST HTTP403/I01_DENIED, 권한목록밖회계재무질문은숫자없이CLARIFICATION_REQUIRED/scope/예산1, 명시새로시작WELCOME/예산0·revision2까지실모델응답확인. 이후사용자재개시원래질문요청은클라이언트'요청실패'로정상JSON을얻지못했다. 즉시승인된정확DELETE1/COMMIT을먼저수행해잔존0·원본6테이블행수불변확인(REVOKE_COMMITTED). 서버V2/Python리스너는유지되지만브라우저auth/me가정상응답을주지않아로그인유효성재확인필요. 서버로그에추출가능한예외type없음, 원인을Java집계/모델결함으로추정수정하지않았다. 테스트클라이언트만처리중표시/빈응답HTTP상태·LOGIN_REQUIRED표시를보완(backend보안변경없음). 아직새경로count10/회수후같은정상인증세션403은미완료. 준비된로그인에서계정1재인증후현재일/키부재재확인·동일최소grant검증을계속한다. 현재grant없음.
+
+
+재인증검증재개: 사용자계정1정상재로그인후새POST부여전403/I01_DENIED재확인. 이전실패사이클grant는정확회수/잔존0완료. Oracle2026-12-10/동일대상·키부재재검증후동일검토SQL신규1행INSERT·8컬럼일치·COMMIT성공(APPLY_COMMITTED), 즉시저장. 승인된같은최소범위의검증재시도이며기존행재사용/기간연장없음. 다음실질문·계산기준확인→결과/감사→정확회수·동일세션차단을연속진행.
+
+
+최신사용자범위고정: 완료분석/테스트/403반복없이남은실count·감사·회수만수행. 직전새POST HTTP502는숫자없음, 즉시정확회수COMMIT완료. 내부실모델단일응답은HTTP200/EMP_COUNT/계산기준확인으로관찰됐으나새경로성공으로대체하지않음. 남은조회재시도전Oracle당일·기존키부재·동일대상precondition을통과해동일최소grant신규1행적용/8컬럼일치/COMMIT완료(APPLY_COMMITTED). 자동기간연장/기존행재사용/새설계/테스트없음. 이번시도후성공여부와무관하게정확회수·최종잔존·서버정리/결과전달로종료한다.
+
+
+새경로실성공·회수즉시저장: 같은실제계정1로그인에서원질문'2025년12월31일영업가상팀1의재직인원수는?'→실모델CLARIFICATION_REQUIRED/measures·revision1·budget1→'실제직원수'확인→새POST HTTP200 COUNT_RESULT/영업가상팀1/2025-12-31/headcount10/직접주소속재직자·중복제외/synthetictrue/revision2. 기존chart값을하드코딩하지않고신규실경로응답으로확인. 이전HTTP502시도는실패로보존하고이번성공과구분. 실감사계정1 EMP3/READ/SUCCESS8행/요청그룹[1,7](조직후보1 + 다음요청후보1/chart6)확인. 즉시동일신규grant정확DELETE1/COMMIT성공·잔존0·원본6테이블행수불변확인. 다음은같은정상로그인세션회수차단과이번서버정리·최소문서/작업파일전달만남음. 추가분석/테스트/범위밖403반복없음.
+
+
+**I01 EMP_COUNT 최소 연결 실검증 종료 — 2026-12-10**
+
+실제경로: 기존로그인/CSRF POST /api/chatbot/emp-count → 현재DEVELOPER/Emp3Policy HR_PROFILE_READ·dataset/기간인가 → 기존scoped org후보만내부loopback/키경계로Python → 고정신뢰연구Python의저장TF-IDF+LinearSVC/Nlu/Dialogue → 엄격한해석후보DTO → Java최신권한재검사 → 기존Emp3Workspace.chart/Service/필수Audit → 최소COUNT_RESULT. 직원/chart/결과를Python에전송하지않고Java신원/역할을client/Python에서받지않는다. 새집계SQL/모델학습/운영UI/다른업무없음. gate=false유지.
+
+실질문: '2025년12월31일영업가상팀1의재직인원수는?' → EMP_COUNT/단일SALES_T1/일자2025-12-31·measures확인요청(budget1/revision1) → '실제직원수' → HTTP200 COUNT_RESULT/영업가상팀1/headcount10/asOf2025-12-31/직접주소속재직자·중복제외/synthetictrue/revision2. Javafixture77결과검증으로10하드코딩없음확인. 최종성공사이클실감사EMP3/READ/SUCCESS8행/요청그룹[1,7]확인·보존. 회수SQL정확DELETE1/COMMIT·잔존0후같은로그인세션의동일새POST HTTP403/I01_DENIED, 이어auth/me는같은계정/DEVELOPER유지확인. 실제모델/새경로검증완료이며과거chart검증을대신보고하지않는다.
+
+이작업의임시grant는총3회1행적용/각회정확1행회수·COMMIT: 중간2회요청/로그인·502실패시회수우선원칙으로끝냈고마지막1회질문/확인/결과·감사·같은세션회수를완료했다. 매회동일검토일/기간·키부재/대상precondition, 동시잔존최대1행, 기존grant재사용/수정/기간연장없음. 중간실패는PASS로바꾸지않고위기록에보존했다. 사용자범위고정후새분석/리팩터링/전체·기존403테스트재실행없이남은조회/감사/회수만수행했다. 502정확원인은미확정이며추가원인분석은이번범위에서종료한다.
+
+기존선택결과재사용: Java23 PASS/FAIL0/ERROR0/SKIP0(연결경계10·실필터/모의신원2·기존transport4/security4/audit3), ERP Python11 PASS(새경계4/기존EMP2 7), 연구신규어댑터5 PASS. 기존연구95 PASS는core/모델/자료불변으로재사용·재실행없음. 실제내부무키HTTP401, 새경로부여전403·부재dataset/기간밖403·권한목록밖조직확인요청/숫자없음은완료기록재사용. 감사실패/타역할·Python오류/응답위조/FTE·복수조직·다른의도/오래된revision·권한변경문맥검사는격리/모의이며실감사장애/실재타dataset교차인가/전체ERP보안인수는NOT TESTED.
+
+최종정리: 신규grant잔존0·원본6테이블대상행수전후불변(셀전체불변SHA증명아님). 이번V2 PID8408/run c81e49c062f34050a49badc1c81824e2와Python run8735986cfd41422cabb25b42ed258f6a는기존Project.ps1 Stop으로Python/V2 graceful shutdown·port release PASS, 8088/8000리스너0확인. 이전종료스크립트문제개선/보호검사우회·타서버종료없음. 남은테스트/worker/자동반복없음.
+
+실행opt-in: ERP_CHATBOT_ENABLED=true, 기존ERP_ANALYTICS_ENABLED/loopback URL/내부키 및ERP_CHATBOT_RESEARCH_ROOT·ERP_CHATBOT_PYTHON(신뢰된모델호환환경)을외부설정. 기본비활성, 모델준비/학습/설치없음. 모델은4초worker/기존5초응답·7초총예산안에서실패시count없음·직전대화/revision보존. 이번실제테스트용static-locations는src/test/resources/i01-client전용경로만외부process환경으로지정했으며운영WAR에는테스트HTML을포함하지않는다. 최소요청JSON은Request(dataset,asOf,message,revision), 계산기준확인답변도다음revision으로POST. 새업무확장/후속구현없음.
+
+전달대상: ERP의연결코드/관련테스트/외부설정예제/최소상태문서만, 연구는이번erp_interpret.py·tests/test_erp_interpret.py·docs/I01_connection.md만각저장소별도commit/push한다. 연구의기존docs/STATUS.md수정·미추적docs/I01_checkpoint.md는변경없이보존·혼입금지. 기준ERP c344794/연구c807173. 최종SHA는실제이력/완료보고에서확인하며SHA기록용반복commit없음. 이번결과는지정EMP_COUNT최소경로완료이며전체챗봇/ERP보안인수완료를뜻하지않는다.
