@@ -288,3 +288,5 @@ I01-B 재개 갱신(2026-12-10): EMP3 기존 집계/DEVELOPER+기존 HR grant �
 I01-P 완료(2026-12-10): 최신 사용자가 SYNTHETIC 준비 점검만 승인. dataset SYN-full-009a46312bca·영업 가상 팀1/SALES_T1·asOf2025-12-31을 추천, DEVELOPER ID1 존재·HR_PROFILE_READ grant0 확인. 기존 정책은 현재/조회기간 grant 교집합과 필수 감사를 요구한다. 별도 최소 grant 적용/회수 승인·준비 후 I01 연결 재개 검토하며 이번에는 Oracle SELECT만 수행했다. 기존 I01 체크포인트에 누적, 업무코드/권한변경/연결/추가테스트/commit/push 없음. 보고 후 대기.
 
 I01 최소 grant 적용·회수안 준비 완료(2026-12-10): db/design/i01_sales_t1_grant_apply.sql·revoke.sql 및 기존 I01 기록 위치 GRANT_PLAN.md. 계정1/ORG SALES_T1/HR_PROFILE_READ·기간[2025-12-31,2026-12-11)는 하루전용이 아니며 기존HR자원/기간·하위포함 정책을 유지한다. 이번에는 준비·정적검토·ERP문서/SQL commit/push만 승인. 실제권한/감사쓰기/민감조회/SQL실행/연결은별도후속승인 대기다.
+
+2026-12-10 지정합성임시권한실검증완료: 실제계정1/principal·부여전거절/INSERT1·COMMIT/SALES_T1 2025-12-31 headcount10=totalHeadcount10·기존조회대조/조직·기간밖차단/실감사READ9/정확DELETE1·COMMIT/기존로그인세션거절 확인. grant잔존0·이번시작서버최종PID/포트잔존0. Stop명령Python식별오류1은체크포인트에미확정원인으로보존. 감사실패3개는모의PASS, 실재타dataset·실감사장애·챗봇연결NOT TESTED. 전체보안인수/챗봇구현완료아니며다음연결범위는별도승인대기.

@@ -1,5 +1,13 @@
 # 현재 상태
 
+## 2026-12-10 임시 HR grant 실제 적용·검증·회수 완료
+
+- 승인범위: bf8921f의지정신규grant INSERT1/COMMIT·실인증/민감READ감사·정확DELETE1/COMMIT·기존세션차단·이번서버정리. Oracle현재일2026-12-10·SQL일치확인, 업무소스/계정/기존grant/원본/schema/연구기존변경보존.
+- 실제계정1정상로그인/principal·부여전EMP3_DENIED → 적용commit → SALES_T1/asOf2025-12-31 headcount10/totalHeadcount10·기존소속/재직10대조 → 정확회수commit → 같은로그인세션auth/me유지상태에서동일조회EMP3_DENIED PASS.
+- 조직범위비노출·기간밖거절·부재dataset거절 PASS. 실제감사READ9행/요청그룹[1,1,1,6] PASS. 모의감사실패는기존Emp3AuditTest3 PASS/FAIL0/ERROR0/SKIP0(2.335초)와구분. 실재타dataset/실감사장애/챗봇연결 NOT TESTED.
+- 최종grant잔존0·대상원본6테이블행수불변 PASS. 기존절차Stop에서Python식별오류(종료코드1)는기록하되이후이번PID12552/29660없음·8088/8000리스너0확인. 강제kill/타프로세스종료없음. 오류원인은미확정·별도후속가능.
+- 상세/영수증범위는기존[체크포인트](ERPModuleV2/stageI01-2026-12-10/CHECKPOINT.md)에누적. 결과3문서만저장·검토후commit/push. 다음은결과검토후별도I01연결범위승인대기, 자동권한재부여/구현없음. 챗봇완료/전체보안인수로표현하지않는다.
+
 ## 2026-12-10 I01 최소 grant 적용·회수안 준비 완료
 
 - 최신 승인: 기존 조사 재사용·권한 적용/회수 SQL2개와 [짧은 절차](ERPModuleV2/stageI01-2026-12-10/GRANT_PLAN.md) 준비·문서/SQL만 commit/push. DB조회/SQL실행/권한변경/감사쓰기/민감조회/서버·연결·테스트 변경/재실행 없음.

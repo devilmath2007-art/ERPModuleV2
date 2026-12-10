@@ -89,3 +89,37 @@ I01-P 완료, I01 연결은 미구현 상태다. 다음 한 동작은 추천 대
 기존3문서+새SQL2+절차1=ERP6파일만 저장·정적검토·전송 대상으로 한다. 연구2개 로컬문서는 보존하고 변경/전송하지 않는다. 이번 실제DB 조회/SQL실행/쓰기/서버·민감조회·테스트·전체SHA없음. 소스/모델/테스트/DB불변. SQL구문컴파일/실보안·감사 NOT TESTED. 최종commit/push/SHA는 실제이력/완료보고로 확인하고 반복커밋하지 않는다. 다음 한 동작은 위 실제DB/감사쓰기의 별도사용자승인 대기다.
 
 정적 결과: 스키마8컬럼/고정값·UNISTR실제조직명·DML범위·예외rollback·자동commit없음·절차링크/비밀정보패턴0 PASS. 허용ERP6파일만명시stage, GitHub metadata private 확인. Oracle컴파일/실행/실보안은NOT TESTED이며전체테스트/전체SHA재실행없음.
+
+
+**실제 적용·회수 검증 착수 체크포인트 — 2026-12-10**
+
+최신 사용자가 검토bf8921f의 지정신규grant INSERT1/COMMIT·실제인증/민감조회/기존감사INSERT·채번·검증후정확DELETE1/COMMIT·기존세션차단·필요서버시작/종료를 승인했다. 챗봇구현/계정·원본·기존grant·schema변경은 제외한다.
+
+시작HEAD=bf8921f2e88c122aa84305e9f105a4aad3eefc85, ERP작업트리clean·SQL2개 기준diff없음. 연구기존 STATUS수정/I01_checkpoint신규는보존. READ ONLY SELECT DUAL로Oracle TRUNC(SYSDATE)=2026-12-10 확인(날짜우회없음).
+
+시작전8088/18089/18090/18091리스너없음, 기록된예전V2는종료상태. 기존 Project.ps1 Start -SkipBuild -NonInteractive로 시작: V2 PID12552/runId76ed93ff9b2f4c6986b5358f24b38468/8088, 동반Python PID29660/runIdffd789698d9b4598a14a51481acbe036/8000(이번시작생성시각2026-12-10T01:47Z). 서버소스/설정변경·재빌드없음. 이번에시작한프로세스만종료예정.
+
+요청계획: 실제계정1로그인→auth/me를ACCOUNT.ID1과대조→부여전 chart(2025-12-31)거절→적용/commit→동일chart 및 기존scoped근거·FIN/타dataset부재ID·asOf2025-12-30/2026-12-11→실감사READ기록최소대조→회수/commit→같은로그인세션chart거절. 실재타dataset교차인가·실감사장애재현은NOT TESTED로구분. 감사실패는기존 Emp3AuditTest 모의선택검증만사용하며운영감사를훼손하지않는다.
+
+현재는실제로그인준비대기. IAB localhost:8088/login 열림, 입력된인증정보없음. 비밀번호/쿠키/토큰출력·인증우회없음. **grant 적용전이며 INSERT/COMMIT하지않았다.** 다음한동작은사용자의계정1정상로그인후principal/부여전차단확인이다. 검증중중단/실패시적용된grant가있으면승인된정확회수부터수행한다.
+
+
+적용 즉시 기록: 서버 auth/me principal과 DB ACCOUNT.ID1/DEVELOPER/활성·승인 일치 확인, 동일브라우저세션 chart(asOf2025-12-31)는 EMP3_DENIED로 부여전차단. 지정키부재·Oracle2026-12-10·대상원본6테이블scope건수/감사ID baseline확인. 검토SQL의 DECLARE~END 블록을파일에서그대로추출해 전용JDBC세션(autoCommit=false)에서실행(SQL*Plus의SET/WHENEVER는JDBC rollback/예외처리로대응). 전체8컬럼정확1행확인후 **INSERT1·COMMIT 성공**, 키 I01P_A1_SALES_T1_HR_20261210. 로컬 .runtime/I01Execution.properties에APPLY_COMMITTED·UTC시각영수증저장(비밀없음). 기존grant/원본DML없음. 다음은권한유지조회·감사검증후승인된정확DELETE/COMMIT, 실패/중단시회수우선. 기존Emp3AuditTest선택3 PASS/FAIL0/ERROR0/SKIP0(2.335초), 모의감사실패검증이며실장애재현아님.
+
+
+회수즉시기록: 동일로그인세션 chart(asOf2025-12-31)는조직SALES_T1만/headcount10/totalHeadcount10/직원10명·전원target확인. 기존scoped assignment/employment각고유직원10/유효기간/다음페이지없음으로대조. org목록은SALES_T1만·FIN/부모SALES비노출, 부재dataset I01-NO-SUCH-DATASET과기간밖2025-12-30/2026-12-11은EMP3_DENIED. 실재타dataset 검증은NOT TESTED. 실제감사baseline이후actor1 EMP3/READ/SUCCESS9행·SECURITY/ACCESS/DENIED3행, READ request그룹별[1,1,1,6]으로기존3개records조회+chart6자원과일치(원문/직원명/토큰미기록). 모의감사실패3개검증과실감사성공을구분하며운영감사장애를유발하지않았다.
+
+승인된회수SQL블록을같은방식의전용JDBC세션에서실행, 적용영수증/전체컬럼1행을선확인후 **정확신규행 DELETE1·잔여키0·COMMIT성공**. .runtime/I01Execution.properties=REVOKE_COMMITTED. 감사기록삭제없음. 다음은로그아웃하지않은기존브라우저세션의동일chart차단확인·최종잔존/원본6테이블건수대조·이번시작서버만정상정리다.
+
+
+**실제 임시권한 적용·검증·회수 완료 — 2026-12-10**
+
+- 기준 bf8921f2e88c122aa84305e9f105a4aad3eefc85. SQL2개는기준과동일하며업무소스/계정/기존grant/인사·급여·평가원본/schema/연구저장소를수정하지않았다. 최신사용자승인범위만실행했다. 검토SQL의DB블록을전용JDBC트랜잭션에서그대로실행하고autoCommit=false·검증후명시commit·예외rollback으로SQL*Plus트랜잭션조건에대응했다. SQL파일자체/날짜검사는변경·우회하지않았다.
+- 실제사용자정상로그인브라우저세션auth/me principal을DB계정1/DEVELOPER/활성·승인과대조PASS. 비밀번호/쿠키/토큰출력·인증우회없음. 같은세션부여전EMP3_DENIED → INSERT1/8컬럼정확1/COMMIT → chart2025-12-31 SALES_T1 headcount10·totalHeadcount10·직원10명전원허용조직 → DELETE1/잔여키0/COMMIT → 로그아웃/재로그인없이auth/me는DEVELOPER로유지된상태에서동일chart EMP3_DENIED. **회수후기존세션차단 PASS**, 만료에의한차단으로대체하지않았다.
+- 근거대조PASS: 기존scoped assignment/employment각10행·고유직원10/기간유효·next빈값. 조직목록은SALES_T1만/FIN·SALES부모비노출. asOf2025-12-30/2026-12-11거절. 부재dataset I01-NO-SUCH-DATASET거절(실재타dataset교차인가검증은NOT TESTED). 응답원문에있는직원개별정보는보고서/로컬영수증에나열하지않고최소숫자/안전코드만기록했다. 모든HTTP응답상태숫자를별도수집한것은아니며브라우저가표시한EMP3_DENIED로차단을확인했다.
+- 실제감사PASS: baseline이후계정1 EMP3/READ/SUCCESS9행, REQUEST_ID그룹크기[1,1,1,6]으로records3회+chart6자원과대응. 승인된실감사INSERT/시퀀스채번을수반하며기록삭제/초기화없음. 감사실패는선택실행Emp3AuditTest3 PASS/0 FAIL/0 ERROR/0 SKIP(2.335초)의모의검증이며실제감사장애/운영DB훼손/감사비활성화는하지않았다. 503 fail-closed 예외코드의소스확인과모의검증을실HTTP감사장애재현으로표현하지않는다.
+- 최종DB확인PASS: 지정grant잔존0, 적용전후대상dataset의ORG/EMPLOYEE/EMPLOYMENT/ASSIGNMENT/REPORTING/ORG_PARENT6테이블행수불변. 행수대조가모든셀의불변증명은아니며실행DML은승인된신규grant INSERT/DELETE와기존감사뿐이다. 전체SHA/전체회귀는반복하지않았다. .runtime/I01Execution.properties는REVOKE_COMMITTED/remaining_grant0/source_counts_equaltrue·시각/안전집계만보존한다.
+
+서버정리: 기존 Project.ps1 Stop을실행해V2 stop신호로정상종료했다. Python정리중`Python identity mismatch; unrelated processes protected`로명령종료코드1이발생했으므로스크립트전체PASS로기록하지않는다. 이후CIM PID12552/29660모두없음·8088/8000리스너각0을직접확인했다. 강제kill/타프로세스종료/보호검사우회/소스수정없음. 종료중식별오류의정확한원인은미확정이며필요시별도후속점검대상이다. 이번시작서버의최종잔존없음, grant잔존없음.
+
+실재타dataset·실감사장애·모든브라우저/역할조합·챗봇Python연결은NOT TESTED. 본결과는지정합성범위의임시권한/기존API실검증이며챗봇연결완료/전체ERP보안인수가아니다. 기존GRANT_PLAN은당시준비안으로보존한다. 결과문서/STATUS/ROADMAP만검토후commit/push하며최종SHA는실제이력/완료보고로확인한다. 다음한동작은잔존권한없는상태에서이결과를검토하고별도I01최소연결범위승인여부확인이다. 자동재부여/연결확장금지.
