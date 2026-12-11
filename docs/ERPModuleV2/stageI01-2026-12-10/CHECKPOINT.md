@@ -170,3 +170,12 @@ I01-P 완료, I01 연결은 미구현 상태다. 다음 한 동작은 추천 대
 실행opt-in: ERP_CHATBOT_ENABLED=true, 기존ERP_ANALYTICS_ENABLED/loopback URL/내부키 및ERP_CHATBOT_RESEARCH_ROOT·ERP_CHATBOT_PYTHON(신뢰된모델호환환경)을외부설정. 기본비활성, 모델준비/학습/설치없음. 모델은4초worker/기존5초응답·7초총예산안에서실패시count없음·직전대화/revision보존. 이번실제테스트용static-locations는src/test/resources/i01-client전용경로만외부process환경으로지정했으며운영WAR에는테스트HTML을포함하지않는다. 최소요청JSON은Request(dataset,asOf,message,revision), 계산기준확인답변도다음revision으로POST. 새업무확장/후속구현없음.
 
 전달대상: ERP의연결코드/관련테스트/외부설정예제/최소상태문서만, 연구는이번erp_interpret.py·tests/test_erp_interpret.py·docs/I01_connection.md만각저장소별도commit/push한다. 연구의기존docs/STATUS.md수정·미추적docs/I01_checkpoint.md는변경없이보존·혼입금지. 기준ERP c344794/연구c807173. 최종SHA는실제이력/완료보고에서확인하며SHA기록용반복commit없음. 이번결과는지정EMP_COUNT최소경로완료이며전체챗봇/ERP보안인수완료를뜻하지않는다.
+
+## 2026-12-11 EMP3 EMP_COUNT 사용자 패널 구현
+
+- DEVELOPER의 기존 EMP3 화면에 넓은 대화 패널 추가. 기존 Axios/세션/CSRF·EMP_COUNT API 재사용, 대화이력/확인문자응답/로딩·중복차단/서버 결과카드/오류·재시도·새대화 제공. 없는 구조화 선택지 계약을 만들지 않음. 서버 조직·기준일·인원정의·합성표시만 사용.
+- POST /api/chatbot/emp-count/reset 최소 추가: 기존 DEVELOPER/CSRF 정책 아래 세션 대화만 synchronized 초기화, 조회/DB/grant 변경 없음. 기존 COUNT 실행·행/기간/필드·필수감사 경로 불변. 새 요청·오류에서 과거 숫자 숨김, 권한변경/401·403/화면이탈/컨텍스트변경·초기화 후 늦은응답 무시.
+- 이번 실행: 프런트 선택49 PASS, Java EmpCountChatbotTest12 PASS + 추가 reset CSRF1 PASS(서버/DB 없는 MockMvc), 대상 oxlint PASS, Vite build PASS(기존500kB chunk 경고). 테스트용 토큰은 기본 XOR 발급 방식으로 검증했고 제품 CSRF 설정은 변경하지 않음. 전체 회귀/모델/실제서버·DB/민감조회/감사쓰기/권한변경 실행 없음.
+- 확인된 12월10일 CONFIG_ERROR는 실행경로 설정 누락 근거와 과거 수정·재검증 기록으로 구분. 로그 추가 전 다른502 원인은 미확정 유지. 이번에는 502 원인 재현/시간제한 변경 없음.
+- 이번13파일만 분리 stage/commit/push 대상으로 하며 이전 ERP9개·연구2개 로컬변경 보존. EmpCountChatbot.java는 reset 추가만, STATUS/체크포인트는 본 항목만 stage하여 기존 로그보완·과거기록 미혼입. 실행관리/연구모델/기존자료 변경없음.
+- 다음 한 작업: 별도 승인 후 실제 DEVELOPER 로그인·현재 유효한 EMP3 조회권한을 준비하여 EMP3 패널의 질문→확인→결과→새대화/회수차단을 브라우저 검증. 현재 권한/서버 상태는 이번에 확인하지 않음. 실제 로그인·Oracle·감사·회수는 NOT TESTED. 자동 후속업무 없음.

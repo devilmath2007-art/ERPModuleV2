@@ -13,6 +13,8 @@ import tools.jackson.databind.ObjectMapper;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.http.HttpStatus.*;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 class EmpCountChatbotTest {
     final String ds="SYN-fixture",org="SALES_T1";final LocalDate at=LocalDate.of(2025,12,31);
@@ -36,6 +38,46 @@ class EmpCountChatbotTest {
         var answer=new HashMap<String,Object>();answer.putAll(Map.of("apiVersion",1,"requestId",payload.get("requestId"),"dataset",ds,"candidateVersion",payload.get("candidateVersion"),
                 "status","ANALYSIS_READY","intent","EMP_COUNT","operations",List.of("COUNT"),"as_of",at.toString(),"measures",List.of("HEADCOUNT"),"message","fixture"));
         answer.putAll(Map.of("organizations",List.of(Map.of("dataset",ds,"id",org)),"missing_required",List.of(),"budget_used",1,"max_clarifications",3,"gate_allowed",false));return answer;
+    }
+    @Test void resetClearsServerConversationAndRestartsRevisionWithoutBusinessRead(){
+        controller.turn(request(0),session);
+        clearInvocations(service,policy,workspace,python);
+        var reset=controller.reset(session);
+        assertThat(((Map<?,?>)reset.getBody()).get("revision")).isEqualTo(0);
+        assertThat(session.getAttribute("I01_COUNT")).isNull();
+        verifyNoInteractions(service,policy,workspace,python);
+        assertThat(((Map<?,?>)controller.turn(request(0),session).getBody()).get("revision")).isEqualTo(1L);
+    }
+    @Test void resetPostRequiresSessionCsrfTokenWithoutDatabaseOrServer() throws Exception {
+        var repository=new org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository();
+        var mvc=MockMvcBuilders.standaloneSetup(controller)
+                .addFilters(new org.springframework.security.web.csrf.CsrfFilter(repository)).build();
+        session.setAttribute("I01_COUNT","existing");
+        var denied=mvc.perform(MockMvcRequestBuilders.post("/api/chatbot/emp-count/reset").session(session)).andReturn().getResponse();
+        assertThat(denied.getStatus()).isEqualTo(403);
+        assertThat(session.getAttribute("I01_COUNT")).isEqualTo("existing");
+        var request=new org.springframework.mock.web.MockHttpServletRequest();request.setSession(session);
+        var token=repository.generateToken(request);
+        repository.saveToken(token,request,new org.springframework.mock.web.MockHttpServletResponse());
+        new org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler().handle(request,
+                new org.springframework.mock.web.MockHttpServletResponse(),()->token);
+        var exposed=(org.springframework.security.web.csrf.CsrfToken)request.getAttribute(org.springframework.security.web.csrf.CsrfToken.class.getName());
+        var allowed=mvc.perform(MockMvcRequestBuilders.post("/api/chatbot/emp-count/reset")
+                .session(session).header(exposed.getHeaderName(),exposed.getToken())).andReturn().getResponse();
+        assertThat(allowed.getStatus()).isEqualTo(200);
+        assertThat(allowed.getHeader("Cache-Control")).contains("no-store");
+        assertThat(session.getAttribute("I01_COUNT")).isNull();
+        verifyNoInteractions(service,policy,workspace,python);
+    }
+    @Test void resetRejectsAnonymousAndOtherRolesWithoutTouchingSession(){
+        session.setAttribute("I01_COUNT","preserve");
+        for(String role:List.of("USER","OPERATOR")){
+            auth(role);assertThatThrownBy(()->controller.reset(session)).isInstanceOf(AccessDeniedException.class);
+            assertThat(session.getAttribute("I01_COUNT")).isEqualTo("preserve");
+        }
+        SecurityContextHolder.clearContext();
+        assertThatThrownBy(()->controller.reset(session)).isInstanceOf(AccessDeniedException.class);
+        verifyNoInteractions(service,workspace,python);
     }
     @Test void onlyScopedChartHeadcountLeavesJavaAndPythonGetsNoStaff(){
         var result=(Map<?,?>)controller.turn(request(0),session).getBody();assertThat(result.get("headcount")).isEqualTo(77L);

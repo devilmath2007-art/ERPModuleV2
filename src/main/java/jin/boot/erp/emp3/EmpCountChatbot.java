@@ -38,6 +38,17 @@ public class EmpCountChatbot {
             this.owner=owner;this.dataset=dataset;this.asOf=asOf;this.scope=scope;this.organizations=List.copyOf(orgs);
         }
     }
+    @PostMapping("/reset")
+    public ResponseEntity<?> reset(HttpSession session) {
+        var auth=SecurityContextHolder.getContext().getAuthentication();
+        if(auth==null||!auth.isAuthenticated()||auth.getAuthorities().stream().noneMatch(a->a.getAuthority().equals("ROLE_DEVELOPER")))
+            throw new AccessDeniedException("I01 denied");
+        synchronized(session) {
+            session.removeAttribute(SESSION);
+            return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
+                    .body(Map.of("status","RESET","revision",0));
+        }
+    }
     @PostMapping
     public ResponseEntity<?> turn(@RequestBody Request request,HttpSession session) {
         synchronized(session) {

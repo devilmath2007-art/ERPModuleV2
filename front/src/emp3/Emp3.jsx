@@ -10,8 +10,10 @@ import OrganizationChart from './OrganizationChart.jsx';
 import RecordEditor from './RecordEditor.jsx';
 import ManagementDialog from './ManagementDialog.jsx';
 import './emp3.css';
+import EmpCountChatbot from './EmpCountChatbot.jsx';
 const writable=new Set(['org','org_parent','job','employee','employment','assignment','reporting','responsibility','compensation','period','project','time_entry','labor_cost','outcome','observation','skill_record']);
-export default function Emp3({authChecking=false}){
+export default function Emp3({authChecking=false,chatbotAllowed=false}){
+ const [chatVersion,setChatVersion]=useState(0);
  const [theme,setTheme]=useState(()=>{try{return localStorage.getItem('erp-color-mode')??'system';}catch{return 'system';}});
  useEffect(()=>{const root=document.documentElement,previous=root.getAttribute('data-bs-theme'),media=window.matchMedia('(prefers-color-scheme: dark)');const apply=()=>root.setAttribute('data-bs-theme',theme==='system'?(media.matches?'dark':'light'):theme);apply();try{localStorage.setItem('erp-color-mode',theme);}catch{}media.addEventListener('change',apply);return()=>{media.removeEventListener('change',apply);if(previous)root.setAttribute('data-bs-theme',previous);else root.removeAttribute('data-bs-theme');};},[theme]);
  const [dataset,setDataset]=useState('SYN-full-009a46312bca'),[start,setStart]=useState('2025-01-01'),[end,setEnd]=useState('2026-01-01'),[asOf,setAsOf]=useState('2025-12-31'),[section,setSection]=useState('chart');
@@ -19,7 +21,7 @@ export default function Emp3({authChecking=false}){
  const flight=useRef(0),controller=useRef(),editing=useRef(false),validated=useRef(0),graphCache=useRef(),verification=useRef(),current=useRef(),loadedSection=useRef(section);
  current.current={dataset,start,end,scope,busy};
  useEffect(()=>{editing.current=!!editor;},[editor]);
- const clear=()=>{verification.current?.abort();verification.current=null;controller.current?.abort();flight.current++;graphCache.current=null;setRows([]);setGraph(null);setScope(null);setReferences({});setEditor(null);setNext('');};
+ const clear=()=>{setChatVersion(n=>n+1);verification.current?.abort();verification.current=null;controller.current?.abort();flight.current++;graphCache.current=null;setRows([]);setGraph(null);setScope(null);setReferences({});setEditor(null);setNext('');};
  const reload=()=>{clear();setRevision(n=>n+1);};
  const verifyAccess=async()=>{
   const state=current.current;if(!state.scope||state.busy||verification.current)return;
@@ -58,6 +60,8 @@ export default function Emp3({authChecking=false}){
  const visibleSections=sections.filter(([name])=>name==='manpower'?can('HR_PROFILE_READ'):scope?.resources[name]);
 
  return <main className="emp3-page" aria-busy={busy||authChecking} hidden={authChecking}><header className="emp3-heading"><div><p className="emp3-eyebrow">PEOPLE & ORGANIZATION</p><h1>인사·조직 관리</h1><p>조직의 변화와 사람의 기여를 같은 기준으로 살펴봅니다.</p></div><div><Badge bg="secondary">가상 기업 · 연구용</Badge><Form.Select aria-label="색상 모드" value={theme} onChange={e=>setTheme(e.target.value)}><option value="system">시스템 색상</option><option value="light">라이트 모드</option><option value="dark">다크 모드</option></Form.Select></div></header>
+  {chatbotAllowed&&!authChecking&&<EmpCountChatbot key={`${dataset}-${asOf}-${chatVersion}`} dataset={dataset} asOf={asOf}/>}
+
   <div className="emp3-toolbar emp3-filters"><Form.Group controlId="emp3-dataset"><Form.Label>자료 묶음</Form.Label><Form.Control value={dataset} onChange={e=>{clear();setDataset(e.target.value);setAfter('');}}/></Form.Group><Form.Group controlId="emp3-start"><Form.Label>조회 시작일</Form.Label><Form.Control type="date" value={start} onChange={e=>{clear();setStart(e.target.value);setAfter('');}}/></Form.Group><Form.Group controlId="emp3-end"><Form.Label>조회 종료일(미포함)</Form.Label><Form.Control type="date" value={end} onChange={e=>{clear();setEnd(e.target.value);setAfter('');}}/></Form.Group><Form.Group controlId="emp3-asof"><Form.Label>조직도 기준일</Form.Label><Form.Control type="date" value={asOf} onChange={e=>{setAsOf(e.target.value);}}/></Form.Group><Button onClick={reload} disabled={busy}>다시 조회</Button></div>
   {error&&<Alert variant="danger" role="alert">{error}</Alert>}{notice&&<Alert variant="info" dismissible onClose={()=>setNotice('')}>{notice}</Alert>}{busy&&<p role="status">권한과 자료 확인 중…</p>}
   {scope?.testOnly&&<Alert variant="warning">{scope.testOnlyReadOnly?'읽기 전용 검증 환경입니다. Oracle 가상 데이터·메모리 권한/감사만 사용하며 업무 쓰기는 차단됩니다.':'검증 전용 환경입니다. Oracle 가상 데이터를 조회하며 입력 검증 후 변경은 롤백됩니다.'}</Alert>}{scope&&<><Nav variant="pills" className="emp3-sections" aria-label="인사 업무 선택"><Nav.Item><Nav.Link as="button" active={section==='chart'} disabled={!can('HR_PROFILE_READ')} onClick={()=>{setSection('chart');setAfter('');}}>조직도</Nav.Link></Nav.Item>{can('APPRAISAL_READ')&&<Nav.Item><Nav.Link as="button" active={section==='analysis'} onClick={()=>{setSection('analysis');setAfter('');}}>평가·통계 분석</Nav.Link></Nav.Item>}{visibleSections.map(([name,label])=><Nav.Item key={name}><Nav.Link as="button" active={section===name} onClick={()=>{setSection(name);setAfter('');}}>{label}</Nav.Link></Nav.Item>)}</Nav>
