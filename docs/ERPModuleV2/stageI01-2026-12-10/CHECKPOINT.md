@@ -191,3 +191,12 @@ I01-P 완료, I01 연결은 미구현 상태다. 다음 한 동작은 추천 대
 - 로그아웃/재로그인없이같은브라우저세션에서회수후동일질문 HTTP403·민감정보/대화정리 PASS, auth/me HTTP200 DEVELOPER. 실제패널resourceTiming관찰순서403→502→502→403, 반환숫자없음. 권한회수뒤기존조직도도비노출. 초기화/권한변경효과를로그인만료와혼동하지않음.
 - 이번Java4908/run47cbde147cc245bdacb6253eece96440·Python관리26464/run148aa3b41ec34abda66bda7fafa47618는 기존 Project Stop으로Python/V2 graceful shutdown/port release PASS. 두관리PID없음·8000/8088리스너0확인, 타프로젝트/V1조작없음.
 - 이번최종변경은STATUS/기존CHECKPOINT2개결과기록만분리commit/push. 중간로그인대기·적용메모는본항목으로통합, 기존로컬기록/코드보존. 다음한작업은별도범위에서신뢰된연구worker의4초초과원인을측정하고최소대응을정한후실제카드검증재개. 추가grant/서버/후속Intent자동착수없음.
+
+## 2026-12-11 Python worker TIMEOUT 원인 격리 측정 완료
+
+- 기준ERP2102db7/연구ee2d7a7 및기존로컬변경보존. 이번에는기존미커밋python/app/chatbot.py의실행파일/cwd/argv/환경allowlist를참조하여동일한로컬child호출을재현했으며FastAPI/Java/실행관리코드를실행하지않음. DB·grant·ERP서버·민감조회없음. 기존실로그의동일UUID TIMEOUT→내부504→Java502와CONFIG_ERROR를구분했다.
+- 신규 python/tools/measure_chatbot_worker.py + 연구erp_interpret.py 선택stderr진단. 실제설정의condamin Python3.12.16·기존root·저장모델·합성질문/최소조직1개·기존JSON계약. 새프로세스3회(진단2/비진단대조1), 격리실행만명시15초상한/종료보장, 운영worker4초·HTTP5초·future7초/연결2초는변경없음. 진단출력은고정stage/수치만, 질문/환경비밀/모델응답미출력. .runtime/worker-timing-20261211.jsonl에집계보존.
+- 실측ms(1회/2회): 시작~entry47.305/45.838, stdlib16.933/16.485, Dialogue/NLU import91.992/71.100, sklearn계열import합5035.091/2007.619, 모델검증/역직렬화잔여7.468/5.693, NLU/Dialogue157.704/35.127, 입력JSON0.068/0.037, 직렬화0.021/0.022, stdoutflush0.014/0.013, 출력후종료·수집204.659/192.424. 모델load전체5042.559/2013.312는import포함이므로중복합산금지. 총5561.875/2374.525, 비진단대조2115.081. 최초는이번측정의첫실행이며OS cold보장없음. 진단오버헤드별도정량화안함.
+- 검증: 세실행exit0/stdoutJSON완전일치/gatefalse PASS, 연구기존어댑터선택5 PASS(1.743초), 진단소스구문PASS. 최초import만4초초과, 새프로세스/모델load매요청반복확인. 실제화면timeout의정확한미완료단계는당시내부stage로그가없어추적불가하나현재동일경로에서import병목재현. 백신/디스크/개별하위라이브러리원인·정상/최악지연분포·16턴최대부하미확정. 모델정확도실험아님, 전체테스트/재학습/과거실험재실행없음.
+- 최소해결안(제안만): 신뢰된연구Python관리형단일worker를기동시준비·저장모델1회로드후기존interpret재사용. ERP Python환경으로모델을옮기거나라이브러리를설치하지않음. 변경예상은연구worker입출력루프·FastAPI child수명관리/준비완료/종료·실패시폐기와재준비·동시요청상한및해당선택테스트. 현재처럼요청마다새프로세스를만들면함수캐시만추가해도효과없음. worker제한만증가하면첫총5.562초가JavaHTTP5초도넘으므로단독조정은충분하지않다. 제안효과는아직미검증, 이번에는실행방식/운영제한을변경하지않음.
+- 이번변경만저장소별분리commit/push, 기존ERP9개/연구2개변경은보존·혼입없음. 다음은관리형worker최소구현범위승인후준비/반복/동시/timeout/종료·gate/JSON계약검증. 실제ERP권한/브라우저재검증은별도단계.
