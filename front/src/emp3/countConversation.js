@@ -19,9 +19,36 @@ export function createConversation(api,publish){
    }else{
     if(!Number.isSafeInteger(data.revision)||data.revision!==state.revision+1)throw Error('Invalid response revision');
     if(data.status==='COUNT_RESULT'&&(!Number.isSafeInteger(data.headcount)||data.headcount<0||typeof data.organization!=='string'||typeof data.asOf!=='string'||typeof data.countBasis!=='string'||typeof data.synthetic!=='boolean'))throw Error('Invalid count response');
-    update({revision:data.revision,result:data.status==='COUNT_RESULT'?data:null,
-     messages:[...state.messages,{role:'assistant',text:data.status==='COUNT_RESULT'?'직원 수 조회가 완료됐습니다.':data.message||`처리 상태: ${data.status}`}],
-     budget:data.budget_used,maxBudget:data.max_clarifications});
+
+    if(data.status==='DEPT_LIST_RESULT'){
+     const valid=typeof data.dataset==='string'
+      &&typeof data.asOf==='string'
+      &&['AUTHORIZED','SELECTED'].includes(data.organizationScope)
+      &&data.includeDescendants===false
+      &&typeof data.complete==='boolean'
+      &&Array.isArray(data.organizations)
+      &&data.organizations.length<=500
+      &&data.organizations.every(org=>org&&typeof org==='object'
+       &&typeof org.id==='string'&&org.id.length>0
+       &&typeof org.name==='string'&&org.name.length>0)
+      &&(data.organizationScope!=='SELECTED'||data.organizations.length===1);
+     if(!valid)throw Error('Invalid department list response');
+    }
+
+    const isCount=data.status==='COUNT_RESULT';
+    const isDeptList=data.status==='DEPT_LIST_RESULT';
+    update({
+     revision:data.revision,
+     result:isCount||isDeptList?data:null,
+     messages:[...state.messages,{
+      role:'assistant',
+      text:isCount?'직원 수 조회가 완료됐습니다.'
+       :isDeptList?'부서 목록 조회가 완료됐습니다.'
+       :data.message||`처리 상태: ${data.status}`
+     }],
+     budget:data.budget_used,
+     maxBudget:data.max_clarifications
+    });
    }
    return true;
   }catch(error){

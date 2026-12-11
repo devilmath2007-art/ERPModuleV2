@@ -1,5 +1,14 @@
 # 현재 상태
 
+## 2026-12-11 I02-17 EMP3 DEPT_LIST 계약 구현·선택 검증 PASS
+
+- 기준ERP0b8ab00/연구5b54600의현재작업트리. 사용자의미커밋AGENTS/OPERATOR접근·DEVELOPER조회정책/실행관리·진단·테스트/백업·zip등을보존하고정책파일은수정하지않음. 기존공통진입·HR_PROFILE_READ/asOf·후보버전/revision/예산3/재인가·감사경로재사용. 기존/api/dept·DeptService연결없음.
+- Python organizations는선택ID만유지: DEPT_LIST READY의빈선택은현재권한범위전체,1개선택은그ID만. Java가workspace.rows(org,asOf)를재조회/재인가하여ID·이름만반환. DEPT_LIST_RESULT(dataset/asOf/revision/organizations/organizationScope AUTHORIZED또는SELECTED/includeDescendants=false/complete=true). 기존100행페이지/500건상한을모두읽되초과는기존422로차단·부분목록을전체로표시하지않음;기존worker본문상한유지. 하위자동확장없음(권한정책의기존허용범위는그대로),EMPTY후보의기존거부도유지.
+- bare목록은추가조직확인/임의기준일없음. asOf누락은기존확인응답,명시된다른일자는거부. 동명은기존ID확인. 잘못된선택ID/dataset/후보버전/목록해석·권한회수/조회중scope변경/후보변경/감사실패·상한오류는결과반환전차단. EMP_COUNT의COUNT/HEADCOUNT/단일조직·응답은불변.
+- 실제저장모델에서'영업부 목록 보여줘'가EMP_LIST로분류되는실패테스트를먼저확인하여,사전공지후nlu.py의조직단독대상+LIST결합4행만수정. 명시직원LIST는EMP_LIST그대로. 신규파일0/코드·테스트5개(연구3·Java2)+기존상태문서4개. Dialogue/worker/UI/서비스/권한/모델/학습자료변경없음.
+- 이번선택실행: Java EmpCountChatbotTest22 PASS/FAIL0/ERROR0/SKIP0(기존15+신규7);Python108 PASS(어댑터10/모델7/공통NLU·대화계약88/serve3). 초기회귀노출및테스트컴파일문제수정후최종통과. 실제ERP계정권한·Oracle·감사INSERT/회수/서버·실브라우저·목록UI는NOT TESTED/미실행. Java감사실패/권한회수는Mock검증이며실환경성공으로표현하지않음.
+- 로컬저장만완료,이번 stage/commit/push없음(별도승인대기). 기존미커밋·미추적보존. 다음은별도승인후목록응답UI연결·실브라우저검증. I02-17계약단계에서종료하고다음단계자동착수없음.
+
 ## 2026-12-11 준비된 연구 worker 재사용 구현·로컬 검증
 
 - FastAPI lifespan에서신뢰된기존연구Python/저장모델worker1개를기동·READY확인후요청처리. 준비한도15초/요청전체4초, JavaHTTP5초/전체7초불변. EMP2전용환경은기존대로선택적, 연구설정이있는경우준비실패시기동실패. 운영handler는재사용경로만사용하며단발fallback없음; 기존app.chatbot.interpret는호환용으로보존·미커밋진단변경미혼입.
@@ -29,6 +38,7 @@
 - 이번Java4908/run47cbde147cc245bdacb6253eece96440·Python관리26464/run148aa3b41ec34abda66bda7fafa47618는 기존 Project Stop으로Python/V2 graceful shutdown/port release PASS. 두관리PID없음·8000/8088리스너0확인, 타프로젝트/V1조작없음.
 - 이번최종변경은STATUS/기존CHECKPOINT2개결과기록만분리commit/push. 중간로그인대기·적용메모는본항목으로통합, 기존로컬기록/코드보존. 다음한작업은별도범위에서신뢰된연구worker의4초초과원인을측정하고최소대응을정한후실제카드검증재개. 추가grant/서버/후속Intent자동착수없음.
 
+
 ## 2026-12-11 EMP3 EMP_COUNT 사용자 패널 구현
 
 - DEVELOPER의 기존 EMP3 화면에 넓은 대화 패널 추가. 기존 Axios/세션/CSRF·EMP_COUNT API 재사용, 대화이력/확인문자응답/로딩·중복차단/서버 결과카드/오류·재시도·새대화 제공. 없는 구조화 선택지 계약을 만들지 않음. 서버 조직·기준일·인원정의·합성표시만 사용.
@@ -37,6 +47,72 @@
 - 확인된 12월10일 CONFIG_ERROR는 실행경로 설정 누락 근거와 과거 수정·재검증 기록으로 구분. 로그 추가 전 다른502 원인은 미확정 유지. 이번에는 502 원인 재현/시간제한 변경 없음.
 - 이번13파일만 분리 stage/commit/push 대상으로 하며 이전 ERP9개·연구2개 로컬변경 보존. EmpCountChatbot.java는 reset 추가만, STATUS/체크포인트는 본 항목만 stage하여 기존 로그보완·과거기록 미혼입. 실행관리/연구모델/기존자료 변경없음.
 - 다음 한 작업: 별도 승인 후 실제 DEVELOPER 로그인·현재 유효한 EMP3 조회권한을 준비하여 EMP3 패널의 질문→확인→결과→새대화/회수차단을 브라우저 검증. 현재 권한/서버 상태는 이번에 확인하지 않음. 실제 로그인·Oracle·감사·회수는 NOT TESTED. 자동 후속업무 없음.
+
+## 2026-12-10 I01 최종 권한 회수·단계 종료 PASS
+
+- 최신 사용자 승인에 따라 기존 GRANT_PLAN/회수SQL 및 이번 APPLY_COMMITTED 영수증(apply_time_utc=2026-12-10T07:21:22.472481100Z)을 대조했다. 지정 복합키 I01P_A1_SALES_T1_HR_20261210/SYN-full-009a46312bca, account1/HR_PROFILE_READ/ORG SALES_T1/[2025-12-31,2026-12-11)의 전체8컬럼 정확일치1행 확인. 과거 영수증의 남은 필드가 아닌 최신 phase/적용시각·실제 행을 기준으로 했다.
+- 기존 .runtime/I01Execution.java revoke가 검토된 i01_sales_t1_grant_revoke.sql 블록을 전용 트랜잭션으로 실행: 정확 DELETE1/잔여키0/COMMIT CONFIRMED. 이후 별도 연결의 final 및 별도 읽기 전용 감사 확인 연결에서 지정grant0 확인 PASS. 영수증 phase REVOKE_COMMITTED/remaining_grant0 저장.
+- 로그아웃/재로그인/서버재시작 없이 같은 Edge 인증 세션과 기존 CSRF를 사용하여 동일 dataset/asOf/원질문/revision2 POST → HTTP403/I01_DENIED PASS. 이어 auth/me HTTP200/같은 DEVELOPER 신원 유지 PASS. 만료로 차단된 것이 아니라 실제 DELETE/COMMIT 후 최신인가 재조회 결과다.
+- 데이터 보호: 최초 적용 전 기록과 비교해 대상 dataset의 ORG23/EMPLOYEE105/EMPLOYMENT105/ASSIGNMENT400/REPORTING396/ORG_PARENT23 행수 불변 PASS. 셀 전체 SHA 검증은 수행하지 않았으며 전체 내용 불변 증명으로 확대하지 않는다. 이번 DB 쓰기는 지정grant1행 DELETE·COMMIT와 기존 거절감사 정책뿐, 다른계정/권한/원본/스키마 변경 없음.
+- 감사 보존: 회수 직전 ERP_AUDIT_LOG 최대ID/건수를 읽기 전용 기준으로 저장하고 회수 후 그 ID이하 건수가 동일함을 확인. 실제 최종 COUNT_RESULT 성공 두 요청의 EMP3/READ/SUCCESS8행도 전후 동일 보존 PASS. 감사 DELETE/UPDATE/비활성화 없음. 근거 .runtime/I01FinalAudit.properties(비밀/직원상세 없음). 감사 모든 컬럼의 해시검증은 하지 않음.
+- I01 최종 결과는 실제 HTTP200 COUNT_RESULT/영업 가상 팀1/2025-12-31/headcount10/직접 주 소속 재직자·중복제외/합성자료, 회수후같은세션403까지 PASS. 이번 종료단계 소스수정/재빌드/테스트재실행/모델재학습/서버재시작 없음. Java PID28756/Python관리PID15524 실행 유지. 이번 변경 STATUS/기존 CHECKPOINT, commit/push 없음; 기존 로컬변경 보존.
+- I01 종료. 남은 임시grant0. 후속 챗봇 개발은 별도 결정하며 자동 착수·권한재부여·추가 검증 없음.
+
+## 2026-12-10 I01 활성화 후 실제 COUNT_RESULT PASS
+
+- 사용자 재로그인 완료 후 Edge의 정상 DEVELOPER 세션·기존 /api/csrf 헤더를 사용했다. 질문 '2025년 12월 31일 영업 가상 팀1의 재직 인원수는?'(dataset SYN-full-009a46312bca/asOf2025-12-31/revision0) → HTTP200 CLARIFICATION_REQUIRED/measures/revision1/budget_used1/max3. 이어 '실제직원수'/revision1 → HTTP200 COUNT_RESULT/revision2/organization 영업 가상 팀1/asOf2025-12-31/headcount10/synthetictrue/countBasis 허용 범위 내 기준일 재직자·직접 주 소속 인원(중복 제외). 실제 새 API 응답이며 과거 10명 값을 대체/하드코딩하지 않음.
+- Java 내부로그 두 요청 모두 internal_status200/error_type NONE, elapsed_ms2919 및2557. request_id c470cdc1-c24a-471b-8b91-15f4435f8344 및4903ba61-f900-4516-ad4b-33797da9f1af. 설정 누락 CONFIG_ERROR·비활성503을 해소한 실제 Python 해석→Java 집계 응답 성공 확인. 이번 감사 DB 행의 별도 재조회는 수행하지 않았으며 기존 필수 감사 경로는 유지했다.
+- 기존 .env 활성화키1개/로더true 및 정상종료·-SkipBuild 재시작 PASS 결과 재사용. 이번 재개는 추가 소스/설정/모델/업무데이터 변경·빌드·학습·자동테스트 재실행 없음. 이번 변경 STATUS/기존 CHECKPOINT만, commit/push 없음. 설정은 .env 로컬 비공개 유지.
+- 임시 HR grant는 최신 지시대로 유지하며 회수/재부여하지 않음. 최종 테스트 종료 후 별도 회수·동일 세션 차단 확인이 남음. Java PID28756/run0f1a03db760047b2be1c836fe6beb425, Python 관리PID15524/runcf3cabf14ca846a9bcb89ba8bec985c2는 실행 유지. 추가 작업/후속 기능/반복 검증 없음.
+
+## 2026-12-10 I01 활성화 외부설정 반영·정상 재시작 PASS (재로그인 대기)
+
+- 최신 승인으로 .env ERP_CHATBOT_ENABLED=true를1개만 저장(기존0개), 기존 Get-ProjectSettings의 유효값 true PASS. 다른 설정·소스·모델 변경 없음.
+- 기존 Windows PowerShell Project.ps1 Stop 정상종료/포트해제 PASS, Start -SkipBuild -NonInteractive 정상기동 PASS. 기존 통합관리 절차가 Python도 함께 정리/시작하며 강제종료·재빌드·신규스크립트 없음. Python·Java ready 확인, 관리 PID/Run-ID는 .runtime의 최신 process.json/python-process.json 참조.
+- Java 재시작 후 Edge 정상 로그인 화면 확인. 사용자에게 재로그인 요청, 인증/CSRF 우회하지 않음. COUNT_RESULT/실제 직원 수는 재로그인 후 검증 대기. 기존 미로그인401·비활성503 요청을 반복하지 않음.
+- 임시 HR grant 유지, 적용/회수/변경 없음. EMP3원본/V1/연구모델/소스 불변. 이번 변경 .env(비공개 로컬설정)/STATUS/기존 CHECKPOINT, commit/push 없음. 다음 동작은 로그인 완료 후 원질문 revision0→필요시 실제직원수 확인답변→COUNT_RESULT 및 로그 확인뿐.
+
+## 2026-12-10 재로그인 후 실제 요청 HTTP503 — Java opt-in 미설정
+
+- 사용자 재로그인 완료 후 Edge 메인 화면의 동일 DEVELOPER 로그인 확인. 기존 /api/csrf 발급/헤더 사용하여 POST /api/chatbot/emp-count, dataset SYN-full-009a46312bca/asOf2025-12-31/원질문/revision0을 실행. 실제 응답 HTTP503/I01_REJECTED. 비밀번호/쿠키/CSRF 값 미기록.
+- 기존 Get-ProjectSettings에서 ERP_ANALYTICS_ENABLED=true, ERP_CHATBOT_ENABLED 미설정 확인. EmpCountChatbot의 기존 기본값 false 및 process 첫 enabled 검사에 따라 Python 호출 전 Java 비활성 분기에서 차단. 새 Run-ID의 Java i01_internal 및 Python i01_worker 오류 기록 없음. 기존 CONFIG_ERROR 재발이나 결과검증 실패로 보고하지 않음.
+- 마지막 성공 지점: Python 신원검사 최소수정/격리6검사×두PowerShell환경/Python 정상종료/Java·Python -SkipBuild 재시작 PASS. 현재 COUNT_RESULT 미완료. 실패 시 범위 확대 금지 지시에 따라 ERP_CHATBOT_ENABLED 활성화 설정 추가·추가 재시작·반복요청은 수행하지 않음. 후속은 기존 opt-in ERP_CHATBOT_ENABLED=true의 외부설정 복원 및 Java 정상 재시작 승인 후 정상 로그인·동일 API 검증.
+- 임시grant는 회수/재부여하지 않고 유지, 기존 서버 PID25944/Python관리28920 유지. 이번 재개는 소스/설정 변경·빌드·테스트 재실행 없음. 변경 파일 STATUS 및 기존 CHECKPOINT만, commit/push 없음.
+
+## 2026-12-10 Python identity mismatch 최소 수정·재시작 PASS (실로그인 대기)
+
+- 실제 기존 관리 PID30632(venv launcher)/자식28796(base Python, parent30632)의 Run-ID·실행경로·생성시각 대조. PID/경로/Run-ID 일치, PowerShell7 ConvertFrom-Json의 CreatedUtc 타입 System.DateTime으로 기존 ISO문자열 비교만 False, UTC 정규화 비교 True. 부모/자식 경로 차이가 이 최초 실패의 원인은 아님.
+- scripts/Analytics.ps1: DateTime인 저장 생성시각을 ISO UTC로 정규화하여 문자열일 때와 같은 정확도 비교. PID 조회/Run-ID/실행경로/생성시각 검사 유지. 초기 실제 Stop은 정상 종료 신호 후 종료 중 CIM 필드 조회 경합으로 오류를 반환했으나 기존 Java29836/Python30632·28796 종료/포트해제 확인. 추가 최소 보완으로 프로세스 핸들을 고정한 뒤 동일 신원을 다시 검증하고 기존 stop 파일 신호/최대15초 WaitForExit만 사용. 강제종료/신원검사 제거/다른 프로세스 종료 없음.
+- 새 scripts/tests/Test-PythonProcessIdentity.ps1는 기존 함수 AST를 재사용한 격리 fixture. 문자열/DateTime 일치·Run-ID 불일치·1tick 생성시각 불일치·무관실행경로 거절·종료된PID의6검사, PowerShell7 및 Windows PowerShell 각각6 PASS. 실제 DB/종료신호 없는 테스트이며 기존 전체 Test-AnalyticsScripts의 파괴적 서버 사이클은 재실행하지 않음.
+- 수정 후 기존 Analytics Start→Stop에서 Python ready/정상종료/포트해제 PASS. 이후 Windows PowerShell 기존 Project.ps1 Start -SkipBuild -NonInteractive로 Python 및 Java 정상 재시작 PASS, 빌드없음. 새 Java PID25944/run1e673a7526ff4cd98a78ac50b0370062, Python 관리PID28920/실리스너24292/run4d2f783cf0404acabd949ff8c9b1908e. 기존 .env의 신뢰된 연구경로/Python설정 상속.
+- 실제 Edge에서 기존 CSRF 발급 후 auth/me 및 I01 POST를 호출했으나 재시작으로 기존 세션 만료 HTTP401. 로그인 우회하지 않고 정상 로그인 페이지 준비·사용자 재로그인 요청. COUNT_RESULT 아직 NOT TESTED. 다음 한 동작은 재로그인 후 원질문(revision0)→기존 계산기준 확인→COUNT_RESULT 검증.
+- 지정 임시grant는 읽기 전용 재확인 EXACT=1 유지, 권한 적용/회수/변경 없음. 원본업무데이터/V1/모델/연구파일 변경없음. 테스트 종료 시 회수는 별도 사용자 지시대로 남음.
+- 이번 변경은 scripts/Analytics.ps1·격리 테스트1개·기존 STATUS/CHECKPOINT. 이전 로그보완 코드/테스트·.env·연구 로컬변경 보존, commit/push 없음. 로그는 새 Run-ID의 기존 stdout/stderr 사용. 재검증: powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/tests/Test-PythonProcessIdentity.ps1.
+
+## 2026-12-10 I01 CONFIG_ERROR 설정 보완·재시작 차단
+
+- 사용자 승인 범위에서 기존 .env에 ERP_CHATBOT_RESEARCH_ROOT=C:\PythonStudy\Condamin\ERPChatbotResearch, ERP_CHATBOT_PYTHON=C:\Users\User\.conda\envs\condamin\python.exe를 기존 Java properties 이스케이프 함수로 저장. 기존 Get-ProjectSettings 재로딩 값 일치 PASS. 다른 설정/비밀값 출력·소스수정·재빌드·학습 없음.
+- 연구 root/erp_interpret.py/models/intent-v1.joblib 및 실행 Python 경로 존재 PASS. 기존 load_model()을 신뢰된 연구 경로에서 실행하여 Python3.12.16/scikit-learn1.9.1/저장모델 로드 PASS. 연구 파일 수정/학습/평가 재실행 없음.
+- 필요한 Python만 기존 scripts/Analytics.ps1 -Action Stop으로 재시작 시도했으나 'Python identity mismatch; unrelated processes protected.'로 종료코드1. 보호 검사 우회·강제종료·스크립트수정·Java 재시작 없음. Start 미실행. 기존 서버 환경에는 새 경로가 반영되지 않았으며 실제 COUNT_RESULT 재검증 미완료. 반복 요청으로 같은 설정 오류를 재현하지 않음.
+- 임시 HR grant는 사용자 최신 지시대로 유지, INSERT/DELETE/회수/기간 변경 없음. 최종 테스트 종료 시 기존 SQL로 정확 회수·동일 세션 차단 확인 필요. 오늘 이전 확인된 기간 [2025-12-31,2026-12-11) 및 넓은 기존 HR 범위 영향 유지.
+- 변경 파일은 로컬 .env 및 기존 STATUS/CHECKPOINT. .env는 업로드 금지이며 commit/push 없음. 기존 미커밋 소스/테스트/연구 문서 보존. 다음 시작점은 관리 절차의 프로세스 신원 불일치 확인 및 승인된 정상 Python 재시작; 이 문제의 소스 개선/우회는 수행하지 않음.
+
+## 2026-12-10 I01 임시 권한 유지·실제 502 확인
+
+- 최신 사용자 승인: 테스트 종료까지 이번 신규 grant 유지, 최종 회수는 후속 테스트 종료 시 기존 SQL로 수행. 이번 단계에서는 반복 부여/회수·소스/설정 변경·빌드·서버 재시작 없음.
+- 실제 Edge 로그인 DEVELOPER와 ACCOUNT.ID=1 활성/승인 일치. Oracle 현재일 2026-12-10, 지정 키 부재 확인 후 기존 적용 SQL 사전조건 통과·신규1행/8컬럼 일치·COMMIT. 별도 읽기 전용 DB 세션에서 EXACT_GRANT=1/TARGET_HR_GRANTS=1 확인. 영수증 .runtime/I01Execution.properties의 APPLY_COMMITTED 상태 유지.
+- 기존 /api/csrf 발급을 사용한 같은 로그인 세션 POST: 부여 전 HTTP403/I01_DENIED → 부여 후 HTTP502/I01_REJECTED. CSRF 값/쿠키/비밀번호 미기록. 부여 전 결과는 CSRF 누락 요청과 구분한다.
+- 실제 오류 연결: request_id=24329234-0c65-4c5b-80fa-eb5fc7d48d91. Java i01_internal internal_status=503/elapsed_ms=137/INTERNAL_HTTP; FastAPI i01_worker internal_status=503/elapsed_ms=0/CONFIG_ERROR/returncode=none. 연구 프로세스 실행 전 신뢰 경로/환경설정 단계 실패이며 Java 결과 계약 검사나 시간 초과가 아님.
+- 기존 Get-ProjectSettings 읽기 확인에서 ERP_CHATBOT_RESEARCH_ROOT 및 ERP_CHATBOT_PYTHON 모두 configured=False. 알려진 연구 erp_interpret.py는 존재. 실행 프로세스 환경 메모리를 직접 읽지는 않았으므로 누락된 개별 런타임 변수의 직접 덤프 증거와 구분한다. 실제 요청 실패 지점은 위 동시 로그로 확정. 후속은 신뢰된 연구 경로·모델 호환 Python 외부 설정과 재시작 별도 승인 후 같은 세션 경로 재검증.
+- 실제 감사: 이번 기준 이후 actor1 EMP3/READ/SUCCESS 1행(조직 후보 단계). 직원 수/chart 성공 감사로 간주하지 않음. 직원 수 결과 NOT TESTED/미반환, Java 결과 검증 단계 미도달. 운영 감사 장애 재현 없음.
+- 신규 grant 최종 유지1행: I01P_A1_SALES_T1_HR_20261210, account1/SYN-full-009a46312bca/ORG SALES_T1/HR_PROFILE_READ, [2025-12-31,2026-12-11). 인원수/하루 전용이 아닌 기존 HR 자원 범위 영향은 GRANT_PLAN 그대로. 최종 테스트 종료 시 기존 회수 SQL로 정확 DELETE1/COMMIT 및 동일 로그인 세션 차단 검증 필요. 만료만으로 회수 검증 대체 금지.
+- 사용자 기존 Java PID29836/Python PID30632 유지. 로그: .runtime/3487c07c7e154ada8c3d1b2fc445393c/stdout.log 및 .runtime/2f86555f57254c40b14554fe49649890/stderr.log. 이번 시작/종료 프로세스 없음. 기존 로컬 변경 보존, 문서만 추가 저장·commit/push 없음.
+
+## 2026-12-10 I01 HTTP 502 진단 로그 최소 보완 (로컬 저장)
+
+- 기존 SLF4J/Uvicorn 로그에 내부 상태·경과시간·고정 오류유형·UUID 요청번호만 추가. Java 감사 요청번호와 연결 가능. 입력/직원정보/키/세션/원시 오류내용은 기록하지 않음.
+- 선택 Java 6 / Python 5 PASS, FAIL/ERROR/SKIP 0. 전체 테스트·실서버·DB·grant 검증 재실행 없음. 기존 응답/권한/감사/모델/환경/시간제한 유지.
+- 과거 502 원인은 미확정. 다음 발생 시 기존 CHECKPOINT의 로그 확인 절차 사용. 변경은 코드 3·테스트 2·기존 문서 2개, 로컬 저장이며 commit/push 미수행.
 
 ## 2026-12-10 I01 EMP_COUNT 최소 연결 완료
 

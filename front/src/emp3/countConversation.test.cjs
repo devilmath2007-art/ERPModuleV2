@@ -34,3 +34,45 @@ test('stale revision, malformed count and failed reset cannot enable execution',
  await s.start();turn=s.client.send(body);s.calls[1].reject({response:{status:409}});await turn;assert.equal(s.view.needsReset,true);
  const reset=s.client.reset();s.resets.at(-1).reject({response:{status:503}});await reset;assert.equal(s.view.needsReset,true);
 });
+
+test('department list response, empty list, and invalid response',async()=>{
+ const s=await fixture();
+ await s.start();
+
+ const list={
+  status:'DEPT_LIST_RESULT',
+  revision:1,
+  dataset:'SYN-fixture',
+  asOf:'2025-12-31',
+  organizationScope:'AUTHORIZED',
+  includeDescendants:false,
+  complete:true,
+  organizations:[
+   {id:'D01',name:'영업부'},
+   {id:'D02',name:'인사부'}
+  ]
+ };
+
+ let turn=s.client.send({...body,message:'부서 목록 보여줘'});
+ s.calls[0].resolve({data:list});
+ await turn;
+
+ assert.equal(s.view.result.status,'DEPT_LIST_RESULT');
+ assert.equal(s.view.result.organizations.length,2);
+ assert.equal(s.view.revision,1);
+
+ turn=s.client.send({...body,message:'부서 목록'});
+ s.calls[1].resolve({data:{...list,revision:2,organizations:[]}});
+ await turn;
+ assert.equal(s.view.result.organizations.length,0);
+
+ turn=s.client.send(body);
+ s.calls[2].resolve({data:{...list,revision:3,organizations:[{id:'D01'}]}});
+ await turn;
+ assert.equal(s.view.result,null);
+ assert.match(s.view.error,/요청을 완료하지/);
+
+ s.client.invalidate();
+ assert.equal(s.view.result,null);
+ assert.equal(s.view.needsReset,true);
+});

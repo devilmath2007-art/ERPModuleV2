@@ -11,6 +11,7 @@ import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.ObjectMapper;
 import static org.assertj.core.api.Assertions.*;
 
+@org.junit.jupiter.api.extension.ExtendWith(org.springframework.boot.test.system.OutputCaptureExtension.class)
 class AnalyticsClientTest {
     HttpServer server;java.util.concurrent.ExecutorService executor;
     ObjectMapper mapper=new ObjectMapper();String key="synthetic-"+"x".repeat(40);String url;
@@ -55,4 +56,25 @@ class AnalyticsClientTest {
         server.stop(0);
         assertThatThrownBy(()->client().distribution(List.of(0L,1_000_000_000L),1_000_000_000L)).isInstanceOfSatisfying(ResponseStatusException.class,e->assertThat(e.getStatusCode().value()).isEqualTo(503));
     }
+    @Test void chatbotDiagnosticsPreserveStatusMappingAndExcludePayload(org.springframework.boot.test.system.CapturedOutput output) {
+        String requestId=UUID.randomUUID().toString();
+        server.createContext("/internal/v1/chatbot/interpret",exchange->{
+            exchange.getRequestBody().readAllBytes();
+            int status=mode.get().equals("invalid-json")?200:Integer.parseInt(mode.get());
+            byte[] body="private-backend-detail".getBytes();
+            exchange.sendResponseHeaders(status,body.length);exchange.getResponseBody().write(body);exchange.close();
+        });
+        for(int status:List.of(503,504)){
+            mode.set(Integer.toString(status));
+            assertThatThrownBy(()->client().interpret(Map.of("requestId",requestId,"messages",List.of("private-question"))))
+                .isInstanceOfSatisfying(ResponseStatusException.class,e->assertThat(e.getStatusCode().value()).isEqualTo(502));
+            assertThat(output).contains("request_id="+requestId,"internal_status="+status,"elapsed_ms=","error_type=INTERNAL_HTTP");
+        }
+        mode.set("invalid-json");
+        assertThatThrownBy(()->client().interpret(Map.of("requestId",requestId)))
+            .isInstanceOfSatisfying(ResponseStatusException.class,e->assertThat(e.getStatusCode().value()).isEqualTo(502));
+        assertThat(output).contains("internal_status=200","error_type=RESPONSE_PARSE")
+            .doesNotContain(key,"private-question","private-backend-detail");
+    }
+
 }

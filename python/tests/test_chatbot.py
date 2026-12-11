@@ -27,7 +27,7 @@ class ChatbotTests(unittest.TestCase):
             with self.assertRaises(HTTPException): asyncio.run(authorize('bad'))
 
     def test_unconfigured_worker_fails_without_fallback(self):
-        with patch.dict(os.environ, {}, clear=True):
+        with patch.dict(os.environ, {}, clear=True), self.assertLogs('uvicorn.error',level='WARNING'):
             with self.assertRaises(HTTPException) as result: interpret(InterpretRequest(**self.payload()))
             self.assertEqual(result.exception.status_code,503)
 
@@ -40,12 +40,36 @@ class ChatbotTests(unittest.TestCase):
                                      'DB_PASSWORD':'fixture-not-a-credential','INTERNAL_API_KEY':'fixture-only'}), \
              patch('app.chatbot.Path.is_file',return_value=True):
             for failure in (subprocess.TimeoutExpired('worker',4), ValueError('private detail')):
-                with patch('app.chatbot.subprocess.run', side_effect=failure) as run:
+                with patch('app.chatbot.subprocess.run', side_effect=failure) as run, self.assertLogs('uvicorn.error',level='WARNING') as logs:
                     with self.assertRaises(HTTPException) as result: interpret(InterpretRequest(**self.payload()))
                     self.assertIn(result.exception.status_code,(503,504))
                     self.assertNotIn('private',str(result.exception.detail))
                     self.assertNotIn('DB_PASSWORD',run.call_args.kwargs['env'])
                     self.assertNotIn('INTERNAL_API_KEY',run.call_args.kwargs['env'])
+                    self.assertIn('elapsed_ms=',logs.output[0])
+                    self.assertNotIn('private detail',' '.join(logs.output))
+
+    def test_process_and_response_diagnostics_do_not_log_output(self):
+        from pathlib import Path
+        from types import SimpleNamespace
+        import sys
+        request=InterpretRequest(**self.payload())
+        cases=[(7,b'private-output','PROCESS_ERROR'),(0,b'private-output','RESPONSE_ERROR'),
+               (0,b'[]','RESPONSE_ERROR'),(0,b'x'*65537,'RESPONSE_TOO_LARGE')]
+        with patch.dict(os.environ, {'ERP_CHATBOT_RESEARCH_ROOT':str(Path(__file__).resolve().parents[2]),
+                                     'ERP_CHATBOT_PYTHON':sys.executable}), patch('app.chatbot.Path.is_file',return_value=True):
+            for code,stdout,kind in cases:
+                result=SimpleNamespace(returncode=code,stdout=stdout,stderr=b'private-error')
+                with patch('app.chatbot.subprocess.run',return_value=result), self.assertLogs('uvicorn.error',level='WARNING') as logs:
+                    with self.assertRaises(HTTPException) as failure: interpret(request)
+                    self.assertEqual(failure.exception.status_code,503)
+                text=' '.join(logs.output)
+                self.assertIn('request_id='+request.requestId,text)
+                self.assertIn('error_type='+kind,text)
+                self.assertIn('internal_status=503',text)
+                self.assertIn('returncode='+str(code),text)
+                self.assertNotIn('private-output',text)
+                self.assertNotIn('private-error',text)
 
 
 if __name__ == '__main__':

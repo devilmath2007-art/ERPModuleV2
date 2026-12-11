@@ -9,7 +9,9 @@ function Get-PythonProcess($State) {
     if($State.RunId -notmatch '^[a-f0-9]{32}$'){throw 'Python process state invalid; nothing stopped.'}
     $process=Get-CimInstance Win32_Process -Filter "ProcessId=$([int]$State.ProcessId)"
     if(!$process){return $null}
-    if($process.ExecutablePath -ne $python -or $process.CommandLine -notmatch ([regex]::Escape("-m app.server --run-id $($State.RunId)")) -or $process.CreationDate.ToUniversalTime().ToString('o') -ne $State.CreatedUtc){throw 'Python identity mismatch; unrelated processes protected.'}
+    # PowerShell 7 converts JSON ISO timestamps to DateTime; Windows PowerShell keeps strings.
+    $createdUtc=if($State.CreatedUtc -is [datetime]){$State.CreatedUtc.ToUniversalTime().ToString('o')}else{$State.CreatedUtc}
+    if($process.ExecutablePath -ne $python -or $process.CommandLine -notmatch ([regex]::Escape("-m app.server --run-id $($State.RunId)")) -or $process.CreationDate.ToUniversalTime().ToString('o') -ne $createdUtc){throw 'Python identity mismatch; unrelated processes protected.'}
     return $process
 }
 function Test-PythonHealth($Settings) {
@@ -25,10 +27,14 @@ try {
         if(!(Test-Path -LiteralPath $statePath)){Write-Output 'WARNING No managed Python process.';exit 0}
         $state=Get-Content -LiteralPath $statePath -Raw|ConvertFrom-Json
         if(!(Get-PythonProcess $state)){Write-Output 'WARNING Managed Python already exited; no other process touched.';exit 0}
-        [IO.File]::WriteAllText((Join-Path (Join-Path $runtime $state.RunId) 'stop'),$state.RunId)
-        $deadline=(Get-Date).AddSeconds(15)
-        do{Start-Sleep -Milliseconds 200;$process=Get-PythonProcess $state}while($process -and (Get-Date) -lt $deadline)
-        if($process){throw 'Python normal stop timeout; no force kill performed.'}
+        $managed=Get-Process -Id ([int]$state.ProcessId) -ErrorAction Stop
+        try {
+            # Pin the process before revalidating: CIM can lose fields during exit.
+            $null=$managed.Handle
+            if(!(Get-PythonProcess $state)){throw 'Python exited before stop signal; no other process touched.'}
+            [IO.File]::WriteAllText((Join-Path (Join-Path $runtime $state.RunId) 'stop'),$state.RunId)
+            if(!$managed.WaitForExit(15000)){throw 'Python normal stop timeout; no force kill performed.'}
+        }finally{$managed.Dispose()}
         if((Get-ListeningProcess ([int]$state.Port)).Count){throw 'Python exited but port remains occupied; other processes protected.'}
         Write-Output 'PASS Python graceful shutdown and port release';exit 0
     }
