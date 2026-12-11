@@ -17,6 +17,15 @@ public class Emp3Policy {
         if(auth==null||!auth.isAuthenticated()||auth.getName().equals("anonymousUser"))throw new AccessDeniedException("EMP3 access denied");
         var accounts=db.queryForList("SELECT ID FROM ACCOUNT WHERE USERNAME=? AND ENABLED=1 AND REGISTRATION_PENDING=0",auth.getName());
         if(accounts.size()!=1)throw new AccessDeniedException("EMP3 access denied");long actor=((Number)accounts.getFirst().get("ID")).longValue();
+        // DEVELOPER receives EMP3 read-only visibility across this dataset.
+        // Write/approve/release capabilities still require explicit current grants.
+        boolean developerRead = capability.endsWith("_READ")
+                && auth.getAuthorities().stream().anyMatch(a -> "ROLE_DEVELOPER".equals(a.getAuthority()));
+        if (developerRead) {
+            var ids=db.queryForList("SELECT ID FROM E3_ORG WHERE DATASET_ID=?", String.class, dataset);
+            if (ids.isEmpty() || ids.size()>5000) throw new AccessDeniedException("EMP3 access denied");
+            return new Scope(actor,null,Set.copyOf(ids),false,false);
+        }
         var grants=db.queryForList("SELECT SCOPE_KIND,ORG_ID FROM E3_ACCESS_GRANT WHERE DATASET_ID=? AND ACTOR_ACCOUNT_ID=? AND CAPABILITY=? AND VALID_FROM<=TRUNC(SYSDATE) AND (VALID_TO IS NULL OR VALID_TO>TRUNC(SYSDATE)) AND VALID_FROM<=? AND (VALID_TO IS NULL OR VALID_TO>=?)",dataset,actor,capability,java.sql.Date.valueOf(start),java.sql.Date.valueOf(end));
         if(grants.isEmpty())throw new AccessDeniedException("EMP3 access denied");
         var maps=db.queryForList("SELECT S.EMPLOYEE_ID FROM E3_SOURCE_MAP S JOIN E3_DATASET D ON D.DATASET_ID=S.DATASET_ID WHERE S.DATASET_ID=? AND S.SOURCE_MODULE='ACCOUNT' AND S.SOURCE_KEY=? AND D.KIND='LIVE'",dataset,Long.toString(actor));
