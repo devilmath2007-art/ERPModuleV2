@@ -1,5 +1,17 @@
 # 현재 상태
 
+## 2026-12-11 EMP3 챗봇 실제 화면 검증 부분 완료·정확 회수/종료
+
+- 실행기준21a2ed9 + 기존미커밋4개(AnalyticsClient/EmpCountChatbot 진단로그, python/app/chatbot.py 진단로그, scripts/Analytics.ps1 관리수정). 커밋단독결과아님. 기존ERP9개/연구2개변경보존. 이번소스수정/테스트재실행/모델학습없음. 기존 Project Start의 WindowsPowerShell 빌드경고출력 RemoteException(line113)은 스크립트변경없이 기존gradlew bootWar 성공 후 Project Start -SkipBuild로분리기동했다.
+- 정상계정1 DEVELOPER 로그인 후 실제 /Emp3View 메뉴·챗봇진입/넓은패널/질문입력 확인. 부여전질문 HTTP403·숫자비노출 PASS. 원본업무화면의기본시작일2025-01-01은grant밖이어서, UI에서2025-12-31로맞춘후허용조직도만표시됨. 기존조직도직접10명·하위10명은관찰했지만 챗봇결과카드성공을대신하지않는다.
+- Oracle현재일2026-12-11/계정·SYNdataset·SALES_T1·leaf·기존HRgrant부재등기존SQL사전조건확인. 원본SQL보존, .runtime의날짜검토사본사용: dayguard2026-12-11/키I01P_A1_SALES_T1_HR_20261211/account1/HR_PROFILE_READ/ORG SALES_T1/[2025-12-31,2026-12-12). 기존HR상세등더넓은권한영향유지. 로그인준비/부여전차단후신규1행·8컬럼일치·COMMIT영수증저장, 검증중1회적용/1회회수만수행.
+- 실제질문 '2025년 12월 31일 영업 가상 팀1 직원 수는?' 및화면재전송1회 모두 HTTP502. request_id a4d2f175-cb1b-465d-94f1-dd73627ed8bb: Java INTERNAL_HTTP/internal504/4484ms, Python TIMEOUT/internal504/4250ms. b6d85f14-6e46-4b8d-9708-7c55638ab48e: Java504/4056ms, PythonTIMEOUT/4047ms. 이번원인은기존4초worker제한초과이며설정누락CONFIG_ERROR와다름. 느린실행의세부원인은미확인, timeout임의증가/환경·모델변경없음. 로그추가전모든502해결주장없음.
+- 실제화면처리중전송disabled·오류/재시도안내·숫자비노출 PASS. 새대화초기화후입력재활성화확인. 실제COUNT_RESULT/계산기준확인/성공후연속질문·결과카드·초기화후늦은성공응답·별도허용조직/기간밖챗봇질문은 NOT TESTED(정상해석이TIMEOUT으로차단). 과거49/Java13 PASS를이번실검증으로세지않음.
+- 실패후정확회수우선: 이번신규행전체8컬럼일치후검토revoke블록 DELETE1/COMMIT CONFIRMED. 별도연결final 및감사확인연결에서grant0 PASS. 영수증 .runtime/I01PanelExecution.properties REVOKE_COMMITTED/remaining_grant0. 원본6테이블대상행수는적용전과동일(셀전체해시검증아님), 새EMP3 READ/SUCCESS8행전후보존·과거기록된감사ID이하건수보존true. 이8행은조직도/후보등의감사이며챗봇COUNT_RESULT성공감사로해석하지않음. 감사장애유발/감사삭제없음.
+- 로그아웃/재로그인없이같은브라우저세션에서회수후동일질문 HTTP403·민감정보/대화정리 PASS, auth/me HTTP200 DEVELOPER. 실제패널resourceTiming관찰순서403→502→502→403, 반환숫자없음. 권한회수뒤기존조직도도비노출. 초기화/권한변경효과를로그인만료와혼동하지않음.
+- 이번Java4908/run47cbde147cc245bdacb6253eece96440·Python관리26464/run148aa3b41ec34abda66bda7fafa47618는 기존 Project Stop으로Python/V2 graceful shutdown/port release PASS. 두관리PID없음·8000/8088리스너0확인, 타프로젝트/V1조작없음.
+- 이번최종변경은STATUS/기존CHECKPOINT2개결과기록만분리commit/push. 중간로그인대기·적용메모는본항목으로통합, 기존로컬기록/코드보존. 다음한작업은별도범위에서신뢰된연구worker의4초초과원인을측정하고최소대응을정한후실제카드검증재개. 추가grant/서버/후속Intent자동착수없음.
+
 ## 2026-12-11 EMP3 EMP_COUNT 사용자 패널 구현
 
 - DEVELOPER의 기존 EMP3 화면에 넓은 대화 패널 추가. 기존 Axios/세션/CSRF·EMP_COUNT API 재사용, 대화이력/확인문자응답/로딩·중복차단/서버 결과카드/오류·재시도·새대화 제공. 없는 구조화 선택지 계약을 만들지 않음. 서버 조직·기준일·인원정의·합성표시만 사용.
