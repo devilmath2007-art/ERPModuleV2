@@ -200,3 +200,11 @@ I01-P 완료, I01 연결은 미구현 상태다. 다음 한 동작은 추천 대
 - 검증: 세실행exit0/stdoutJSON완전일치/gatefalse PASS, 연구기존어댑터선택5 PASS(1.743초), 진단소스구문PASS. 최초import만4초초과, 새프로세스/모델load매요청반복확인. 실제화면timeout의정확한미완료단계는당시내부stage로그가없어추적불가하나현재동일경로에서import병목재현. 백신/디스크/개별하위라이브러리원인·정상/최악지연분포·16턴최대부하미확정. 모델정확도실험아님, 전체테스트/재학습/과거실험재실행없음.
 - 최소해결안(제안만): 신뢰된연구Python관리형단일worker를기동시준비·저장모델1회로드후기존interpret재사용. ERP Python환경으로모델을옮기거나라이브러리를설치하지않음. 변경예상은연구worker입출력루프·FastAPI child수명관리/준비완료/종료·실패시폐기와재준비·동시요청상한및해당선택테스트. 현재처럼요청마다새프로세스를만들면함수캐시만추가해도효과없음. worker제한만증가하면첫총5.562초가JavaHTTP5초도넘으므로단독조정은충분하지않다. 제안효과는아직미검증, 이번에는실행방식/운영제한을변경하지않음.
 - 이번변경만저장소별분리commit/push, 기존ERP9개/연구2개변경은보존·혼입없음. 다음은관리형worker최소구현범위승인후준비/반복/동시/timeout/종료·gate/JSON계약검증. 실제ERP권한/브라우저재검증은별도단계.
+
+## 2026-12-11 준비된 연구 worker 재사용 구현·로컬 검증
+
+- FastAPI lifespan에서신뢰된기존연구Python/저장모델worker1개를기동·READY확인후요청처리. 준비한도15초/요청전체4초, JavaHTTP5초/전체7초불변. EMP2전용환경은기존대로선택적, 연구설정이있는경우준비실패시기동실패. 운영handler는재사용경로만사용하며단발fallback없음; 기존app.chatbot.interpret는호환용으로보존·미커밋진단변경미혼입.
+- subprocess소유핸들·세션별최대1응답큐·요청ID/dataset/candidateVersion/gatefalse대조. 요청대기열0(동시진입즉시503/BUSY),4초는쓰기/읽기/검증을포함. 실패worker분리·폐기후최대1회자동복구(1초대기/준비15초),그동안즉시503;무한재시도없음. 종료EOF우선·필요시자기Popen만정리,미종료확인시소유기록보존. 기존Uvicorn stderr 고정UUID/상태/경과/오류로그 및HTTP503/504계약유지,내부키/DB환경child제외.
+- 실제저장모델로컬측정: 준비2199.545ms/준비후5요청35.510,7.243,8.325,9.684,8.468ms/종료165.375ms. A확인예산1→독립B예산0/다른조직→A확인완료예산1→반복일치→A초기질문재생예산1,동일process/반복응답일치/소유잔존0 PASS. 최초상태cold보장/최악지연분포아님. 모델만공유하며연구Dialogue/NLU·조직후보는매요청새로생성·라인종료시참조제거/조직정규식캐시정리.
+- 선택검증: ERP Python20 PASS(재사용/복구8·기존호환5·공통EMP2분포7),연구8 PASS(serve3·기존어댑터5). 자원정리수정후재사용8만추가PASS(중복합산안함). 합성fixture로동시BUSY/응답대응·timeout/늦은응답폐기·종료/잘못된응답·READYtimeout/복구상한/수명종료/child비밀제외확인. ERP서버/DB/grant/실제민감조회/학습/전체회귀/실브라우저없음; 실제브라우저해결판정보류.
+- 이번ERP파일: python/app/main.py, app/research_worker.py, tests/test_research_worker.py, tools/measure_reusable_worker.py 및기존STATUS/CHECKPOINT. 연구별도worker/serve선택테스트/기존문서변경. 기존ERP9·연구2로컬변경보존,이번변경만저장소별분리commit/push. Java인가/감사/revision/gate변경없음. 다음은별도승인후현재유효권한·정상로그인하에서실제패널질문/카드·회수/서버종료를통합검증. 과거CONFIG_ERROR·로그이전미확정502구분유지.

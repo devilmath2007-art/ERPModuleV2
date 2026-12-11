@@ -1,5 +1,7 @@
 import os
 import secrets
+import asyncio
+from contextlib import asynccontextmanager
 from typing import Annotated
 from uuid import UUID
 
@@ -37,7 +39,26 @@ async def authorize(x_internal_key: Annotated[str | None, Header()] = None):
         raise HTTPException(status_code=401, detail="UNAUTHORIZED")
 
 
-api = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+from app.research_worker import ResearchWorker, interpret_reusable
+
+
+@asynccontextmanager
+async def lifespan(app):
+    root, python = os.environ.get("ERP_CHATBOT_RESEARCH_ROOT"), os.environ.get("ERP_CHATBOT_PYTHON")
+    app.state.research_worker = None
+    worker = ResearchWorker(python, root) if root and python else None
+    try:
+        if worker:
+            await asyncio.to_thread(worker.start)
+            app.state.research_worker = worker
+        yield
+    finally:
+        if worker:
+            await asyncio.to_thread(worker.close)
+        app.state.research_worker = None
+
+
+api = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 
 
 @api.exception_handler(RequestValidationError)
@@ -48,6 +69,9 @@ async def validation_error(request, error):
 
 @api.get("/internal/health", dependencies=[Depends(authorize)])
 async def health():
+    worker = getattr(api.state, "research_worker", None)
+    if worker is not None and not worker.ready:
+        raise HTTPException(status_code=503, detail="INTERPRETATION_UNAVAILABLE")
     return {"status": "ready", "apiVersion": 1}
 
 
@@ -56,12 +80,12 @@ async def distribution(value: DistributionRequest):
     return distribute(value)
 
 
-from app.chatbot import InterpretRequest, interpret
+from app.chatbot import InterpretRequest
 
 
 @api.post("/internal/v1/chatbot/interpret", dependencies=[Depends(authorize)])
 def chatbot_interpret(value: InterpretRequest):
-    return interpret(value)
+    return interpret_reusable(value, getattr(api.state, "research_worker", None))
 
 
 class LimitedBody:
