@@ -1,5 +1,13 @@
 # 재사용 모듈 후보
 
+## 2026-12-14 자연어 직원·부서 조회 접점
+
+Emp3EmployeeReport.reportWindow는 기존 보고의 조회 기간만 전달하고 analysis는 기존 Emp3Analysis.report를 기간별 호출해 직원 추세/조직·모델별 연구 통계를 제공한다. 계산식 재작성 없이 기존 Policy/직원 행 필터/Audit/원천·설정 버전 확인을 사용한다. EmpCountChatbot의 서버 확정 ID·기간 문맥과 기존 React 메시지 이력/무효화를 재사용한다. 2026-12-14 8089 적용 및 지정 브라우저 시나리오 검증을 완료했다. 기획실 관련 조회는 실제 경영기획 (가상)으로 대체 검증했으며, 실제 제한 계정·기간 권한·권한 회수·감사 장애·동명이인·전체 HTTP 정밀 계측은 미검증이다. 상세 결과와 제한은 체크포인트 3단계를 따른다.
+
+## 2026-12-14 직원 종합 보고 조합
+
+emp3/Emp3EmployeeReport.java는 기존 Workspace·Service의 인가 조회/직원 조건 페이지, Analysis의 정확한 Decimal 직렬화, Evaluation의 preview, Insights의 contributionTrace를 조합한다. 기존 Entity/Repository·계산 엔진을 복제하지 않는다. EmpCountChatbot의 기존 세션/후보/revision·감사 경계를 통해서만 직원 보고에 연결하며 프런트의 메시지별 결과 이력/보안 무효화를 재사용한다. 범위·상한·실제 검증/8089 실행 및 감사 INSERT 승인은 [직원 보고 체크포인트](ERPModuleV2/stage-employee-report-2026-12-14/CHECKPOINT.md)에 기록했다.
+
 ## 2026-12-06 오프라인 EMP3 연구 모듈
 
 python/emp3_lab은 실제 재사용 가능한 신규 Python 모듈이다. 목적은 합성 기업/인사/시간/원가/성과/평가 생성, CSV 무결성/재현 검증, 허용된 Decimal 평가식/민감도 비교다. 의존성은 Python3.12 표준 라이브러리·로컬 metrics.json/schema.py뿐이며 DB/네트워크/키가 없다. 목적/명령/범위는 [모듈 README](../python/emp3_lab/README.md), DB 설계는 [DATABASE](emp3/DATABASE.md), 결과/설정은 [EXPERIMENTS](emp3/EXPERIMENTS.md)다. 사용법은 python 디렉터리에서 `python -m emp3_lab generate|validate|experiment`다. 기존 FastAPI와 분리되어 있고 자동 로딩/Oracle 적재/운영 HR 서비스를 제공하지 않는다.

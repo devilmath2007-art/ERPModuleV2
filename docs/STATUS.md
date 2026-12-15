@@ -1,5 +1,42 @@
 # 현재 상태
 
+## 2026-12-14 자연어 직원·부서 조회 3단계 — 8089 적용·실브라우저 검증 완료(제한 명시)
+
+- 격리 새 WAR bootWar(React build/sync/resources 포함) PASS, 8089 소유 서버만 정상 재시작. Java30176,검증Python17872(launcher20864)/8001. 기존8088 PID28724·8000 PID19656 그대로. 실행 WAR natural-v3, ddl-auto=none/sql.init=never·인증/Oracle 설정 유지. 원래 WAR 덮어쓰기/강제 종료 없음.
+- 실제 Edge 지정 직원3질문과 부서 단독/명단/통계·직원 후속추세 PASS. 기획실은 실제 미등록으로 안전 안내, 부서3건은 경영기획 (가상)/PLAN 대체 검증. E00032 정확 식별·전체 확대 없음, 명단4명→선택E00097 보고, E00001 MANAGER v1 네 분기 추세 표/연구·임시 구분. 카드 이력/새 대화 삭제/로그아웃·뒤로가기 비노출 PASS. 그래프 없음(표 제공).
+- 실검증 중 안내 '직접 소속 인원' 미인식과 FTE 제한이 새 질문 전환 확인을 가리는 원인 확인. 연구 nlu.py/erp_interpret.py 각1조건 보완, adapter 회귀2개 추가. Python 최종109 PASS/FAIL0/SKIP0(88+21). Java53·React26 기존 유효 PASS 재사용, 추가 Java/React 수정 없음. 새 대화 COUNT4명/재질문0·FTE 미지원·FTE→명단 전환/선택 보고 PASS.
+- Oracle 감사463→845(+382: EMP3 READ/SUCCESS379, AUTH로그인실패1/성공1/로그아웃1), 지정 요청 ID 대조·기존ID<=463의463건 보존. 승인된 기존 감사 INSERT 외 업무/스키마/권한 쓰기 없음. V1/기존 계산/학습자료·미커밋/미추적 보존. Git stage/commit/push 없음. 브라우저 최종 로그아웃/서버 정상 유지.
+- 내부 NLU31~277ms(지정 질문), UI 관측 상한7.1~15.3초는 도구·대기 포함이며 전체 HTTP 정확 지연 아님. 실제 제한 계정/기간·권한 회수·감사 장애·동명이인·전체 HTTP 정밀 계측 NOT TESTED(관련 Mock PASS 유지). 상세 결과/요청별 감사/수정/제한: docs/ERPModuleV2/stage-chatbot-natural-lookup-2026-12-14/CHECKPOINT.md 3단계.
+- 다음: 별도 승인 후 챗봇 달력 기간 UI에 기존 날짜 입력·query_period/인가·무효화 정책 재사용 가능. 이번 UI 추가 착수 없음, 적용·검증 후 중단.
+
+## 2026-12-14 자연어 직원·부서 조회 2단계 — 소스·비영속 검증 완료
+
+- 사번 단독/한글 조사·공백/이름 앞뒤 표현, 명시 직원 명단, 부서명 단독, 부서 평가 통계·직원 후속 추세를 기존 NLU/Dialogue/Java 서비스에 연결했다. 식별 실패는 비어 있지 않은 검색어로 유지해 전체 목록 확대를 막고, 동명이인은 기존 선택 정책을 유지한다. Dialogue 직원·의도 변경은 기존 전환 확인/예산을 사용한다. Java 선택 대기 중 새 질문은 NLU로 보내고, 확정 ID·조직·기준일·기간은 서버 세션에서만 유지/재인가하며 새 대상·초기화·로그아웃 시 오래된 문맥을 제거한다.
+- EMP_REPORT/EMP_LIST/EMP_TREND/DEPT_STATS 및 선택적 query_period 계약. 직원 평가는 기존 보고서 평가 영역, 명단은 한 명이어도 목록→선택 보고, 부서 통계/추세는 기존 Emp3Analysis.report만 조합한다. 원래 계산식·인가·감사·SSE는 변경하지 않았다. 지정 범위의 최신 평가 기간, 추세는 동일 종류 최근 최대6기간이며 연구용 임시/공식 평가를 구분한다.
+- 최종 선택 테스트: Java53 PASS/FAIL0/ERROR0/SKIP0(챗봇37/직원 보고12/직원 조건1/감사3), React26 PASS/FAIL0/SKIP0, Python107 PASS/FAIL0/SKIP0(기존 계약88/저장 모델 어댑터19). React 빌드 PASS(기존 chunk 경고). 지정7개 질문, 조사/이름/무효 식별자·전환·문맥·계약/빈 결과·권한/감사 차단·실제 Spring LogoutHandler의 Mock 세션 무효화·카드 보존/삭제 포함. 초기 회귀 실패는 원인 확인 후 수정했으며 최종 통과 결과만 집계했다.
+- 실제 브라우저/Oracle 데이터/실계정 권한 회수/실제 감사 장애는 NOT TESTED. 이번 Oracle 접속·실감사 INSERT·서버 시작/종료/재시작·WAR 교체·재학습·Git stage/commit/push 없음. 기존8088/8089/8000/8001에 새 소스를 적용하지 않았다. 기존 미커밋·미추적/백업 보존. [체크포인트](ERPModuleV2/stage-chatbot-natural-lookup-2026-12-14/CHECKPOINT.md). 다음은 별도 승인 후 격리된 빌드 적용 및 필요한 기존 감사 INSERT 승인을 받아 실브라우저 검증한다.
+
+## 2026-12-14 챗봇 '인원 정보' 오분류 수정 완료
+
+- 원인 재현 후 최소 수정: 저장 모델은 '인원 정보'를 EMP_COUNT로 분류했고 기존 직원 보고 규칙은 '직원 정보'만 교정했다. NLU에 인원 정보/직원 상세 정보 동의 표현을 보완하되 명시 COUNT·FTE는 제외했다. Java 직원 조회에만 질문의 명시 기준일을 유지하고, 선택/재질문/결과 반환 시 해당 날짜 권한 Scope를 재검사한다. COUNT·DEPT_LIST 날짜 계약, 보고 항목·계산식·React 운영 코드·모델/Dialogue/어댑터는 이번에 변경하지 않았다.
+- 선택 검증 최종 Java40·React23·Python103 PASS/FAIL0. 실패 테스트로 오분류 및 화면/질문 날짜 불일치 거부를 먼저 재현했다. 모호 조직 확인·FTE 기존 미지원·COUNT 유지·직원 선택·역사 권한 회수 차단·이전 카드 유지/인증 무효화 포함. 실제 권한 변경/감사 장애 주입은 NOT TESTED(Mock PASS).
+- 실제8089에서 '영업 가상 팀1 인원 정보, 2025-01-01' → 계산 기준 확인 없이 해당일 직원10명 목록 → 버튼으로 E00032 선택 → 같은 날짜 종합 보고 PASS. 화면 기준일2025-12-31은 유지됐으며 기존 질문/목록도 보존됐다. 기존8088/8000은 그대로, 소유·실행ID·경로·포트 대조 후 검증8089/8001만 정상 갱신했다. 빌드도 .runtime의 별도 WAR로 수행해 실행 중인 기존 WAR를 덮어쓰지 않았다.
+- 사용자 별도 승인된 기존 감사 INSERT만 사용:341→378건(+37), EMP3 READ SUCCESS34/AUTH LOGIN SUCCESS1/SECURITY ACCESS DENIED2. 업무·스키마·권한·기존 감사 UPDATE/DELETE 없음. 기존 미커밋/미추적 보존, stage/commit/push 없음. 이번 문제에서 종료, 부서 종합 보고 미착수. [체크포인트](ERPModuleV2/stage-personnel-info-fix-2026-12-14/CHECKPOINT.md).
+
+## 2026-12-14 EMP3 직원 종합 보고 1차 구현·실브라우저 확인 완료
+
+- 직원 이름/코드 해석→허용된 기준일 직접 소속 직원 후보→동명이인/복수 직원 목록·선택→직원 종합 보고를 연결했다. 기존 Python NLU/Dialogue·저장 모델, Java Workspace/Service/Analysis/Evaluation/Insights와 기존 결과 이력을 재사용. 새 Entity/Repository·계산식/권한 정책 변경·재학습 없음. 연도 시작~기준일까지의 평가/성과, 완결 월 보수 효율 기간을 명시하고 임시/확정·실제/기본/추정/누락을 구분한다.
+- 자동 선택 검증: Java 39 PASS/0 FAIL/0 ERROR/0 SKIP, React 23 PASS/0 FAIL(이전 21 포함), 연구 어댑터13·기존 대화 계약88 PASS. WAR/React 빌드 PASS(기존 chunk 경고). 권한 없는 섹션/금융 모델 차단·직원 조건 바인딩·감사 실패/후보 변경/권한 회수/원천 변경·확인 예산3·COUNT/DEPT_LIST·결과 이력 확인. 실제 권한 변경/감사 장애 주입은 NOT TESTED, Mock 검증과 구분.
+- 실제 정상 계정·Oracle EMP3 합성 데이터로 E00001/E00051/E00002 보고와 직원 목록→코드 선택을 확인. 최종 빌드에서 이름으로 E00001 보고·관측 원천 및 COUNT→DEPT_LIST 카드 누적 PASS. 원래 8088 관리 정상 종료 시간 초과/종료 스레드 부재로 강제 종료하지 않고 직접 만든 종료 요청을 철회. 원래8088/8000 보존, 별도 loopback8089/8001·별도 세션 쿠키/실제 기존 권한·감사로 검증. 8089 최종 인스턴스는 사용자 재확인용 실행 중.
+- 사용자가 이번 실브라우저 검증에 필요한 기존 감사 INSERT만 명시 승인. 읽기 전용 전후 집계185→334(+149): EMP3 READ SUCCESS145, AUTH LOGIN SUCCESS2, SECURITY ACCESS DENIED2. 기존 감사 수정/삭제·업무 데이터/스키마/권한 변경 없음. 실제 권한 회수/인증 변경은 자동 모의 검증이며 실계정 변경 없음.
+- 로컬 저장만, commit/push 없음. 기존 미커밋·미추적 보존. 부서 종합 보고 미착수. 다음 최소 작업은 별도 승인 하에 원래8088의 정상 종료 문제를 확인한 뒤 같은 빌드로 안전하게 갱신하는 것. [체크포인트](ERPModuleV2/stage-employee-report-2026-12-14/CHECKPOINT.md).
+
+## 2026-12-14 EMP3 챗봇 이전 조회 결과 유지 완료
+
+- 승인 범위: 같은 대화의 COUNT·DEPT_LIST 성공 결과를 assistant 메시지에 연결해 시간순으로 표시. front/src/emp3/countConversation.js·EmpCountChatbot.jsx 최소 변경, 기존 두 대화 테스트 파일에 회귀 보강. 서버 API/계산/권한 정책 변경 없음, 영구 저장 없음.
+- 선택 자동 검증: countConversation.test.cjs·countChatbot.test.cjs·emp3-state.test.cjs 최종 21 PASS / 0 FAIL / 0 SKIP. COUNT→COUNT/DEPT_LIST/확인 질문/UNSUPPORTED, 누적 카드 순서·보존, 초기화·401/403·권한/인증 이벤트 삭제, 늦은 응답 차단 확인. 실제 브라우저/실계정 로그아웃·권한 회수는 NOT TESTED. 빌드/전체 테스트/Oracle 접속/서버 재시작 없음.
+- 로컬 저장만 완료. 기존 미추적 파일 보존, stage/commit/push 없음(기준 HEAD 1c6c238). 이번 단계 종료. 직원 명단·종합 보고는 미착수이며 별도 승인 필요. [체크포인트](ERPModuleV2/stage-chatbot-history-2026-12-14/CHECKPOINT.md).
+
 ## 2026-12-11 I02-17 EMP3 DEPT_LIST 계약 구현·선택 검증 PASS
 
 - 기준ERP0b8ab00/연구5b54600의현재작업트리. 사용자의미커밋AGENTS/OPERATOR접근·DEVELOPER조회정책/실행관리·진단·테스트/백업·zip등을보존하고정책파일은수정하지않음. 기존공통진입·HR_PROFILE_READ/asOf·후보버전/revision/예산3/재인가·감사경로재사용. 기존/api/dept·DeptService연결없음.

@@ -22,6 +22,7 @@ public class EmpCountChatbot {
     private final Emp3Workspace workspace;
     private final AnalyticsClient python;
     private final boolean enabled;
+    @org.springframework.beans.factory.annotation.Autowired private Emp3EmployeeReport employeeReports;
     private static final String SESSION = "I01_COUNT";
 
     public EmpCountChatbot(
@@ -40,8 +41,9 @@ public class EmpCountChatbot {
             String dataset,
             LocalDate asOf,
             String message,
-            long revision
-    ) {}
+            long revision,
+            String employeeId
+    ) {public Request(String dataset,LocalDate asOf,String message,long revision){this(dataset,asOf,message,revision,null);}}
 
     static final class State {
         final String owner, dataset, version = UUID.randomUUID().toString();
@@ -50,6 +52,14 @@ public class EmpCountChatbot {
         final List<Map<String, String>> organizations;
         final List<String> messages = new ArrayList<>();
         long revision;
+        List<Map<String,Object>> employeeChoices=List.of();
+        String employeeOrg="",employeeQuery="";
+        LocalDate employeeAsOf;
+        Emp3Policy.Scope employeeScope;
+        String employeeIntent="EMP_REPORT",lastEmployee="",lastOrg="";
+        LocalDate employeeStart,employeeEnd,lastAt,lastStart,lastEnd;
+        int employeeQuestions;
+        int employeeInterpretationBudget;
 
         State(
                 String owner,
@@ -202,6 +212,20 @@ public class EmpCountChatbot {
             throw new ResponseStatusException(UNPROCESSABLE_ENTITY, "Turn limit");
         }
 
+        if(state.employeeQuestions+state.employeeInterpretationBudget>3){finish(state,request.message(),session);return Map.of("status","CLARIFICATION_LIMIT","revision",state.revision,"message","직원 확인 한도에 도달했습니다. 새 대화를 시작해 주세요.");}
+        if(request.employeeId()!=null||!state.employeeChoices.isEmpty()){
+            String selection=request.employeeId()!=null?request.employeeId():request.message().trim();
+            var matches=state.employeeChoices.stream().filter(e->selection.equals(e.get("id"))||selection.equals(e.get("code"))).toList();
+            if(request.employeeId()!=null&&matches.size()!=1)throw new AccessDeniedException("Invalid employee selection");
+            if(!state.employeeChoices.isEmpty()&&!state.employeeScope.equals(policy.require(state.dataset,"HR_PROFILE_READ",state.employeeAsOf,state.employeeAsOf.plusDays(1))))throw new AccessDeniedException("Employee date scope changed");
+            if(matches.size()==1){
+                var current=employeeReports.candidates(state.dataset,state.employeeAsOf,state.employeeOrg,state.employeeQuery);
+                if(!current.equals(state.employeeChoices)){session.removeAttribute(SESSION);throw new ResponseStatusException(CONFLICT,"Employee candidates changed");}
+                return employeeResult(state,session,request.message(),matches.getFirst().get("id").toString(),state.employeeOrg,state.employeeAsOf,state.employeeStart,state.employeeEnd,state.employeeIntent,state.employeeScope);
+            }
+
+        }
+
         var messages = new ArrayList<>(state.messages);
         messages.add(request.message());
 
@@ -232,7 +256,14 @@ public class EmpCountChatbot {
 
         String status = value.get("status").asText();
 
+        if(!state.employeeChoices.isEmpty()&&Set.of("TARGET_UNRESOLVED","WELCOME").contains(status)&&strings(value.get("operations")).isEmpty()){
+            if(!state.employeeScope.equals(policy.require(state.dataset,"HR_PROFILE_READ",state.employeeAsOf,state.employeeAsOf.plusDays(1))))throw new AccessDeniedException("Employee scope changed");
+            state.employeeQuestions++;boolean limit=state.employeeQuestions+state.employeeInterpretationBudget>3;if(limit)state.employeeChoices=List.of();
+            finish(state,request.message(),session);
+            return Map.of("status",limit?"CLARIFICATION_LIMIT":"EMPLOYEE_LIST_RESULT","revision",state.revision,"dataset",state.dataset,"asOf",state.employeeAsOf,"employees",state.employeeChoices,"complete",true,"message",limit?"직원 확인 한도에 도달했습니다. 새 대화를 시작해 주세요.":"목록에서 직원을 선택하거나 직원 코드를 입력해 주세요.");
+        }
         if (!status.equals("ANALYSIS_READY")) {
+            if(!Set.of("ASK_SWITCH_CONFIRMATION","RESUME_PREVIOUS").contains(status)){state.lastEmployee="";state.lastOrg="";state.lastAt=null;state.lastStart=null;state.lastEnd=null;state.employeeChoices=List.of();}
             finish(state, request.message(), session);
             return Map.of(
                     "status", status,
@@ -240,8 +271,46 @@ public class EmpCountChatbot {
                     "budget_used", value.get("budget_used").asInt(),
                     "max_clarifications", 3,
                     "missing_required", strings(value.get("missing_required")),
-                    "message", value.get("message").asText()
+                    "message", value.get("message").asText().replace("HEADCOUNT","직접 소속 인원").replace("COUNT","인원 조회").replace("LIST","목록 조회")
             );
+        }
+
+        if(Set.of("EMP_REPORT","EMP_LIST","EMP_TREND","DEPT_STATS").contains(value.path("intent").asText())){
+            String intent=value.path("intent").asText();
+            if(!strings(value.get("operations")).equals(List.of("LIST"))||!strings(value.get("measures")).isEmpty()||!strings(value.get("missing_required")).isEmpty()||value.get("organizations").size()>1)throw new ResponseStatusException(BAD_GATEWAY,"Invalid lookup interpretation");
+            String query=value.get("employee_query").asText();boolean follow=query.equals("@CURRENT")&&(!intent.equals("DEPT_STATS")||value.get("organizations").isEmpty());
+            LocalDate reportAt=value.get("as_of").isNull()?(follow&&state.lastAt!=null?state.lastAt:state.asOf):LocalDate.parse(value.get("as_of").asText());
+            var reportAccess=policy.require(state.dataset,"HR_PROFILE_READ",reportAt,reportAt.plusDays(1));
+            LocalDate from=null,to=null;
+            if(value.has("query_period")){var dates=strings(value.get("query_period"));if(dates.size()!=2)throw new ResponseStatusException(BAD_GATEWAY,"Invalid query period");from=LocalDate.parse(dates.get(0));to=LocalDate.parse(dates.get(1));Emp3Service.window(from,to);if(to.isAfter(reportAt.plusDays(1)))throw new IllegalArgumentException("Query period exceeds reference date");}
+            else if(follow&&value.get("organizations").isEmpty()&&(value.get("as_of").isNull()||reportAt.equals(state.lastAt))){from=state.lastStart;to=state.lastEnd;}
+            String selectedOrg="";
+            if(!value.get("organizations").isEmpty()){
+                var selected=value.get("organizations").get(0);
+                if(selected.size()!=2||!state.dataset.equals(selected.path("dataset").asText())||!access.organizations().contains(selected.path("id").asText())||!reportAccess.organizations().contains(selected.path("id").asText()))throw new AccessDeniedException("Invalid organization");
+                selectedOrg=selected.path("id").asText();
+            }
+            if(follow){
+                if(intent.equals("DEPT_STATS"))selectedOrg=state.lastOrg;
+                else {query=state.lastEmployee;if(selectedOrg.isEmpty())selectedOrg=state.lastOrg;}
+                if((intent.equals("DEPT_STATS")?selectedOrg:query).isEmpty()){finish(state,request.message(),session);return Map.of("status","TARGET_UNRESOLVED","revision",state.revision,"message","먼저 조회할 직원 또는 부서를 확정해 주세요.");}
+            }else{state.lastEmployee="";state.lastOrg="";state.lastAt=null;state.lastStart=null;state.lastEnd=null;}
+            if(intent.equals("DEPT_STATS")){
+                if(selectedOrg.isEmpty())throw new AccessDeniedException("Select an authorized organization");
+                var result=employeeReports.analysis(state.dataset,reportAt,"",selectedOrg,from==null?reportAt.withDayOfYear(1):from,to==null?reportAt.plusDays(1):to,false);
+                if(!reportAccess.equals(policy.require(state.dataset,"HR_PROFILE_READ",reportAt,reportAt.plusDays(1))))throw new AccessDeniedException("Organization scope changed");
+                remember(state,"",selectedOrg,reportAt,from,to);state.employeeChoices=List.of();finish(state,request.message(),session);
+                return Map.of("status","EMP3_ANALYSIS_RESULT","revision",state.revision,"analysis",result);
+            }
+            var candidates=employeeReports.candidates(state.dataset,reportAt,selectedOrg,query);
+            if(!reportAccess.equals(policy.require(state.dataset,"HR_PROFILE_READ",reportAt,reportAt.plusDays(1))))throw new AccessDeniedException("Employee date scope changed");
+            if(!access.equals(policy.require(state.dataset,"HR_PROFILE_READ",state.asOf,end)))throw new AccessDeniedException("Employee scope changed");
+            if(candidates.size()==1&&!intent.equals("EMP_LIST"))return employeeResult(state,session,request.message(),candidates.getFirst().get("id").toString(),selectedOrg,reportAt,from,to,intent,reportAccess);
+            state.employeeQuestions=1;state.employeeInterpretationBudget=value.get("budget_used").asInt();
+            if(state.employeeQuestions+state.employeeInterpretationBudget>3){state.employeeChoices=List.of();finish(state,request.message(),session);return Map.of("status","CLARIFICATION_LIMIT","revision",state.revision,"message","직원 확인 한도에 도달했습니다. 새 대화를 시작해 주세요.");}
+            state.employeeChoices=List.copyOf(candidates);state.employeeOrg=selectedOrg;state.employeeQuery=query;state.employeeAsOf=reportAt;state.employeeScope=reportAccess;state.employeeStart=from;state.employeeEnd=to;state.employeeIntent=intent.equals("EMP_LIST")?"EMP_REPORT":intent;
+            finish(state,request.message(),session);
+            return Map.of("status","EMPLOYEE_LIST_RESULT","revision",state.revision,"dataset",state.dataset,"asOf",reportAt,"employees",candidates,"complete",true,"message",candidates.isEmpty()?"해당 조건의 조회 가능한 직원 자료가 없습니다.":"보고할 직원을 선택해 주세요. 직원 코드로 답해도 됩니다.");
         }
 
         if ("DEPT_LIST".equals(value.path("intent").asText())) {
@@ -285,6 +354,7 @@ public class EmpCountChatbot {
             if (requestedId != null && organizations.size() != 1) {
                 throw new AccessDeniedException("I02 denied");
             }
+            remember(state,"",requestedId==null?"":requestedId,state.asOf,null,null);state.employeeChoices=List.of();
             finish(state, request.message(), session);
             return Map.of("status", "DEPT_LIST_RESULT", "revision", state.revision,
                     "dataset", state.dataset, "asOf", state.asOf, "organizations", organizations,
@@ -354,6 +424,7 @@ public class EmpCountChatbot {
             throw new AccessDeniedException("I01 scope changed");
         }
 
+        remember(state,"",orgId,state.asOf,null,null);state.employeeChoices=List.of();
         finish(state, request.message(), session);
 
         return Map.of(
@@ -365,6 +436,19 @@ public class EmpCountChatbot {
                 "countBasis", "허용 범위 내 기준일 재직자·직접 주 소속 인원(중복 제외)",
                 "synthetic", state.dataset.startsWith("SYN-")
         );
+    }
+
+    static void remember(State state,String employee,String org,LocalDate at,LocalDate from,LocalDate to){
+        state.lastEmployee=employee;state.lastOrg=org;state.lastAt=at;state.lastStart=from==null?at.withDayOfYear(1):from;state.lastEnd=to==null?at.plusDays(1):to;
+    }
+    Map<String,Object> employeeResult(State state,HttpSession session,String message,String employee,String org,LocalDate at,LocalDate from,LocalDate to,String intent,Emp3Policy.Scope scope){
+        Map<String,Object> result;
+        if(intent.equals("EMP_TREND"))result=employeeReports.analysis(state.dataset,at,employee,org,from==null?at.withDayOfYear(1):from,to==null?at.plusDays(1):to,true);
+        else result=from==null?employeeReports.report(state.dataset,at,employee):employeeReports.reportWindow(state.dataset,at,employee,from,to);
+        if(!scope.equals(service.policy().require(state.dataset,"HR_PROFILE_READ",at,at.plusDays(1))))throw new AccessDeniedException("Employee scope changed");
+        if(org.isEmpty()&&result.get("employee") instanceof Map<?,?> profile&&profile.get("orgId") instanceof String id)org=id;
+        remember(state,employee,org,at,from,to);state.employeeChoices=List.of();state.employeeQuestions=0;state.employeeInterpretationBudget=0;finish(state,message,session);
+        return Map.of("status",intent.equals("EMP_TREND")?"EMP3_ANALYSIS_RESULT":"EMPLOYEE_REPORT_RESULT","revision",state.revision,intent.equals("EMP_TREND")?"analysis":"report",result);
     }
 
     static void finish(
@@ -406,9 +490,12 @@ public class EmpCountChatbot {
                 "budget_used", "max_clarifications", "gate_allowed"
         );
 
+        boolean lookup=value!=null&&Set.of("EMP_REPORT","EMP_LIST","EMP_TREND","DEPT_STATS").contains(value.path("intent").asText());
         if (value == null
                 || !value.isObject()
-                || value.size() != fields.size()
+                || value.size() != fields.size() + (lookup?1:0) + (lookup&&value.has("query_period")?1:0)
+                || (lookup&&(!value.path("employee_query").isString()||value.path("employee_query").asText().length()>200))
+                || (lookup&&value.has("query_period")&&(!value.path("query_period").isArray()||value.path("query_period").size()!=2||!value.path("query_period").get(0).isString()||!value.path("query_period").get(1).isString()))
                 || !fields.stream().allMatch(value::has)
                 || !value.path("apiVersion").isIntegralNumber()
                 || value.path("apiVersion").asInt() != 1

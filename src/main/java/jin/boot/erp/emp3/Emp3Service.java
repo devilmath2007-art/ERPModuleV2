@@ -45,12 +45,17 @@ public class Emp3Service {
         String period=List.of(r.columns()).contains("PERIOD_ID")?"T.PERIOD_ID":r.owner().equals("APPRAISAL_ID")?"(SELECT A.PERIOD_ID FROM E3_APPRAISAL A WHERE A.DATASET_ID=T.DATASET_ID AND A.ID=T.APPRAISAL_ID)":r.table().equals("E3_CONTRIBUTION")?"(SELECT O.PERIOD_ID FROM E3_OUTCOME O WHERE O.DATASET_ID=T.DATASET_ID AND O.ID=T.OUTCOME_ID)":null;
         if(period!=null){sql+=" AND EXISTS (SELECT 1 FROM E3_PERIOD P WHERE P.DATASET_ID=T.DATASET_ID AND P.ID="+period+" AND P.START_ON>=? AND P.END_ON<=?)";args.add(java.sql.Date.valueOf(start));args.add(java.sql.Date.valueOf(end));}return new Filter(sql,args);
     }
-    public Map<String,Object> list(String dataset,String resource,LocalDate start,LocalDate end,String after,int limit){
+    public Map<String,Object> list(String dataset,String resource,LocalDate start,LocalDate end,String after,int limit){return listEmployee(dataset,resource,start,end,after,limit,"");}
+    public Map<String,Object> listEmployee(String dataset,String resource,LocalDate start,LocalDate end,String after,int limit,String employee){
         id(dataset);window(start,end);if(limit<1||limit>100)throw new IllegalArgumentException("Page limit 1..100");if(after!=null&&!after.isEmpty())id(after);
         var r=Emp3Catalog.get(resource);var scope=policy.require(dataset,r.capability(),start,end);var f=filter(dataset,r,scope,start,end);
         var snapshots=new LinkedHashMap<String,Emp3Policy.Scope>();snapshots.put(r.capability(),scope);
         var args=new ArrayList<Object>();args.add(dataset);args.add(after==null?" ":after.isEmpty()?" ":after);args.addAll(f.args());
         var time=temporal(r,start,end);String temporal=time.sql();args.addAll(time.args());
+        if(!employee.isEmpty()){
+            id(employee);String column=r.owner().equals("EMPLOYEE_ID")?"T.EMPLOYEE_ID":r.owner().equals("APPRAISAL_ID")?"(SELECT A.EMPLOYEE_ID FROM E3_APPRAISAL A WHERE A.DATASET_ID=T.DATASET_ID AND A.ID=T.APPRAISAL_ID)":resource.equals("employee")?"T.ID":null;
+            if(column==null)throw new IllegalArgumentException("Employee-owned resource required");temporal+=" AND "+column+"=?";args.add(employee);
+        }
         if(resource.equals("observation"))temporal+=" AND EXISTS (SELECT 1 FROM E3_METRIC M WHERE M.DATASET_ID=T.DATASET_ID AND M.ID=T.METRIC_ID AND M.CALC_TYPE<>'ECONOMIC' AND M.SENSITIVITY NOT IN ('COMPENSATION','LABOR_COST'))";
         if(resource.equals("calc_result")){for(String extra:List.of("LABOR_COST_READ","COMPENSATION_READ")){var extraScope=policy.require(dataset,extra,start,end);snapshots.put(extra,extraScope);var extraFilter=filter(dataset,r,extraScope,start,end);temporal+=" AND "+extraFilter.sql();args.addAll(extraFilter.args());}}
         String calculationMeta=resource.equals("calc_result")?",(SELECT C.RUN_KIND FROM E3_CALC_RUN C WHERE C.DATASET_ID=T.DATASET_ID AND C.ID=T.RUN_ID) AS RUN_KIND,(SELECT A.STATUS FROM E3_APPRAISAL A WHERE A.DATASET_ID=T.DATASET_ID AND A.ID=T.APPRAISAL_ID) AS APPRAISAL_STATE":"";

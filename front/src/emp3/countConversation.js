@@ -35,16 +35,24 @@ export function createConversation(api,publish){
      if(!valid)throw Error('Invalid department list response');
     }
 
+    if(data.status==='EMPLOYEE_LIST_RESULT'&&(!Array.isArray(data.employees)||data.employees.length>500||data.complete!==true||!data.employees.every(e=>typeof e.id==='string'&&typeof e.name==='string'&&typeof e.code==='string')))throw Error('Invalid employee list');
+    if(data.status==='EMPLOYEE_REPORT_RESULT'&&(!data.report||typeof data.report.employee?.id!=='string'||!Array.isArray(data.report.evaluations)||!Array.isArray(data.report.observations)||!Array.isArray(data.report.compensation)||!data.report.permissions))throw Error('Invalid employee report');
+    if(data.status==='EMP3_ANALYSIS_RESULT'){
+     const a=data.analysis;
+     if(!a||a.complete!==true||a.researchOnly!==true||typeof a.dataset!=='string'||typeof a.asOf!=='string'||!Array.isArray(a.frames)||a.frames.length>6||!a.frames.every(f=>typeof f.period==='string'&&typeof f.start==='string'&&typeof f.end==='string'&&Array.isArray(f.rows)&&Array.isArray(f.groups)))throw Error('Invalid analysis response');
+    }
+    const isEmployee=['EMPLOYEE_LIST_RESULT','EMPLOYEE_REPORT_RESULT','EMP3_ANALYSIS_RESULT'].includes(data.status);
     const isCount=data.status==='COUNT_RESULT';
     const isDeptList=data.status==='DEPT_LIST_RESULT';
     update({
      revision:data.revision,
-     result:isCount||isDeptList?data:null,
+     result:isCount||isDeptList||isEmployee?data:null,
      messages:[...state.messages,{
       role:'assistant',
+      result:isCount||isDeptList||isEmployee?data:null,
       text:isCount?'직원 수 조회가 완료됐습니다.'
        :isDeptList?'부서 목록 조회가 완료됐습니다.'
-       :data.message||`처리 상태: ${data.status}`
+       :data.message||(data.status==='EMPLOYEE_REPORT_RESULT'?'직원 종합 보고를 조회했습니다.':data.status==='EMP3_ANALYSIS_RESULT'?'평가 분석을 조회했습니다.':data.status==='UNSUPPORTED'?'현재 지원하지 않는 질문입니다.':'질문 조건을 확인해 주세요.')
      }],
      budget:data.budget_used,
      maxBudget:data.max_clarifications

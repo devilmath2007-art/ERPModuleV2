@@ -8,6 +8,43 @@ async function fixture(){const {createConversation}=await modulePromise;const ca
 }
 const body={dataset:'SYN-fixture',asOf:'2025-12-31',message:'직원 수'};
 const result={status:'COUNT_RESULT',revision:2,organization:'서버 조직',asOf:'2025-12-31',headcount:77,countBasis:'서버 인원 정의',synthetic:true};
+const departmentResult={status:'DEPT_LIST_RESULT',dataset:'SYN-fixture',asOf:'2025-12-31',organizationScope:'AUTHORIZED',includeDescendants:false,complete:true,organizations:[{id:'D01',name:'영업부'}]};
+async function complete(s,data){const turn=s.client.send(body);s.calls.at(-1).resolve({data:{...data,revision:s.calls.at(-1).body.revision+1}});assert.equal(await turn,true);}
+for(const next of [{...result,headcount:88},departmentResult,{status:'CLARIFICATION_REQUIRED',message:'기준일 확인'},{status:'UNSUPPORTED'}]){
+ test(`COUNT -> ${next.status} preserves the original result`,async()=>{
+  const s=await fixture();await s.start();await complete(s,result);const first=s.view.messages[1];
+  await complete(s,next);assert.equal(s.view.messages[1],first);assert.equal(first.result.headcount,77);
+  assert.equal(s.view.messages.length,4);
+  assert.equal(s.view.messages[3].result?.status??null,['COUNT_RESULT','DEPT_LIST_RESULT'].includes(next.status)?next.status:null);
+ });
+}
+test('successful cards remain attached to their replies through counts, lists and non-result replies',async()=>{
+ const s=await fixture();await s.start();
+ await complete(s,{...result,headcount:77});
+ const first=s.view.messages[1];
+ const pending=s.client.send(body);
+ assert.equal(s.view.messages[1],first);assert.equal(first.result.headcount,77);
+ s.calls.at(-1).resolve({data:{...result,headcount:88,revision:2}});await pending;
+ await complete(s,departmentResult);
+ await complete(s,{status:'CLARIFICATION_REQUIRED',message:'기준일 확인'});
+ await complete(s,{status:'UNSUPPORTED'});
+ assert.deepEqual(s.view.messages.filter(m=>m.result).map(m=>m.result.status),['COUNT_RESULT','COUNT_RESULT','DEPT_LIST_RESULT']);
+ assert.deepEqual(s.view.messages.filter(m=>m.result?.status==='COUNT_RESULT').map(m=>m.result.headcount),[77,88]);
+ assert.deepEqual(s.view.messages.map(m=>m.role),Array.from({length:5},()=>['user','assistant']).flat());
+ assert.equal(s.view.messages[1],first);assert.equal(s.view.messages[5].result.organizations[0].name,'영업부');
+ assert.equal(s.view.messages[7].result,null);assert.equal(s.view.messages[9].result,null);
+});
+test('reset, invalidation and authorization failures remove all accumulated result cards',async()=>{
+ for(const action of ['reset','invalidate',401,403]){
+  const s=await fixture();await s.start();await complete(s,result);await complete(s,departmentResult);
+  assert.equal(s.view.messages.filter(m=>m.result).length,2);
+  if(action==='reset')await s.start();
+  else if(action==='invalidate')s.client.invalidate();
+  else{const turn=s.client.send(body);s.calls.at(-1).reject({response:{status:action}});await turn;}
+  assert.deepEqual(s.view.messages,[]);assert.equal(s.view.result,null);
+  assert.equal(s.view.needsReset,action!=='reset');
+ }
+});
 test('clarification, server revision and count response; duplicate submission suppressed',async()=>{
  const s=await fixture();await s.start();const first=s.client.send(body);assert.equal(await s.client.send(body),false);assert.equal(s.calls.length,1);
  s.calls[0].resolve({data:{status:'CLARIFICATION_REQUIRED',revision:1,message:'계산 기준 확인',budget_used:1,max_clarifications:3}});await first;
@@ -75,4 +112,21 @@ test('department list response, empty list, and invalid response',async()=>{
  s.client.invalidate();
  assert.equal(s.view.result,null);
  assert.equal(s.view.needsReset,true);
+});
+
+test('employee results append to count history and are cleared on authorization failure',async()=>{
+ const s=await fixture();await s.start();await complete(s,result);
+ const employee={id:'E1',name:'김철수',code:'SYN-E1'};
+ await complete(s,{status:'EMPLOYEE_LIST_RESULT',employees:[employee],complete:true});
+ await complete(s,{status:'EMPLOYEE_REPORT_RESULT',report:{employee,evaluations:[],observations:[],compensation:[],permissions:{}}});
+ assert.deepEqual(s.view.messages.filter(m=>m.result).map(m=>m.result.status),['COUNT_RESULT','EMPLOYEE_LIST_RESULT','EMPLOYEE_REPORT_RESULT']);
+ const turn=s.client.send(body);s.calls.at(-1).reject({response:{status:403}});await turn;assert.deepEqual(s.view.messages,[]);
+});
+
+const analysisResult={status:'EMP3_ANALYSIS_RESULT',analysis:{dataset:'SYN-fixture',asOf:'2025-12-31',start:'2025-01-01',end:'2026-01-01',employee:'E1',organization:'',complete:true,researchOnly:true,frames:[{period:'Q1',start:'2025-01-01',end:'2025-04-01',rows:[],groups:[]}]}};
+test('analysis contract appends history and all results clear on auth failure',async()=>{
+ for(const code of [401,403]){const s=await fixture();await s.start();await complete(s,result);await complete(s,analysisResult);assert.equal(s.view.messages[1].result.headcount,77);assert.equal(s.view.messages[3].result.analysis.frames[0].period,'Q1');const turn=s.client.send(body);s.calls.at(-1).reject({response:{status:code}});await turn;assert.deepEqual(s.view.messages,[]);}
+});
+test('malformed or partial analysis is never accepted as complete',async()=>{
+ const s=await fixture();await s.start();const turn=s.client.send(body);s.calls.at(-1).resolve({data:{...analysisResult,revision:1,analysis:{...analysisResult.analysis,complete:false}}});assert.equal(await turn,false);assert.equal(s.view.messages.some(m=>m.result),false);
 });

@@ -1,6 +1,7 @@
 package jin.boot.erp.emp3;
 
 import jin.boot.erp.analytics.AnalyticsClient;
+import org.springframework.test.util.ReflectionTestUtils;
 import java.time.*;import java.util.*;
 import org.junit.jupiter.api.*;
 import org.springframework.mock.web.MockHttpSession;
@@ -38,6 +39,107 @@ class EmpCountChatbotTest {
         var answer=new HashMap<String,Object>();answer.putAll(Map.of("apiVersion",1,"requestId",payload.get("requestId"),"dataset",ds,"candidateVersion",payload.get("candidateVersion"),
                 "status","ANALYSIS_READY","intent","EMP_COUNT","operations",List.of("COUNT"),"as_of",at.toString(),"measures",List.of("HEADCOUNT"),"message","fixture"));
         answer.putAll(Map.of("organizations",List.of(Map.of("dataset",ds,"id",org)),"missing_required",List.of(),"budget_used",1,"max_clarifications",3,"gate_allowed",false));return answer;
+    }
+    Emp3EmployeeReport reports(){
+        var reports=mock(Emp3EmployeeReport.class);ReflectionTestUtils.setField(controller,"employeeReports",reports);
+        doAnswer(call->{var value=answer(call.getArgument(0));value.put("intent","EMP_REPORT");value.put("operations",List.of("LIST"));value.put("measures",List.of());value.put("as_of",null);value.put("employee_query","김철수");var inputs=(List<?>)((Map<?,?>)call.getArgument(0)).get("messages");if(Set.of("모르겠음","다시").contains(inputs.getLast())){value.put("status","TARGET_UNRESOLVED");value.put("operations",List.of());}return mapper.valueToTree(value);}).when(python).interpret(anyMap());return reports;
+    }
+    Map<String,Object> employee(String id){return Map.of("id",id,"code","SYN-"+id,"name","김철수","organization","영업부");}
+    @Test void personnelInformationUsesExplicitDateForListAndSelectedReport(){
+        var reports=reports();var date=LocalDate.parse("2025-01-01");when(policy.require(ds,"HR_PROFILE_READ",date,date.plusDays(1))).thenReturn(scope);
+        doAnswer(call->{var value=answer(call.getArgument(0));value.put("intent","EMP_REPORT");value.put("operations",List.of("LIST"));value.put("measures",List.of());value.put("as_of",date.toString());value.put("employee_query","");value.put("budget_used",0);var inputs=(List<?>)((Map<?,?>)call.getArgument(0)).get("messages");if("모르겠음".equals(inputs.getLast())){value.put("status","TARGET_UNRESOLVED");value.put("operations",List.of());}return mapper.valueToTree(value);}).when(python).interpret(anyMap());
+        when(reports.candidates(ds,date,org,"")).thenReturn(List.of(employee("E1"),employee("E2")));when(reports.report(ds,date,"E1")).thenReturn(Map.of("employee",employee("E1"),"asOf",date.toString()));
+        var listed=(Map<?,?>)controller.turn(new EmpCountChatbot.Request(ds,at,"영업 가상 팀1 인원 정보, 2025-01-01",0),session).getBody();
+        assertThat(listed.get("status")).isEqualTo("EMPLOYEE_LIST_RESULT");assertThat(listed.get("asOf")).isEqualTo(date);
+        var retry=(Map<?,?>)controller.turn(new EmpCountChatbot.Request(ds,at,"모르겠음",1),session).getBody();assertThat(retry.get("asOf")).isEqualTo(date);
+        var selected=(Map<?,?>)controller.turn(new EmpCountChatbot.Request(ds,at,"직원 선택",2,"E1"),session).getBody();assertThat(selected.get("status")).isEqualTo("EMPLOYEE_REPORT_RESULT");
+        verify(reports).report(ds,date,"E1");verify(reports,never()).report(ds,at,"E1");verify(python,times(2)).interpret(anyMap());
+        controller.reset(session);controller.turn(new EmpCountChatbot.Request(ds,at,"영업 가상 팀1 인원 정보, 2025-01-01",0),session);
+        when(policy.require(ds,"HR_PROFILE_READ",date,date.plusDays(1))).thenThrow(new AccessDeniedException("Historical grant revoked"));
+        assertThatThrownBy(()->controller.turn(new EmpCountChatbot.Request(ds,at,"직원 선택",1,"E1"),session)).isInstanceOf(AccessDeniedException.class);assertThat(session.getAttribute("I01_COUNT")).isNull();verify(reports,times(1)).report(ds,date,"E1");
+    }
+    void lookup(String intent,String query,boolean organization,List<String> period){
+        doAnswer(call->{var v=answer(call.getArgument(0));v.put("intent",intent);v.put("operations",List.of("LIST"));v.put("measures",List.of());v.put("employee_query",query);v.put("as_of",null);v.put("budget_used",0);if(!organization)v.put("organizations",List.of());if(period!=null)v.put("query_period",period);return mapper.valueToTree(v);}).when(python).interpret(anyMap());
+    }
+    @Test void explicitRosterRemainsAListEvenForOneEmployeeAndSelectionReusesReport(){
+        var r=reports();lookup("EMP_LIST","",true,null);when(r.candidates(ds,at,org,"")).thenReturn(List.of(employee("E1")));when(r.report(ds,at,"E1")).thenReturn(Map.of("employee",employee("E1")));
+        assertThat(((Map<?,?>)controller.turn(request(0),session).getBody()).get("status")).isEqualTo("EMPLOYEE_LIST_RESULT");verify(r,never()).report(anyString(),any(),anyString());
+        assertThat(((Map<?,?>)controller.turn(new EmpCountChatbot.Request(ds,at,"직원 선택",1,"E1"),session).getBody()).get("status")).isEqualTo("EMPLOYEE_REPORT_RESULT");verify(r).report(ds,at,"E1");
+    }
+    @Test void naturalQuestionDuringEmployeeSelectionSwitchesTargetWithoutSelectionPenalty(){
+        var r=reports();when(r.candidates(ds,at,org,"김철수")).thenReturn(List.of(employee("E1"),employee("E2")));controller.turn(request(0),session);
+        lookup("EMP_REPORT","E3",false,null);when(r.candidates(ds,at,"","E3")).thenReturn(List.of(employee("E3")));when(r.report(ds,at,"E3")).thenReturn(Map.of("employee",employee("E3")));
+        assertThat(((Map<?,?>)controller.turn(new EmpCountChatbot.Request(ds,at,"E3 직원 정보",1),session).getBody()).get("status")).isEqualTo("EMPLOYEE_REPORT_RESULT");verify(r).report(ds,at,"E3");verify(python,times(2)).interpret(anyMap());
+    }
+    @Test void confirmedEmployeeFollowupKeepsServerTargetAndExplicitPeriod(){
+        var r=reports();var from=LocalDate.parse("2025-01-01");var to=LocalDate.parse("2025-04-01");
+        lookup("EMP_REPORT","SYN-E1",false,List.of(from.toString(),to.toString()));when(r.candidates(ds,at,"","SYN-E1")).thenReturn(List.of(employee("E1")));when(r.reportWindow(ds,at,"E1",from,to)).thenReturn(Map.of("employee",employee("E1")));
+        controller.turn(request(0),session);
+        lookup("EMP_TREND","@CURRENT",false,null);when(r.candidates(ds,at,"","E1")).thenReturn(List.of(employee("E1")));when(r.analysis(ds,at,"E1","",from,to,true)).thenReturn(Map.of("frames",List.of(),"complete",true));
+        assertThat(((Map<?,?>)controller.turn(new EmpCountChatbot.Request(ds,at,"이 직원의 평가 추세",1),session).getBody()).get("status")).isEqualTo("EMP3_ANALYSIS_RESULT");verify(r).analysis(ds,at,"E1","",from,to,true);
+        controller.reset(session);assertThat(((Map<?,?>)controller.turn(request(0),session).getBody()).get("status")).isEqualTo("TARGET_UNRESOLVED");verify(r,times(1)).analysis(anyString(),any(),anyString(),anyString(),any(),any(),anyBoolean());
+    }
+    @Test void missingExplicitEmployeeDoesNotExpandAndCannotReusePreviousEmployee(){
+        var r=reports();when(r.candidates(ds,at,org,"김철수")).thenReturn(List.of(employee("E1")));when(r.report(ds,at,"E1")).thenReturn(Map.of("employee",employee("E1")));controller.turn(request(0),session);
+        lookup("EMP_REPORT","SYN-INVALID",false,null);when(r.candidates(ds,at,"","SYN-INVALID")).thenReturn(List.of());
+        var empty=(Map<?,?>)controller.turn(new EmpCountChatbot.Request(ds,at,"SYN-INVALID 직원 정보",1),session).getBody();assertThat(empty.get("employees")).isEqualTo(List.of());
+        lookup("EMP_TREND","@CURRENT",false,null);assertThat(((Map<?,?>)controller.turn(new EmpCountChatbot.Request(ds,at,"이 직원의 평가 추세",2),session).getBody()).get("status")).isEqualTo("TARGET_UNRESOLVED");verify(r,never()).analysis(anyString(),any(),anyString(),anyString(),any(),any(),anyBoolean());
+    }
+    @Test void departmentStatisticsReuseScopedAnalysisAndDoNotKeepPriorEmployee(){
+        var r=reports();lookup("DEPT_STATS","",true,null);when(r.analysis(ds,at,"",org,at.withDayOfYear(1),at.plusDays(1),false)).thenReturn(Map.of("frames",List.of(),"complete",true));
+        assertThat(((Map<?,?>)controller.turn(request(0),session).getBody()).get("status")).isEqualTo("EMP3_ANALYSIS_RESULT");verify(r).analysis(ds,at,"",org,at.withDayOfYear(1),at.plusDays(1),false);
+        lookup("EMP_TREND","@CURRENT",false,null);assertThat(((Map<?,?>)controller.turn(new EmpCountChatbot.Request(ds,at,"이 직원의 평가 추세",1),session).getBody()).get("status")).isEqualTo("TARGET_UNRESOLVED");
+    }
+    @Test void springLogoutInvalidatesConfirmedSensitiveConversationAndNewSessionCannotResume(){
+        var r=reports();when(r.candidates(ds,at,org,"김철수")).thenReturn(List.of(employee("E1")));when(r.report(ds,at,"E1")).thenReturn(Map.of("employee",employee("E1")));controller.turn(request(0),session);
+        var logout=new org.springframework.mock.web.MockHttpServletRequest("POST","/logout");logout.setSession(session);
+        new org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler().logout(logout,new org.springframework.mock.web.MockHttpServletResponse(),SecurityContextHolder.getContext().getAuthentication());
+        assertThat(session.isInvalid()).isTrue();assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+        assertThatThrownBy(()->controller.turn(request(0),new MockHttpSession())).isInstanceOf(AccessDeniedException.class);
+        auth("DEVELOPER");lookup("EMP_TREND","@CURRENT",false,null);assertThat(((Map<?,?>)controller.turn(request(0),new MockHttpSession()).getBody()).get("status")).isEqualTo("TARGET_UNRESOLVED");verify(r,never()).analysis(anyString(),any(),anyString(),anyString(),any(),any(),anyBoolean());
+    }
+    @Test void explicitDepartmentOverridesOldDepartmentReference(){
+        var r=reports();var full=new Emp3Policy.Scope(1,null,Set.of(org,"PLAN"),false,false);when(policy.require(ds,"HR_PROFILE_READ",at,at.plusDays(1))).thenReturn(full);when(workspace.rows(ds,"org",at)).thenReturn(List.of(Map.of("ID",org,"NAME","영업부"),Map.of("ID","PLAN","NAME","기획실")));
+        lookup("DEPT_STATS","",true,null);when(r.analysis(eq(ds),eq(at),eq(""),anyString(),any(),any(),eq(false))).thenReturn(Map.of("frames",List.of(),"complete",true));controller.turn(request(0),session);
+        doAnswer(call->{var v=answer(call.getArgument(0));v.put("intent","DEPT_STATS");v.put("operations",List.of("LIST"));v.put("measures",List.of());v.put("employee_query","@CURRENT");v.put("organizations",List.of(Map.of("dataset",ds,"id","PLAN")));return mapper.valueToTree(v);}).when(python).interpret(anyMap());
+        controller.turn(new EmpCountChatbot.Request(ds,at,"기획실의 평가 통계",1),session);verify(r).analysis(ds,at,"","PLAN",at.withDayOfYear(1),at.plusDays(1),false);
+    }
+    @Test void invalidLookupPeriodFailsBeforeEmployeeRead(){
+        var r=reports();lookup("EMP_REPORT","E1",false,List.of("2025-04-01","2025-01-01"));assertThatThrownBy(()->controller.turn(request(0),session)).isInstanceOf(IllegalArgumentException.class);verifyNoInteractions(r);
+    }
+    @Test void employeeSingleMatchReturnsReportAndDoesNotSendStaffToPython(){
+        var reports=reports();when(reports.candidates(ds,at,org,"김철수")).thenReturn(List.of(employee("E1")));
+        when(reports.report(ds,at,"E1")).thenReturn(Map.of("employee",employee("E1")));
+        var response=(Map<?,?>)controller.turn(request(0),session).getBody();assertThat(response.get("status")).isEqualTo("EMPLOYEE_REPORT_RESULT");
+        verify(python).interpret(argThat(p->!p.containsKey("employees")));verify(reports).report(ds,at,"E1");
+    }
+    @Test void duplicateNamesRequireScopedSelectionAndRejectForgedId(){
+        var reports=reports();var choices=List.of(employee("E1"),employee("E2"));when(reports.candidates(ds,at,org,"김철수")).thenReturn(choices);
+        var response=(Map<?,?>)controller.turn(request(0),session).getBody();assertThat(response.get("status")).isEqualTo("EMPLOYEE_LIST_RESULT");verify(reports,never()).report(anyString(),any(),anyString());
+        assertThatThrownBy(()->controller.turn(new EmpCountChatbot.Request(ds,at,"선택",1,"OTHER"),session)).isInstanceOf(AccessDeniedException.class);
+        assertThat(session.getAttribute("I01_COUNT")).isNull();
+    }
+    @Test void selectedEmployeeIsRecheckedAndReportedWithoutAnotherNluQuestion(){
+        var reports=reports();when(reports.candidates(ds,at,org,"김철수")).thenReturn(List.of(employee("E1"),employee("E2")));
+        controller.turn(request(0),session);when(reports.report(ds,at,"E2")).thenReturn(Map.of("employee",employee("E2")));
+        var response=(Map<?,?>)controller.turn(new EmpCountChatbot.Request(ds,at,"선택",1,"E2"),session).getBody();assertThat(response.get("status")).isEqualTo("EMPLOYEE_REPORT_RESULT");verify(python,times(1)).interpret(anyMap());verify(reports).report(ds,at,"E2");
+    }
+    @Test void employeeCandidateChangeAndAuditFailureNeverReturnReport(){
+        var reports=reports();when(reports.candidates(ds,at,org,"김철수")).thenReturn(List.of(employee("E1"),employee("E2")),List.of(employee("E1")));
+        controller.turn(request(0),session);assertThatThrownBy(()->controller.turn(new EmpCountChatbot.Request(ds,at,"선택",1,"E2"),session)).isInstanceOf(ResponseStatusException.class);verify(reports,never()).report(anyString(),any(),anyString());
+        when(reports.candidates(ds,at,org,"김철수")).thenReturn(List.of(employee("E1")));when(reports.report(ds,at,"E1")).thenThrow(new ResponseStatusException(SERVICE_UNAVAILABLE,"Audit failed"));
+        assertThatThrownBy(()->controller.turn(request(0),session)).isInstanceOf(ResponseStatusException.class);assertThat(session.getAttribute("I01_COUNT")).isNull();
+    }
+    @Test void employeeSelectionSharesThreeQuestionBudgetAndCannotResumeAfterLimit(){
+        var reports=reports();when(reports.candidates(ds,at,org,"김철수")).thenReturn(List.of(employee("E1"),employee("E2")));
+        controller.turn(request(0),session);
+        assertThat(((Map<?,?>)controller.turn(new EmpCountChatbot.Request(ds,at,"모르겠음",1),session).getBody()).get("status")).isEqualTo("EMPLOYEE_LIST_RESULT");
+        assertThat(((Map<?,?>)controller.turn(new EmpCountChatbot.Request(ds,at,"다시",2),session).getBody()).get("status")).isEqualTo("CLARIFICATION_LIMIT");
+        assertThat(((Map<?,?>)controller.turn(new EmpCountChatbot.Request(ds,at,"SYN-E1",3),session).getBody()).get("status")).isEqualTo("CLARIFICATION_LIMIT");
+        verify(reports,never()).report(anyString(),any(),anyString());verify(python,times(3)).interpret(anyMap());
+    }
+    @Test void noEmployeeReturnsEmptyListWithoutInventingStaff(){
+        var reports=reports();when(reports.candidates(ds,at,org,"김철수")).thenReturn(List.of());var response=(Map<?,?>)controller.turn(request(0),session).getBody();assertThat(response.get("employees")).isEqualTo(List.of());verify(reports,never()).report(anyString(),any(),anyString());
     }
     @Test void resetClearsServerConversationAndRestartsRevisionWithoutBusinessRead(){
         controller.turn(request(0),session);
