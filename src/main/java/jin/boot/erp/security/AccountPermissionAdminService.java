@@ -66,7 +66,8 @@ public class AccountPermissionAdminService {
         var current = assignments.findAssignments(id);
         var wanted = new HashSet<>(selectedIds);
         var existing = current.stream().map(ap -> ap.getPermission().getPermissionId()).collect(Collectors.toSet());
-        var revoked = current.stream().filter(ap -> !wanted.contains(ap.getPermission().getPermissionId())).toList();
+        var revoked = current.stream().filter(ap -> ap.getPermission().getPermissionCode().matches("(DEPT|EMP|EMP2)_(READ|CREATE|UPDATE|DELETE)"))
+                .filter(ap -> !wanted.contains(ap.getPermission().getPermissionId())).toList();
         var added = selected.stream().filter(p -> !existing.contains(p.getPermissionId()))
                 .map(p -> new AccountPermission(account, p)).toList();
         assignments.deleteAll(revoked);
@@ -79,7 +80,9 @@ public class AccountPermissionAdminService {
         return grants(account, assignments.findAssignments(id));
     }
     private AccountGrants grants(Account account, List<AccountPermission> rows) {
-        return new AccountGrants(summary(account, rows.size()), rows.stream().map(ap -> view(ap.getPermission()))
+        return new AccountGrants(summary(account, rows.size()), rows.stream()
+                .filter(ap -> ap.getPermission().getPermissionCode().matches("(DEPT|EMP|EMP2)_(READ|CREATE|UPDATE|DELETE)"))
+                .map(ap -> view(ap.getPermission()))
                 .sorted(Comparator.comparing(PermissionView::code)).toList());
     }
     private AccountSummary summary(Account a, long count) {

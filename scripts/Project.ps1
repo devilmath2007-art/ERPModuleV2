@@ -124,8 +124,13 @@ try {
         $runId = [guid]::NewGuid().ToString('N')
         $runDirectory = Join-Path $runtime $runId
         New-Item -ItemType Directory -Path $runDirectory | Out-Null
+        $runtimeWar = Join-Path $runDirectory 'app.war'
+        Copy-Item -LiteralPath $war -Destination $runtimeWar -ErrorAction Stop
+        if (!(Test-Path -LiteralPath $runtimeWar)) {
+            throw 'Runtime WAR copy failed.'
+        }
         $arguments = @("-Derp.runtime.directory=`"$runDirectory`"", "-Derp.runtime.id=$runId", '-Derp.browser.enabled=false',
-            '-Derp.bootstrap.enabled=false', '-Dspring.jpa.hibernate.ddl-auto=none', '-Dspring.sql.init.mode=never', '-jar', "`"$war`"")
+            '-Derp.bootstrap.enabled=false', '-Dspring.jpa.hibernate.ddl-auto=none', '-Dspring.sql.init.mode=never', '-jar', "`"$runtimeWar`"")
         $child = Start-Process -FilePath $java -ArgumentList $arguments -WorkingDirectory $script:ProjectRoot -WindowStyle Hidden -PassThru `
             -RedirectStandardOutput (Join-Path $runDirectory 'stdout.log') -RedirectStandardError (Join-Path $runDirectory 'stderr.log')
         $process = Get-CimInstance Win32_Process -Filter "ProcessId=$($child.Id)"

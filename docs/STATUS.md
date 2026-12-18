@@ -1,5 +1,201 @@
 # 현재 상태
 
+## 2026-12-18 EMP3 챗봇 전용 팝업 — 레이아웃·최초 초기화 수정, 실행 검증 대기
+
+- 실제 경로 /Emp3ChatbotView는 공통react.html의 root[data-page=chatbot]로 App의 standalone 분기에 연결된다. 공통body 최대1160px/패딩·상단navigation 및 일반챗봇의 고정높이가 전용화면에도 남아 있었다. 전용root/body/standalone에만 전체너비·100dvh·무여백/메뉴숨김·남은공간 이력스크롤 규칙 적용, 일반 ERP 페이지의 CSS는 유지.
+- 최초 standalone mount에서 기존 서버 reset을 자동 호출하고 성공 후 입력 활성화·포커스. 실패는 오류/수동 재시도. authChecking 전달로 권한 재확인 시 입력·이전 문맥 무효화, 권한/페이지 무효화에 자동 reset 없음. 기존 Enter requestSubmit에 Shift/IME/isComposing/229/반복키 차단 보완. 서버 API·CSRF·countConversation.js 변경 없음.
+- 팝업은 고정1100x850 대신 screen.availWidth/availHeight/availLeft/availTop으로 새 창 크기 요청, 기존 이름창 재사용. 실제 최대화/크기는 브라우저 제한을 따름. 카드6개·순서저장·그래프·모달 코드는 변경 전과 동일함을 소스 대조.
+- 회귀 테스트10개 작성(초기화/포커스·실패재시도·권한/늦은응답·키보드·중복전송·전용레이아웃·팝업). 요청에 따라 테스트/Vite/WAR/브라우저 실행·배포·재시작 없음: NOT TESTED. diff 공백 검사·소스 범위 검토만 수행. Java/Python/Oracle/V1/연구·외부의존성/commit·push 변경 없음.
+- 백업 `.runtime/chatbot-standalone-before-20261218-153657`. [체크포인트](ERPModuleV2/stage-chatbot-standalone-2026-12-18/CHECKPOINT.md). 다음은 사용자 승인 범위의 테스트·빌드·실브라우저 검증이며 자동 착수하지 않는다.
+
+## 2026-12-18 2단계-11 직원 보고 카드 통합·순서 저장 — 구현·테스트 작성, 실행 대기
+
+- EmployeeReport의 기존6개 영역을 하나의 emp-result-grid/ExpandableVisual로 통합. 보이는 카드 기준 위·아래 버튼/손잡이 native drag, 기본 순서 복원. localStorage에는 고정ID6개의 순서만 저장하고 잘못된 값·접근 차단 시 기본/메모리 동작 유지. 확인된 계정 식별자 전달이 없어 브라우저 공용 키 사용.
+- 기존 평가·관측·보수·경제성 표시/자료 구분·원천·산식 보존. 저장 평가에는 APPRAISAL_READ와 자료 존재 조건을 함께 적용. 챗봇 대화 및 AnalysisResult 이후의 모든 렌더러·ExpandableVisual 코드는 변경 전과 동일함을 소스로 대조.
+- 신규 동작8개/레이아웃1개 테스트 작성, 기존 직원보고 테스트 hook fixture 보완. 사용자 요청으로 테스트/Vite/WAR 빌드·실제 브라우저는 전부 NOT TESTED. diff 공백 검사와 소스 범위 대조만 수행. Java/Python/Oracle/서버/라이브러리/commit·push 변경 없음.
+- 백업 `.runtime/employee-card-order-before-20261218-150726`. 다음은 사용자 측 관련 테스트·Vite 빌드 검증이며 자동 실행하지 않는다. [체크포인트](ERPModuleV2/stage-employee-card-order-2026-12-18/CHECKPOINT.md).
+
+## 2026-12-17 배포 1단계 — 최신 WAR 준비·내부 검증 PASS, 미배포
+
+- `gradlew bootWar`의 기존 React 빌드·동기화 포함 절차 PASS. 새 분리 WAR `.runtime/chatbot-date-layout-prepared-5c11dcf2fbd644e68ce22580cd3afa98/ERPModuleV2.war`, SHA-256 `4D3AA253D5973CEAF7901A565C111A17FD5A7510B9A5E380D9D2A15C5ECC8592`, 63,754,084 bytes. 생성2026-12-17 13:38:22 KST.
+- Java 기본 기준일/명시 날짜 인가/기존 latestAsOf 및 React 최신 JS·CSS·HTML 포함·CRC·컴파일 class 일치 PASS. 8088/8089 실행 WAR 해시와 PID·시각 유지,8000/8001 유지. 기존 배포 기록·소스·Oracle·권한·V1 변경·재시작·commit·push 없음. 실제 배포/브라우저 검증은 하지 않음. [상세 기록](ERPModuleV2/stage-chatbot-date-layout-2026-12-17/CHECKPOINT.md).
+
+## 2026-12-17 챗봇 기준일·레이아웃 수정 — 소스·비영속 회귀 완료, 미배포
+
+- 화면 asOf가 Java 이후 전달되지 않던 경로를 선택적 defaultAsOf로 보완했다. 명시 날짜는 해당 날짜의 서버 권한·기존 chart·응답에 일치시킨다. 상대 날짜용 businessDate/기존 세션·데이터셋·감사·SSE 경계 유지. 날짜만 입력은 기존 날짜 확인 대기에서만 보완, 종료 뒤 재실행 금지. 기존 latestAsOf 운영 코드 그대로.
+- 8088/8089 WAR CSS 버전 차이 확인. 챗봇 최대1280px/반응형 폭, JSX 공백 보존 제거·텍스트 줄바꿈 유지·메시지 비확장. EMP3 외부 화면 수정 없음.
+- Java100/연구Python116/ERP Python14/React전체158+추가9 PASS, FAIL/SKIP0. React build PASS. 기존 latestAsOf 미반영 테스트 fixture만 SELECT1회 허용/추가 DB접근 금지로 정정했다.
+- 서버·Oracle·권한 변경/commit·push 없음. 실제 새 코드의 HTTP·Oracle·브라우저 레이아웃은 NOT TESTED. Python 선택적 계약 반영 후 Java 분리 배포가 필요하며 이번에는 배포하지 않았다. [근거·변경·제한](ERPModuleV2/stage-chatbot-date-layout-2026-12-17/CHECKPOINT.md).
+
+## 2026-12-17 1단계 응답 계약·실제 직원 조회 검증 완료 — 운영 수정 불필요
+
+- 현재 Java 연결은8000. 실제8000/8001의 COUNT/LIST/REPORT/목록형UNSUPPORTED 8응답을 비교해 계약 일치 확인. LIST·REPORT 및 intent=EMP_LIST인UNSUPPORTED에는 employee_query 문자열이 있고,COUNT에는 없어도 정상이다(erp_interpret.py97~98/EmpCountChatbot.java512~518).8000 worker는12월16일15:12 갱신 후 실행 중.12월15일 필드누락은 현재재현되지 않으며 당시정확한코드·메모리원인은현재증거로확정하지 않는다.
+- 기존 Python 어댑터25 PASS/Java 챗봇44 PASS,FAIL/ERROR/SKIP0. 새테스트·운영소스수정·React/WAR빌드·서버재시작없음. 실제8088 기존계정로그인후 같은대화에서COUNT1명→SALES직원명단1명(김민수/SYN-E00031)→코드 자연어상세보고→목록FTE UNSUPPORTED안내 PASS. 기준일2025-12-31/합성자료,기존결과카드3개유지.
+- 기존권한·감사·세션·SSE코드그대로.실제일반계정거부·SSE회수·감사행별대조는이번에미실행,자동회귀와구분.8088 PID27436/8089 PID30176/8000 PID30504/8001 PID17872 유지.Oracle업무·스키마·계정·권한변경/V1접근/commit·push/하위에이전트·백그라운드작업없음. [체크포인트](ERPModuleV2/stage-chatbot-contract-2026-12-17/CHECKPOINT.md).1단계종료,기본날짜·인원기준개선은승인전착수안함.
+
+## 2026-12-16 간결 대화·그래프/표 확대 UI — 실제 8088 완료
+
+- 실제 영업부 성과 분석해 줘→작은4카드/2열그래프/분기표/요약·접힌원본표 확인 PASS. 데스크톱1600x1000에서그래프각704px폭/같은y좌표,미리보기최대310px. 목표실적·추세·분기표 확대/닫기 및 동일 데이터 비교 PASS,닫으면원래대화·초점복귀.긴설명은기존B형도움말에서그대로열림.
+-390x844 폭에서1열그래프,문서폭375px로가로넘침없음.입력창top773.39/bottom834.72로viewport안에유지,전송가능.모바일폭확대창375px/문서390px,그래프내부스크롤로큰축·숫자확인/닫기정상.물리휴대폰터치는미검증.기존COUNT영업부직접소속1명/2025-12-31 PASS,COUNT이후성과질문에서도두결과카드모두유지.
+- 실제기본/막대모달/추세모달/표모달/좁은화면스크린샷확인,임시viewport복원. React30 PASS/React·WAR build PASS.8088 PID27436/새stderr0bytes,8089 PID30176/8000 PID30504/8001 PID17872유지. Python/Java·권한·감사·SSE·집계·Oracle업무데이터/V1변경·commit·push없음. [완료기록](ERPModuleV2/stage-chatbot-compact-ui-2026-12-16/CHECKPOINT.md).이번UI범위완료후종료.
+
+## 2026-12-16 간결 대화·그래프/표 확대 UI — 배포 완료, 실제 검증 대기
+
+- 참고 이미지는 대화에서 확인되지 않아 사용자가 적은 요구사항 기준으로 진행. 긴 설명은 기존 Explanation B형 도움말로 이동, 새 대화·기존 대화 이력 재사용. 신규 최근 질문 저장 기능 없음. 작은 성과 카드/나란한2그래프/높이제한 미리보기/클릭·키보드 확대 Modal/간결 분기표 및 원본표 확대를 추가. 확대는 같은 children을 사용하고 재조회하지 않는다.
+- 패널 높이를 viewport내로 제한,이력만스크롤/하단입력·전송영역분리,대화말풍선과모바일1열그래프 적용.기존조직도·EMP3부모 CSS/Java/Python/권한·감사·SSE/계산식 변경없음.React30 PASS(챗봇25+공통도움말5),React/WAR build PASS.
+-8088 PID25364 정상종료→27436/시작2026-12-16T07:12:58.8077080Z,분리WAR .runtime/chatbot-layout-6bfc411e391347f59db55f33aee63bf8/ERPModuleV2.war(hash4EDEA31A40A14292CF7D9DDE653815DB15B307187717DE190D8C1AD82571530B),login200.8089 PID30176/8000 PID30504/8001 PID17872유지.그래프·표확대/닫기/좁은화면/COUNT실제검증은재로그인후수행예정,완료아님.기존미커밋·원본WAR보존/commit·push없음. [체크포인트](ERPModuleV2/stage-chatbot-compact-ui-2026-12-16/CHECKPOINT.md).
+
+## 2026-12-16 그래프 중심 챗봇 보고서 — 실제 8088 검증 완료
+
+- 사용자 로그인 후 `영업부 성과 분석해 줘` 실제 조회 PASS. 영업(가상)/SALES·2025년 제목·기간→핵심 카드→목표/실적8막대→4분기 실적추세→한국어 요약→접힌 원본표 순서 확인. 원본표 기본숨김/펼치기/재접기 PASS,결과와 입력 영역의 독립스크롤/패널1536px 유지. 카드·막대·추세·요약 스크린샷 확인,임시viewport복원.
+- 실제 카드:합성 승인 성과가치2,317,456,143.88 KRW(하위포함),최근직접소속 목표284/실적314.37/기존산식점수110.69.추세459.59→270.73→400.53→314.37은동일지표관측실적만표시.한국어요약은최근실적이목표를상회했다고설명.금액·평가범위혼합없음,원본표세부값보존.
+- React24 PASS/React·WAR build PASS,새Java/Python로직·권한·집계·산식변경없음.기존Java115 PASS재사용.실제데이터부족시나리오는자동테스트PASS이며실DB조작재현은하지않음.8088 PID25364/새stderr0bytes,8089 PID30176/8000 PID30504/8001 PID17872 유지.업무DB/권한/V1변경·commit·push없음. [완료 기록](ERPModuleV2/stage-chatbot-performance-graphs-2026-12-16/CHECKPOINT.md).이번단계종료.
+
+## 2026-12-16 그래프 중심 챗봇 결과 — 구현·분리 배포 완료, 브라우저 로그인 대기
+
+- EmpCountChatbot.jsx/전용CSS/기존렌더테스트만 수정. 결과 순서: 조직·기간→핵심수치4카드→목표/실적막대→동일원천 관측 실적추세→한국어수치요약→접힌원본표·근거. 기존 EMP3의 react-bootstrap ProgressBar 재사용,추세는 가벼운 SVG,새의존성 없음. 지표13.1 부서목표달성의 관측값만 비교,결측/추정/중복은 제외. 지표·모델버전·대상이 다르면 추세보류. 금액과 평가값을 같은그래프에 혼합하지 않음.
+- React24 PASS/FAIL0,React/WAR build PASS. Java/Python/권한/Oracle계산·데이터 변경 없음. 성과 응답의 표시용 크기/소수자리/비교문장만 작성,기존 원본표 그대로 접힘. 성과 결과 도착 시 보고서 시작으로 스크롤해 원본표 끝부터 보이는 현상 방지.
+-8088 PID2080 정상종료→25364,분리WAR .runtime/chatbot-layout-582792863b984e76b80d710e467dc8ec/ERPModuleV2.war(hashD9770AD70EFE0FB1BE5002D0CDB41CCC9BAFB5A940864CC91573A4815602AAA1),시작2026-12-16T06:49:35.3536290Z/login200.8089 PID30176/8000 PID30504/8001 PID17872유지. 실제그래프·스크린샷은 사용자재로그인대기 NOT TESTED,완료아님.기존미커밋보존/commit·push없음. [체크포인트](ERPModuleV2/stage-chatbot-performance-graphs-2026-12-16/CHECKPOINT.md).
+
+## 2026-12-16 DEVELOPER 전체 업무 정책·실제 성과 조회 완료
+
+- 서버에서 인증된 devil2026의 현재 Oracle 계정 ROLE=DEVELOPER를 읽기 전용으로 재확인했다. EMP3 평가·보수·원가·관리 메뉴 표시 및 실제 성과 조회 성공, APPRAISAL_READ 부족 문제 해소. USER/OPERATOR는 기존 grant·기간·조직·필드 제한 유지(자동 보안 회귀 PASS, 실계정 권한 변경 없음). CHATBOT_USE는 별도 사용 권한으로 유지했다.
+- 실제 브라우저 4개 질문 모두 PASS: 영업부 성과 분석해 줘 / 영업 성과 보여줘 / SALES 성과 분석 / 2025년 영업부 성과 분석해 줘. SALES·2025-01-01 이상~2026-01-01 미만, 합성 승인 업무 성과 가치 2,317,456,143.88 KRW(하위 조직 프로젝트 포함, 실제 매출 아님). 직접 소속 MANAGER v1의 분기별 목표/실적: Q1 465/459.59282762, Q2 259/270.72588008, Q3 420/400.53318857, Q4 284/314.36941222. 임시 평균66.98/67.99/74.55/72.32점, 결측·추정 구분 및 근거 펼치기 확인.
+- 기존 COUNT 실제 PASS: 영업부 직접 주 소속1명/2025-12-31/합성자료. 감사 SELECT 대조 PASS: 성과4요청 각457행+COUNT7행=1,835행, EMP3/READ/SUCCESS/actor devil2026 및 각 request ID 일치. 감사 원자성 장애 주입·일반 실계정 로그인 회귀·SSE 지연 정밀 측정은 NOT TESTED.
+- Java115 PASS, WAR build PASS, 브라우저 로그인·EMP3·성과·COUNT PASS. 8088 PID2080 정상/새 stderr0bytes,8089 PID30176/8000 PID30504/8001 PID17872 유지. 업무·스키마·계정·권한 DML 없음, 기존 필수 감사 INSERT만 발생. 소스2개/테스트3개·문서 및 runtime 분리배포/감사조회 도구 기록, commit·push 없음. [완료 체크포인트](ERPModuleV2/stage-developer-business-access-2026-12-16/CHECKPOINT.md). 추가 개발 없이 종료.
+
+## 2026-12-16 DEVELOPER 전체 업무 정책 적용 — 자동 검증 PASS, 실제 로그인 대기
+
+- 최신 사용자 지시로 기존 DEVELOPER도 EMP3 grant 필요 정책을 변경.기존 DEPT/EMP/EMP2의hasRole(DEVELOPER) 전체업무허용은재사용.EMP3는인증된ROLE_DEVELOPER와현재enabled/nonpending DB계정ROLE=DEVELOPER를모두확인한경우에만현재dataset의전체조직scope를반환,현재/미래업무capability에적용.임의권한코드DB삽입·grant추가없음.일반계정은기존grant/조직/기간/필드검사유지,업무데이터시간필터·계산·검증도유지.CHATBOT_USE는별도사용권한으로그대로유지.
+- LatestPermissionFilter의현재DB재검증대상에DEVELOPER추가하여강등·비활성·DB조회실패시과거역할로업무접근하지못하게했다.기존CSRF/감사/SSE설정변경없음.
+- 관련Java115 PASS/FAIL0(정책8/EMP3관리20/계정권한7/챗봇권한20,추가필터2/챗봇44/보고서14).기존정책테스트는현재DB역할미확인경우로이름만정정,새테스트로실제DB확인DEVELOPER 전체조직/기간/권한·강등·오래된역할차단검증.별도WAR build PASS.
+-8088 PID3064 정상종료→2080/시작2026-12-16T06:27:51.6685020Z,분리WAR .runtime/chatbot-layout-8af7a0f841184e35bce81b550f62f4a9/ERPModuleV2.war(hashBC2E6818327E0173D3EC6B80A0DF7F50271D2DB2C774F83D9D332615FC878080),login200.8089 PID30176/8000 PID30504/8001 PID17872유지.실제성과·COUNT·감사확인은사용자재로그인대기NOT TESTED.기존미커밋보존/Oracle업무·스키마·계정·권한DML없음/commit·push없음. [체크포인트](ERPModuleV2/stage-developer-business-access-2026-12-16/CHECKPOINT.md).
+
+## 2026-12-16 부서 성과 브라우저 검증 — 기존 평가 권한 부족으로 미완료
+
+- devil2026 직접 로그인 및 EMP3 조직도23노드 표시 정상. 실제 영업부 성과 분석 요청은 PythonHTTP200 후 보안무효화. 기존서버context(2025-01-01~2026-01-01) capabilities는HR_PROFILE_READ만이며APPRAISAL_READ 없음.성과API의기존평가권한검사를유지해차단됐고수치를노출하지않았다.권한추가/우회없음,동일권한의나머지3표현은반복차단조회하지않고PythonHTTP PASS만유지.
+- COUNT 실제회귀 PASS:2025-12-31 기준 영업부 직접 소속 직원 수 알려줘→영업(가상)1명/직접주소속/합성자료.확대화면도1600x1000에서패널1536x904/대화폭1470.67/입력폭1470.67 실측,body1160/조직도850px유지.확대전패널1096px 대비440px증가,스크린샷확인.임시viewport복원.
+- 완료기준인실제성과수치표시는미충족.해당기간·조직APPRAISAL_READ가이미있는승인계정검증이필요하다.현계정의보수/원가권한도없어금액결과미검증.자동Python113/Java78/React23 PASS와실제COUNT/화면PASS를성과완료로혼동하지않는다.서버/Oracle/권한·감사정책변경·commit·push없이이단계종료.
+
+## 2026-12-16 자연어 부서 성과 연결 — 소스·자동/HTTP PASS, 실제 로그인 대기
+
+- 기존 조직 후보만 이용한 영업/영업부/영업(가상)/SALES 별칭 및 DEPT_PERFORMANCE 최소 계약 추가.충돌 시 선택 보류,기존 COUNT 유지.기간 없으면 기존 Java 기준일 연초~기준일 다음날 기본을 표시,명시2025년은2025-01-01~2026-01-01미만.
+- Emp3EmployeeReport가 기존 Emp3Analysis/EvaluationService 결과를 조직별로 필터해 최대6개 동일 종류 평가 기간의 목표·실적·기존 적용 점수를 반환.보수/원가/평가/인사 동일범위 조건이 모두 있을 때만 기존 Insights.manpower 조직 성과 가치 재사용.계산식 변경 없음.자료 없음/임시 평가/합성 성과와 실제 매출 구분,세부근거 details 표시.
+- Python113 PASS,Java78 PASS(챗봇44/보고서14/권한20),React23 PASS,React/WAR build PASS.실제 PythonHTTP 지정4질문 모두DEPT_PERFORMANCE/SALES/READY,2025년기간 일치.8000 정상Stop/Start로 최신반영(listener30504/launcher28864),8001 PID17872 유지.
+-8088 PID34000 정상 종료 후 실행 파일과 분리된 새WAR FEE8DDF9…로PID3064/15:13:14 기동,login200.8089 PID30176 유지.기존WAR 보존,새 실행파일 덮어쓰기 없음.브라우저 성과수치·권한 확인·확대화면은 사용자 재로그인 대기 NOT TESTED.계정·권한·Oracle업무/스키마 변경·commit·push 없음. [체크포인트](ERPModuleV2/stage-department-performance-2026-12-16/CHECKPOINT.md).
+
+## 2026-12-16 챗봇 확대 실제 적용 진행 — 새 JVM 시작 자동 검토 차단으로 대기
+
+- 사용자 직접 로그인 후1600x1000 실제 변경 전 측정:챗봇1096px/대화1030.67px,body1160px/조직도850px.스크린샷 확인. 기존 실행 WAR에 확대 CSS 미포함 확인.
+- React build/Gradle bootWar(-x buildReact) PASS,확대 CSS static 동기화. 새 WAR를 .runtime/chatbot-layout-516bf45d056e46758fdc768e1c853ed0/ERPModuleV2.war에 분리 보존(hashA0509B69DAA2772CB8B7B321D6CFF51ACE488B60C082621F3F0901BB6E24B674).실행 중이던 분리WAR4D56BEFD…그대로 보존.
+- PID35508 신원/경로/run ID/UTC 시작시각/기존 파일 hash 재검증 후 정상 stop 신호로 종료 PASS,8088 해제. 강제 종료 없음. 이후 새 JVM 시작 도구 호출이 자동 승인 검토에서 blocked by policy로 실행 전 거부됐다. 현재8088 미실행,8089 PID30176/8000 PID31192/8001 PID17872 유지.
+- 우회/재시도 없이 수동 실행용 .runtime/Start-ChatbotLayout.ps1 준비(파싱오류0).사용자 로컬 실행 필요. .runtime/chatbot-layout-pending.json에 준비 경로·해시 기록.실제 확대후/로그인·기능 회귀는 아직 NOT TESTED,완료 아님.Oracle/계정·권한/Java·Python 처리 로직 변경·commit·push 없음.
+
+## 2026-12-16 8088 로그인·EMP3·챗봇 복구 실제 확인 PASS
+
+- 사용자 직접 로그인 후 devil2026 메인 진입 PASS.EMP3 조직도23노드/기준일2025-12-31 표시 PASS. 기존 권한 그대로 챗봇 초기화 후 지정3대화 실행: 조회 동작 확인→기준일 확인→영업(가상) 직접 주 소속1명 COUNT 결과 PASS,이전 대화 유지. 조직도 SALES 직접1명/하위 포함20명과 구분하여 일치 확인.
+- 새8088 PID35508/별도 WAR4D56BEFD…유지,Python 실제 통신3회 internal_status200/errorNONE,elapsed208/37/80ms(내부 Python 구간만). 새 stderr0bytes로 종료 이전 클래스 로딩 오류 재발 없음.8089 PID30176/8000 PID31192/8001 PID17872 유지.
+- 기존 로그인·조회 필수 감사 경로는 유지했으나 Oracle 감사행 ID/건수 별도 조회는 하지 않아 NOT TESTED. 실제 SQL 추적/권한 회수·감사 장애/SSE 정밀 검증은 미실행. 계정·권한·업무 데이터 변경 없이 기존 정책으로 브라우저 조회했다. 소스 변경·commit·push 없음.
+- 주의: 새 별도 배포 경로는 기존 Get-ManagedProcess의 고정 build/libs 경로와 달라 기존 start/stop 자동 관리 호환성은 미해결이다. .runtime/8088-recovery-process.json의 WarPath/RuntimeDirectory/run ID/시각을 보존하고 일반 stop.bat 임의 사용 금지. 이번 복구 검증 종료.
+
+## 2026-12-16 8088 JVM 복구·최신 WAR 시작 PASS — 로그인 확인 대기
+
+- 명시 승인에 따라 PID33624의 신원/실행 작업/감시 스레드 소실/양쪽 WAR 보존 재확인 후 해당 Process handle만 종료,8088 해제 확인. 다른 서비스 조작 없음.
+- 새 PID35508,RunId a6445861a55f438bad1ac546d28663bd,별도 .runtime/recovery-8088-a6445861a55f438bad1ac546d28663bd/ERPModuleV2.war(hash4D56BEFD…)로14:40:01 시작/14:40:13 Tomcat8088 시작. GET login200/CSRF 필드 있음. 기존·최신 빌드 WAR 모두 보존,실행 아카이브 덮어쓰기 없음.
+- process.json 및8088-recovery-process.json에 별도 WarPath/RuntimeDirectory/시작시각 기록. 기존 공통 신원 함수는 표준 build/libs 경로를 고정 검사하므로 이 분리 배포에 대한 기존 stop/start 자동 사용은 금지(현재 소스 수정 없음). 다음 관리 시 기록된 새 경로와run ID/시각으로 신원을 검증해야 한다.
+- 로그인 POST/EMP3/챗봇은 사용자 직접 로그인 대기.8089 PID30176/8000 PID31192/8001 PID17872 유지. 업무 데이터·스키마·계정·권한/소스 변경·commit·push 없음.
+
+## 2026-12-16 챗봇 화면 확대 — 소스·자동 검증 PASS, 브라우저 미검증
+
+- countChatbot.css만 업무 화면 소스로 수정. 공통 body max-width1160px 안에 갇힌 챗봇 패널만 데스크톱 viewport-64px로 확장하고 높이100dvh-96px/최소720px,대화 flex 스크롤·입력 영역 분리·표 가로 스크롤을 적용했다.800px 이하에서는 부모100%/자연 높이/대화55dvh로 전환한다. 다른 EMP3 컨테이너·질문 처리·권한 로직 변경 없음.
+- 관련 기존20+레이아웃 계약2=22 PASS/FAIL0,React Vite 빌드 PASS(기존500KB 청크 경고). 실제 레이아웃·표/그래프·스크롤·ERP 화면 회귀 브라우저 NOT TESTED. dist만 빌드했고 static 동기화/WAR 교체/서버 조작 없음.
+-8088/8089/8000/8001 유지,Oracle/Java/Python/V1/권한·감사·SSE 변경·commit·push 없음. [체크포인트](ERPModuleV2/stage-chatbot-layout-2026-12-16/CHECKPOINT.md).
+
+## 2026-12-16 8088 종료 오류 추가 진단 — 안전 복구 경로 미확인으로 중단
+
+- jcmd Thread.print 비파괴 진단에서 erp-local-stop 소멸,Tomcat container-0 비데몬 스레드 잔존 확인. 종료 로그의 ThrowableProxy NoClassDefFoundError가 감시 스레드를 종료시켜 정상 종료 완료를 막았다. 최초 doClose 경고를 유발한 예외는 로그 실패로 확인 불가.
+- 현재 WAR 및 logback-classic ZIP 무결성 정상/ThrowableProxy 존재. 배포 당시 보존 WAR hash A42B4F5F…와 현재4D56BEFD…는 다르며 동일 logback 라이브러리 위치가55886697→55886723으로 변경됐다. 앞 단계 실행 중 WAR 덮어쓰기가 클래스 로딩 실패의 유력 원인이지만 JVM 내부 캐시와의 인과는 미확정. 실행 중 아카이브 교체를 재발 방지 대상으로 기록한다.
+- 감시 스레드가 이미 종료돼 파일 신호 재전송/소스 수정만으로 현 JVM을 복구할 수 없다. 강제 종료/런타임 코드 주입/미확인 WAR 복원은 하지 않았다.8088 PID33624/8089 PID30176/8000 PID31192/8001 PID17872 유지. 최신 WAR 적용·챗봇 실제 통합 NOT TESTED. 이번 변경은 runtime 스레드 진단 파일 및 STATUS/체크포인트뿐,Oracle·소스·권한·서버 재시작·commit·push 없음. [상세](ERPModuleV2/stage-intent-null-2026-12-16/CHECKPOINT.md).
+
+## 2026-12-16 8088 안전 적용 시도 — 정상 종료 시간 초과로 중단
+
+- 신원 검사 PASS(PID33624),승인된 WAR(2026-12-16 14:05:28,63747484 bytes,SHA256 4D56BEFDDFC8CA19F6305A64AD6DF95147E3DE226B0B54498D54F8898A347DFB) 확인. 기존 관리 체계의 Java stop 파일 신호를 기록했으나45초 내 프로세스 종료 실패. 강제 종료/신규 서버 시작/임의 복구 없음.
+- PID33624와8088 listener 유지,login HTTP200. 종료 경로 ManagedShutdown→AbstractApplicationContext.close 로그에 ClassNotFoundException:ch.qos.logback.classic.spi.ThrowableProxy 확인. 종료가 완결되지 않았으므로 HTTP200만으로 정상 상태를 확정하지 않는다. 새 WAR 실행은 미완료.
+-8089 PID30176/8000 PID31192/8001 PID17872 유지. Oracle/권한/감사/업무 소스/설정 변경·commit·push 없음. runtime stop 신호 및 STATUS/체크포인트만 이번에 변경. 실패 시 중단 지시에 따라 종료. [상세](ERPModuleV2/stage-intent-null-2026-12-16/CHECKPOINT.md).
+
+## 2026-12-16 Java 프로세스 날짜 비교 최소 수정 — 비파괴 검증 PASS
+
+- Project.Common.ps1 Get-ManagedProcess의 JSON 시작 시각을 명시적 시간대가 있는 문자열 또는 DateTime으로 검증 후 UTC ticks로 정규화했다.100ns 정밀도 유지,잘못된 날짜/빈 값/시간대 없는 값은 거부. PID·java.exe·WAR 경로·run ID·시작 시각 검사 유지,반환 PID 일치도 확인한다.
+- 신규 scripts/tests/Test-JavaProcessIdentity.ps1은 실제 CIM/종료 없이 모의 객체로 검증한다. PowerShell7.7/Windows PowerShell5.1 각각18 PASS. 실제8088 PID33624 신원 읽기 전용 확인 PASS.8089 PID30176/8000 PID31192/8001 PID17872 유지.
+- 서비스 종료·재시작/Oracle/Java·Python·React·권한·감사·SSE 변경/commit·push 없음. 다음은 별도 승인 후8088 재시작 및 실제 통합 검증이다. [체크포인트](ERPModuleV2/stage-intent-null-2026-12-16/CHECKPOINT.md).
+
+## 2026-12-16 Java 반영 준비 — WAR 빌드 PASS, 신원 검사 오류로 적용 중단
+
+- `gradlew.bat bootWar -x buildReact -x syncReact --console=plain` PASS. 기존 React 산출물 유지, 새 WAR SHA256 4D56BEFDDFC8CA19F6305A64AD6DF95147E3DE226B0B54498D54F8898A347DFB. 기존 Python111/Java63 PASS 재사용.
+- Java만 정상 종료하기 전 Get-ManagedProcess가 Process identity mismatch로 거부하여 종료 신호/재시작/배포 실행 없이 중단했다. PID33624/경로/run ID/정규화 UTC 시작시각은 일치한다. PowerShell7 ConvertFrom-Json이 CreatedUtc를 DateTime으로 변환하지만 기존 함수는 문자열과 직접 비교하여 오판한다. 이번에는 실행 관리 소스를 수정하거나 검사를 우회하지 않았다.
+- 8088 PID33624 및 login HTTP200 유지,8089 PID30176/8000 PID31192/8001 PID17872 유지. 디스크 WAR만 새 빌드이며 실행 중 Java는 기존 프로세스다. 실제3단계 Java↔Python↔Oracle·인원수·감사·SSE는 NOT TESTED. Oracle 접속/감사 쓰기/계정·권한 변경/React·Python·V1 변경/commit·push 없음. 다음은 실행 관리 날짜 비교 호환성 문제 해결 승인 후 적용 재개다. [상세](ERPModuleV2/stage-intent-null-2026-12-16/CHECKPOINT.md).
+
+## 2026-12-16 Python 최신 코드 반영·HTTP 재검증 PASS
+
+- 표준 ERPModuleV2 FASTAPI_URL은127.0.0.1:8000임을 확인하고 기존 Analytics.ps1 Stop/Start로8000만 정상 재기동했다. listener28976→31192, launcher24216→35000, 연구 worker18324→12340.8001/8088/8089 PID는 유지했다.
+- 새 worker는13:59:35 시작으로13:40 수정 이후이며 같은 연구 경로/condamin Python을 사용한다. health ready/apiVersion1. 새 대화의 지정3단계 HTTP200: CLARIFICATION_REQUIRED/TREND(동작 미입력)→CLARIFICATION_REQUIRED/EMP_COUNT/COUNT/HEADCOUNT→ANALYSIS_READY/EMP_COUNT/COUNT/HEADCOUNT/SALES/2025-12-31. 최종 null/TREND 재발 없음, PASS.
+- 소스·모델·설정/Oracle/권한/감사/Java WAR/React/SSE 변경 없음. Java 전체 통합·브라우저·실제 인원수는 이번 범위 밖 NOT TESTED. STATUS/체크포인트 및 실행 관리 runtime 기록만 갱신, Git commit/push 없음.8001의 이전 코드 상태는 그대로 유지했다. [상세](ERPModuleV2/stage-intent-null-2026-12-16/CHECKPOINT.md).
+
+## 2026-12-16 실제 통합 사전 검증 — 실행 중 Python 계약 불일치로 중단
+
+- 8088 PID33624/8089 PID30176, Python8000 PID28976/8001 PID17872 확인. Python 기록 PID24216/20864는 각 listener의 부모 launcher와 일치하며 포트 충돌 없음. 두 Python health는 ready/apiVersion1.
+- 실제 HTTP 해석 API에서 지정3대화의 누적 입력을 각 포트에 전송(총6회). 양쪽 모두 첫째 CLARIFICATION_REQUIRED/TREND, 둘째 CLARIFICATION_REQUIRED/TREND/COUNT/HEADCOUNT, 셋째 ANALYSIS_READY/TREND/COUNT/HEADCOUNT/SALES/2025-12-31. 기대 EMP_COUNT와 달라 FAIL. 내부 intent_candidate는 HTTP의 intent로 확인했다.
+- 연구 worker PID18324(8000)/20436(8001)는 각각 오늘10:20/12월14일16:14 시작으로 오늘13:40 소스 수정 이전이다. 8088 WAR도12월15일 빌드로 최신 Java 수정 미포함. 실행 환경이 수정 결과를 반영하지 못했으며 설정 변경·재시작 없이 지시된 장애 중단 조건을 적용했다.
+- 실제 Java↔Python 전체 통합·브라우저·Oracle 인원 조회·감사·실제 권한 회수/SSE는 NOT TESTED. 기존 Python111/Java63 PASS 및 과거 보안 검증은 재사용 근거이며 이번 실통합 PASS가 아니다. Oracle 접속/감사 INSERT/권한 변경/서버 조작/소스 변경/Git stage·commit·push 없음. 이번 변경은 STATUS와 해당 체크포인트 기록뿐이다.
+- 다음은 별도 승인된 안전한 실행 코드 갱신 후 동일 대화 재검증이다. 자동 재시작·포트 변경·권한 부여·후속 기능 개발은 하지 않는다. [상세](ERPModuleV2/stage-intent-null-2026-12-16/CHECKPOINT.md).
+
+## 2026-12-16 intent 누락 수정 1단계 — 소스·비접속 회귀 완료, 서버 미적용
+
+- 지정3대화 재현: 분류기 없음은 ANALYSIS_READY/intent=null, 저장 모델은 초반 TREND 예측이 남아 ANALYSIS_READY/intent=TREND. 슬롯/legacy 의도 규칙 차이·COUNT 의도 병합 누락·READY의 의도 검사 누락을 확인했다.
+- 연구 nlu.py/dialogue.py에서 명시 직원 대상 COUNT/LIST 및 사용자 확인 COUNT 근거만 의도로 연결하고 후속 날짜에도 보존한다. 근거 없는 EMP_COUNT 기본값 없음. 기타 슬롯 완성 후 의도 없으면 보류. ERP EmpCountChatbot은 null/빈 intent READY를502 계약 오류로 거부하고 업무 미지원과 구분한다. erp_interpret.py/React/기존 인가·감사·SSE·계산은 수정하지 않았다.
+- Python111 PASS, Java63 PASS(챗봇43 최종/권한20 유효 PASS 재사용), FAIL/ERROR/SKIP0. 회귀는 기존 Python2개/Java2개 추가. 지정3단계→의도 EMP_COUNT 보존·Java COUNT_RESULT(합성77)/최종에만 조회, 무명시 COUNT 방지, 실제 미지원/FTE·권한·조직/기간/직원 보존 포함.
+- Oracle 접속/실감사/데이터·권한 변경, 서버/브라우저/WAR 적용·재학습·holdout 예측 재평가·V1 변경·Git stage/commit/push 없음. 기존 미커밋·미추적·백업 보존. 서버 전체 통합/실브라우저 NOT TESTED, 기존8000 계약 차이는 미해결. [체크포인트](ERPModuleV2/stage-intent-null-2026-12-16/CHECKPOINT.md).
+- 이번 단계 종료. 사용자 승인 전 부분 검색/연속 조건 기능·서버 적용에 착수하지 않는다.
+
+## 2026-12-15 CHATBOT_USE 적용·실계정 검증·원상복원 완료 — 기존8000 명단 계약 문제 잔존
+
+- 013 적용·COMMIT: CHATBOT_USE ID301 신규1행, 기존12개 마스터/9개 계정 연결 보존. React/WAR 빌드 및 관련 Java99 PASS, 이전 관련 React97 PASS 재사용. 새8088 PID33624 정상 유지,8089/8000/8001 그대로.
+- 승인된 devil2026(ID1)/test1204(ID6) 각각 부여→회수→재부여→최종 회수 완료. 실제 관리자 UI, 무권한 버튼 숨김, 로그인 유지 권한 반영, 회수 후 대화/결과 삭제, 재부여 시 빈 대화 PASS. 최종 Oracle CHATBOT_USE 연결0건, 기존 연결9행 ID/계정/권한 기준과 일치. EMP3 grant·역할·기간 권한은 변경하지 않았다.
+- 실제 질문 PASS: DEVELOPER 영업 가상 팀1 직원 수10명, OPERATOR 회계재무(가상) 직원 수6명(2025-12-31). OPERATOR 조직 범위1개 유지, DEVELOPER 최종 회수 후 조직도110% 유지. 회수 OPERATOR 직접 GET emp-count HTTP403, 익명 POST emp-count/reset HTTP401. reset 역할별 POST는 Mock PASS, OPERATOR reset 직접 GET 실제 결과는 도구 중단으로 NOT TESTED.
+- 감사1388→1436(+48), 그중 권한 변경8건(actor1/target1·6/모두SUCCESS)과 실제 부여·회수 결과 대조. 기존 ID<=1388의1388건 존재 유지, 기존 감사 수정·삭제 없음. 상세8개 ID/구성/제한은 [체크포인트 최종 결과](ERPModuleV2/stage-chatbot-use-2026-12-15/CHECKPOINT.md).
+- 남은 문제: 기존8000은 EMP_LIST/UNSUPPORTED 응답에서 employee_query를 누락하며8001은 정상 계약. 명단/상세 전체 정상 완료로 표시하지 않는다. 이번8000 재시작·연결 설정 변경·Java 검증 완화·연구 변경 없음. 실제 통계 조작/픽셀 스크롤 정밀 대조·SSE 순수 지연·감사 장애/동시 경합은 미검증이다.
+- Git main/HEAD64296d7, staged/commit/push 없음. 기존 미커밋/미추적/백업·V1 보존. 이번 단계 종료. 별도 승인 없이8000 조치나 후속 개발을 시작하지 않는다. 아래 로그인 대기/진행 기록은 당시 기록으로 보존한다.
+
+## 2026-12-15 CHATBOT_USE 실제 적용 — DB·8088 배포 완료, OPERATOR 로그인 대기
+
+- 사용자 승인 범위에서 013만 적용·COMMIT: CHATBOT_USE ID301 신규1행, 기존201~212 마스터12행 및 계정 연결9행 보존, 자동 부여0건. 실제 IDENTITY/UNIQUE 전제 확인. 기존 백업 ERPMODULEV2_SCOTT_20261215_150119.DMP 완료는 사용자 기록 참조, 012 재적용/백업 반복 없음.
+- React·별도 WAR 빌드 PASS, 관련 Java99 PASS/FAIL0/ERROR0/SKIP0. 실행 중 WAR 보존 후 실제8088 PID9780 신원·정상 종료 스레드 확인→정상 종료→새 WAR 적용. 새8088 PID33624/RunId e18cf6ee557a403f8e495969b18bbe02 ready 및 login HTTP200. 오래된 process.json PID28724는 종료하지 않고 새 정상 프로세스 기록으로 갱신했다. 기존8089/8000/8001 유지.
+- 실제 익명 emp-count/reset 요청(유효 CSRF 포함) HTTP401. 사용자 추가 승인 대상은 devil2026(ID1)/test1204(ID6)의 CHATBOT_USE만 부여·회수·재부여 검증 후 최초 권한 없음으로 복원. 아직 실계정 변경0건이며 현재 Edge의 새8088 직접 로그인 대기 중이다.
+- 다음 미완료: 관리자 화면/무권한 차단·계정별 사용·회수/재부여·SSE·상태 유지·감사 대조와 원상복원. 상세/미검증은 [체크포인트 실제 적용 단계](ERPModuleV2/stage-chatbot-use-2026-12-15/CHECKPOINT.md). 최종 전체 검증 완료로 표시하지 않는다. Oracle 업무 데이터·기존 권한·감사 삭제/V1/연구/설정 비밀/Git commit·push 변경 없음.
+- 후속: devil2026 로그인 후 무권한 버튼 숨김/독립 관리 영역/승인된 ID1 사용 권한 저장/기존 EMP3 탭의 재로그인 없는 버튼 반영 PASS. 현재 ID1은 검증 중 부여 상태이며 ID6은 아직 없음. Brave에서 test1204 직접 로그인 대기. 두 계정의 회수·재부여 및 최초 상태 복원은 미완료다.
+- 실제 질문에서 기존8000 해석 계약 차이를 확인: 직원 명단은 EMP_LIST/UNSUPPORTED이며 employee_query 누락, 8001은 동일 입력에 정상 EMP_LIST/ANALYSIS_READY 계약. 직원 명단 실제 실행은 FAIL로 기록하며 Python 재시작/연구 변경/Java 계약 완화는 하지 않았다. 기존 `직원 수` 표현의8000 해석은 정상이며 다음 UI 검증에 사용한다.
+
+## 2026-12-15 CHATBOT_USE 통합 구현 — 소스·비접속 검증 완료, Oracle/서버 미적용
+
+- CHATBOT_USE를 기존 PERMISSIONS/ACCOUNT_PERMISSION에 분리 관리하는 GET/PUT /api/admin/accounts/{id}/chatbot-permission 구현. 최신 활성·승인 DEVELOPER가 자기 자신/다른 DEVELOPER/OPERATOR를 관리하며 USER 불가, DEVELOPER 사용 자동 허용 없음, 유효기간 없음. 기존 12개 replace는 해당 코드만 변경하여 CHATBOT_USE를 보존한다. 강등 시 엄격 감사와 함께 회수하며 승급으로 복원하지 않는다.
+- /api/chatbot/** Security 필터 + Controller 직접 호출/질문 시작/reset/결과 직전 최신 DB 사용 권한 검사. 기존 EMP3 조직·기간·정보별 인가·조회 감사 유지. 계정 잠금·revision/UUID 요청 영수증·단일 트랜잭션 권한/감사·AFTER_COMMIT 세션 무효화와 기존 permissions-changed SSE 재사용. 기존 AuditStore/EMP3 전용 감사 상세 테이블 의미 변경 없음.
+- 관리자 화면에 독립 챗봇 권한 영역 추가. auth/me의 chatbotAllowed/chatbotRevision으로 역할과 함께 표시. 회수·연결 재검사 시 챗봇만 제거하고 abort/늦은 응답 폐기. EMP3 부모/조직도/참조/평가 key·상태 유지. SSE 누락/권한 revision 변경/사용 권한 DB 장애도 CHATBOT_ACCESS_INVALIDATED 응답으로 과거 카드 제거. 일반 질문 이력/COUNT/FTE 계약 보존.
+- 미적용 db/migrations/013_chatbot_use.sql: 소스 IDENTITY 기준, 실제 생성 규칙·UNIQUE·기존201~212 사전 검사 후 ID 생략 삽입, 기존 행 보호/중복 실행/전후 대조/수동 복구 안내. 새 테이블·컬럼/계정 자동 부여 없음. 실제 Oracle 스키마 확인·실행 없음.
+- 최종 Java161 PASS/FAIL0/ERROR0/SKIP0(관련20+41 최종 재검증·기존100 유효 PASS 재사용), React97 PASS/FAIL0/SKIP0(마지막 authState 관련25 재검증 포함). 실제 Security/Controller/트랜잭션 proxy+모의 저장소, 모의 JDBC 단일 연결 commit/rollback, 역할/직접 URL/reset/중복·충돌/감사 실패/회계부 제한/회수·재부여/기존12개·EMP3·SSE/카드 회귀 포함. git diff --check PASS.
+- NOT TESTED: Oracle 실제 스키마·마이그레이션·잠금/JPA-JDBC 실제 참여·감사 집계 실행 계획·실브라우저 SSE·픽셀 스크롤/도움말/가중치 조작·실계정. 최종 검사 직후 commit/HTTP 전송 경쟁까지 절대 무지연 차단을 주장하지 않는다.
+- 기존 EMP3 grant 관리 미커밋 및 CSV/백업/검토 사본 보존. V1/연구/업무 데이터·계산식 변경, Oracle 접속·실감사 쓰기, 서버/포트 조작·WAR 배포, git stage/commit/push 없음. HEAD64296d7 유지. 상세 변경 파일/API/검증/위험: [체크포인트](ERPModuleV2/stage-chatbot-use-2026-12-15/CHECKPOINT.md).
+- 다음은 별도 승인 후 실제 스키마/백업 확인·SQL 적용·서버 적용·실계정 부여/회수·감사/SSE/동시성·브라우저 검증. 이번 소스·Mock 단계에서 종료한다.
+
+## 2026-12-15 EMP3 권한 관리 2차 — 소스·Oracle 비접속 Mock 검증 완료, 미적용
+
+- 확정 정책 반영: Emp3Policy의 DEVELOPER 업무 자동 허용 제거. 관리자 판단은 별도 Emp3GrantAdminPolicy이며 최신 활성·승인 DEVELOPER가 자기 자신/OPERATOR만 관리한다. 기존 12개 권한 API·테이블은 유지한다. 신규 /api/admin/emp3/grant-options 및 계정별 emp3-grants GET/POST/revoke POST, HR_PROFILE_READ/ORG만 변경. 다른 capability/SELF/ASSIGNED 목록·자료는 보존한다.
+- 기존 계정 ID 정렬 잠금 후 자격 재확인, 목록 revision/동일 의미 중복/요청 ID 재전송 처리. UUID·조직·기간·필수 사유를 검증하고 정확한 grant 스냅샷만 회수한다. grant와 기본/상세 감사는 같은 JdbcTemplate·호출자 트랜잭션이며 감사 오류는 rollback한다. 기존 AuditStore.append REQUIRES_NEW/AuditTrail 의미는 변경하지 않았다.
+- 미적용 SQL db/migrations/012_emp3_grant_audit.sql에 신규 ERP_EMP3_GRANT_AUDIT와 기존 ERP_AUDIT_LOG PK 연결/요청 UNIQUE/전후 JSON·사유·시각 정의. 기존 감사 SUMMARY·테이블/시퀀스 변경 없음. Oracle 접속·DDL/DML 없음. 상세 구조 미적용 상태의 실사용/Oracle 원자성 검증 완료를 주장하지 않는다.
+- 기존 관리자 화면에 EMP3 전용 영역을 연결했다. 업무 context 없이 dataset/조직 선택, 부여·정확 회수·409/오류·재조회. commit 후 기존 emp3-changed로 최초 부여 사용자도 갱신, scope 없는 재연결 상태 재조회, 기존 화면·챗봇 삭제/늦은 응답 방지 재사용. SSE 실패는 확정 DB 변경을 취소하지 않는다.
+- 최종 관련 Java122 PASS/FAIL0/ERROR0/SKIP0(신규23 재검증 + 영향 없는 기존99 PASS 재사용), React50 PASS/FAIL0/SKIP0. 실제 SecurityFilter/Controller/Service/트랜잭션 proxy+모의 저장소, 단일 JDBC 연결 commit/rollback(모의 Connection), 기존 12개 관리자·인가 및 챗봇/감사 회귀 포함. 중간 fixture 격리/rollback-only/JDBC 메타데이터 실패는 원인 확인 후 수정했다. 상세 파일·명령·보안/제한은 [체크포인트](ERPModuleV2/stage-emp3-grant-admin-2026-12-15/CHECKPOINT.md).
+- NOT TESTED: 실제 Oracle 마이그레이션/잠금/영속 grant·감사/JPA와 JDBC 실제 연결·실브라우저/실제 SSE·운영 적용. 기존8088/8089/8000/8001 조작·WAR/React 정적 자원 갱신·V1/연구/계산식 변경·학습·git add/commit/push 없음. 기존 CSV·백업·미추적 보존, HEAD64296d7 유지.
+- 다음은 별도 승인 후 Oracle 스키마 사전 확인·신규 상세 테이블 영향/복구 검토, 이후 승인된 마이그레이션·서버 적용·실계정 부여/회수·감사 대조 단계다. 이번 소스·Mock 범위에서 종료하며 자동 운영 적용 없음.
+
 ## 2026-12-14 자연어 직원·부서 조회 3단계 — 8089 적용·실브라우저 검증 완료(제한 명시)
 
 - 격리 새 WAR bootWar(React build/sync/resources 포함) PASS, 8089 소유 서버만 정상 재시작. Java30176,검증Python17872(launcher20864)/8001. 기존8088 PID28724·8000 PID19656 그대로. 실행 WAR natural-v3, ddl-auto=none/sql.init=never·인증/Oracle 설정 유지. 원래 WAR 덮어쓰기/강제 종료 없음.

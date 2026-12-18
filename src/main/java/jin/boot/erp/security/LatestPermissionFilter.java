@@ -13,7 +13,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/** AuthorizationFilter 앞에서 세션/Remember-Me의 오래된 OPERATOR 권한을 교체한다. */
+/** AuthorizationFilter 앞에서 현재 DB 역할·권한을 다시 확인한다. */
 public class LatestPermissionFilter extends OncePerRequestFilter {
     static final String VERIFIED_REMEMBER_OPERATOR = LatestPermissionFilter.class.getName() + ".verifiedRememberOperator";
     private final UserDetailsService users;
@@ -32,7 +32,7 @@ public class LatestPermissionFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         var old = SecurityContextHolder.getContext().getAuthentication();
         if (old != null && old.isAuthenticated() && old.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_OPERATOR") || a.getAuthority().equals("ROLE_USER"))) {
+                .anyMatch(a -> a.getAuthority().equals("ROLE_DEVELOPER") || a.getAuthority().equals("ROLE_OPERATOR") || a.getAuthority().equals("ROLE_USER"))) {
             try {
                 var fresh = users.loadUserByUsername(old.getName());
                 if (!fresh.isEnabled() || !fresh.isAccountNonLocked() || !fresh.isAccountNonExpired() || !fresh.isCredentialsNonExpired()) {

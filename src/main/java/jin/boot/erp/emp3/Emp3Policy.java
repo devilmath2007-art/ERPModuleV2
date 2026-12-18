@@ -11,7 +11,7 @@ import org.springframework.stereotype.Service;
 
 /**
  * EMP3 access policy.
- * DEVELOPER: all organizations for read capabilities.
+ * Current database-confirmed DEVELOPER has all business capabilities.
  * Other access: current and requested-period grants.
  */
 @Service
@@ -67,47 +67,15 @@ public class Emp3Policy {
         long actor = number.longValue();
 
 
-        // DEVELOPER: read-only access across all organizations.
-        // Write, approval and release still require explicit grants.
-        boolean developerRead = auth.getAuthorities().stream()
-                .anyMatch(a -> "ROLE_DEVELOPER".equals(a.getAuthority()));
-
-        if (developerRead) {
-            var ids = db.queryForList(
-                    "SELECT ID FROM E3_ORG WHERE DATASET_ID=?",
-                    String.class,
-                    dataset
-            );
-
-            if (ids.isEmpty() || ids.size() > 5000) {
-                throw new AccessDeniedException("EMP3 access denied");
-            }
-
-            var developerMaps = db.queryForList(
-                    "SELECT S.EMPLOYEE_ID FROM E3_SOURCE_MAP S "
-                            + "JOIN E3_DATASET D ON D.DATASET_ID=S.DATASET_ID "
-                            + "WHERE S.DATASET_ID=? "
-                            + "AND S.SOURCE_MODULE='ACCOUNT' "
-                            + "AND S.SOURCE_KEY=? "
-                            + "AND D.KIND='LIVE'",
-                    dataset,
-                    Long.toString(actor)
-            );
-
-            String developerEmployee = developerMaps.size() == 1
-                    ? (String) developerMaps.getFirst().get("EMPLOYEE_ID")
-                    : null;
-
-            return new Scope(
-                    actor,
-                    developerEmployee,
-                    Set.copyOf(ids),
-                    false,
-                    false
-            );
+        // Never trust a client role/name or a stale session role for global business access.
+        boolean developer = auth.getAuthorities().stream().anyMatch(a -> "ROLE_DEVELOPER".equals(a.getAuthority()));
+        if (developer && "DEVELOPER".equals(db.queryForObject(
+                "SELECT ROLE FROM ACCOUNT WHERE ID=? AND ENABLED=1 AND REGISTRATION_PENDING=0", String.class, actor))) {
+            var all = db.queryForList("SELECT ID FROM E3_ORG WHERE DATASET_ID=?", String.class, dataset);
+            return new Scope(actor, null, Set.copyOf(all), false, false);
         }
 
-        // Existing grant-based access for other roles and write actions.
+        // Other access continues to require current and requested-period grants.
         var grants = db.queryForList(
                 "SELECT SCOPE_KIND,ORG_ID FROM E3_ACCESS_GRANT "
                         + "WHERE DATASET_ID=? "

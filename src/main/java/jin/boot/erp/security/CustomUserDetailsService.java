@@ -33,6 +33,9 @@ public class CustomUserDetailsService implements UserDetailsService {
                     // 마스터의 Permission 코드가 ROLE authority로 해석되지 않도록 분리한다.
                     .filter(code -> !code.startsWith("ROLE_"))
                     .forEach(authorities::add);
+        } else if ("DEVELOPER".equals(account.getRole())) {
+            permissions.findPermissionCodesByAccountId(account.getId()).stream()
+                    .filter(ChatbotUsePolicy.CODE::equals).forEach(authorities::add);
         } else if ("USER".equals(account.getRole())) {
             if (readPolicy != null && readPolicy.isManaged(account.getId())) {
                 permissions.findPermissionCodesByAccountId(account.getId()).stream()

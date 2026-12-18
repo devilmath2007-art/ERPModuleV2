@@ -17,7 +17,11 @@ public class Emp3Workspace {
   if(resources.isEmpty())throw new org.springframework.security.access.AccessDeniedException("EMP3 access denied");
   boolean canChange=capabilities.stream().anyMatch(c->c.endsWith("_WRITE")||c.endsWith("_APPROVE")||c.endsWith("_REVIEW")||c.endsWith("_RELEASE"));Long version=canChange?service.database().queryForObject("SELECT LOCK_VERSION FROM E3_DATASET WHERE DATASET_ID=?",Long.class,dataset):0L;
   var auth=org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();String accessRevision=events!=null&&auth!=null?events.watch(auth.getName(),dataset):null;
-  return Map.of("dataset",dataset,"version",version,"resources",resources,"capabilities",capabilities,"researchOnly",true,"accessRevision",accessRevision==null?"":accessRevision);
+  LocalDate latestAsOf=service.database().queryForObject(
+    "SELECT LATEST_AS_OF FROM E3_DATASET WHERE DATASET_ID=?",
+    LocalDate.class,dataset);
+   if(latestAsOf==null)throw new IllegalStateException("EMP3 latest reference date missing");
+   return Map.of("dataset",dataset,"version",version,"resources",resources,"capabilities",capabilities,"researchOnly",true,"accessRevision",accessRevision==null?"":accessRevision,"latestAsOf",latestAsOf.toString());
  }
  List<Map<String,Object>> rows(String dataset,String resource,LocalDate at){
   var all=new ArrayList<Map<String,Object>>();String after="";do{var page=service.list(dataset,resource,at,at.plusDays(1),after,100);for(Object row:(List<?>)page.get("rows"))all.add((Map<String,Object>)row);after=(String)page.get("next");if(all.size()>500||all.size()==500&&!after.isEmpty())throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY,"Chart scope exceeds500; narrow the organization");}while(!after.isEmpty());return all;

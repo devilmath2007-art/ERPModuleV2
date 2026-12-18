@@ -385,6 +385,33 @@ class PermissionAdminTest {
         demote(2).andExpect(status().isForbidden());assertThat(store.accounts.get(1).isEnabled()).isFalse();
         verify(context.getBean(UserReadPolicyStore.class),times(1)).demote(2L);
     }
+    private AccountPermission chatbotRow(long accountId) {
+        var permission=new Permission("CHATBOT_USE","챗봇 사용");ReflectionTestUtils.setField(permission,"permissionId",999L);store.catalog.add(permission);
+        var row=new AccountPermission(store.accounts.stream().filter(a->a.getId()==accountId).findFirst().orElseThrow(),permission);
+        ReflectionTestUtils.setField(row,"id",900L);store.rows.add(row);return row;
+    }
+    @Test void legacyReplacePreservesChatbotAndOmitsItFromLegacyEditableResult() throws Exception {
+        chatbotRow(2);save(ids()).andExpect(status().isOk()).andExpect(jsonPath("$.permissions.length()").value(0));
+        assertThat(codes(2)).containsExactly("CHATBOT_USE");
+    }
+    @Test void demotionAuditsChatbotRemovalAndPromotionNeverRestoresIt() {
+        chatbotRow(2);var service=context.getBean(UserAccountAdminService.class);
+        var audit=mock(ChatbotPermissionAudit.class);var policy=mock(ChatbotUsePolicy.class);
+        when(policy.manager()).thenReturn(new ChatbotUsePolicy.Access(1,"developer","DEVELOPER",999L,null,false,"fixture"));
+        ReflectionTestUtils.setField(service,"chatbotAudit",audit);ReflectionTestUtils.setField(service,"chatbotPolicy",policy);
+        service.demote(2L);assertThat(codes(2)).doesNotContain("CHATBOT_USE");
+        verify(audit).append(eq(1L),eq(2L),eq(false),eq(900L),isNull(),anyString(),anyString());
+        service.promote(2L);assertThat(codes(2)).doesNotContain("CHATBOT_USE");
+    }
+    @Test void demotionChatbotAuditFailureRollsBackRoleAndAssignment() {
+        var row=chatbotRow(2);var service=context.getBean(UserAccountAdminService.class);
+        var audit=mock(ChatbotPermissionAudit.class);var policy=mock(ChatbotUsePolicy.class);
+        when(policy.manager()).thenReturn(new ChatbotUsePolicy.Access(1,"developer","DEVELOPER",999L,null,false,"fixture"));
+        doThrow(new org.springframework.dao.DataAccessResourceFailureException("mock audit")).when(audit).append(anyLong(),anyLong(),anyBoolean(),any(),any(),anyString(),anyString());
+        ReflectionTestUtils.setField(service,"chatbotAudit",audit);ReflectionTestUtils.setField(service,"chatbotPolicy",policy);
+        assertThatThrownBy(()->service.demote(2L)).isInstanceOf(org.springframework.dao.DataAccessException.class);
+        assertThat(store.rows).contains(row);assertThat(store.accounts.get(1).getRole()).isEqualTo("OPERATOR");
+    }
     @Configuration(proxyBeanMethods = false)
     static class ReadConfig {
         @Bean ReadEndpoints readEndpoints() { return new ReadEndpoints(); }

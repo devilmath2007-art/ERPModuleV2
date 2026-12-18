@@ -23,6 +23,7 @@ class InterpretRequest(BaseModel):
     requestId: str = Field(pattern=r"^[0-9a-f-]{36}$")
     dataset: str = Field(pattern=r"^[A-Za-z0-9_.:-]{1,64}$")
     businessDate: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    defaultAsOf: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
     candidateVersion: str = Field(pattern=r"^[0-9a-f-]{36}$")
     organizations: list[Organization] = Field(min_length=1, max_length=500)
     messages: list[Annotated[str, Field(min_length=1, max_length=1000)]] = Field(min_length=1, max_length=16)

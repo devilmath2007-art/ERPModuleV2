@@ -61,7 +61,7 @@ class AccountPermissionSecurityTest {
                 "EMP2_READ", "EMP2_CREATE", "EMP2_UPDATE", "EMP2_DELETE");
     }
 
-    @Test void developerAndUserDoNotReadOrRequirePermissionRows() {
+    @Test void developerRequiresExplicitChatbotLookupWhileUserKeepsExistingReads() {
         for (String role : new String[]{"DEVELOPER", "USER"}) {
             var account = account(4L, role, role);
             account.setEnabled(false);
@@ -70,7 +70,15 @@ class AccountPermissionSecurityTest {
             assertThat(details.isEnabled()).isFalse();
             assertThat(details.getPassword().equals(account.getPassword())).isTrue();
         }
-        verifyNoInteractions(permissions);
+        verify(permissions,times(1)).findPermissionCodesByAccountId(4L);
+        verifyNoMoreInteractions(permissions);
+    }
+    @Test void developerOnlyLoadsExplicitChatbotGrantAndLookupFailureHasNoFallback() {
+        account(7L,"dev","DEVELOPER");
+        when(permissions.findPermissionCodesByAccountId(7L)).thenReturn(List.of("CHATBOT_USE","EMP_CREATE","ROLE_OPERATOR"));
+        assertThat(users.loadUserByUsername("dev").getAuthorities()).extracting("authority").containsExactlyInAnyOrder("ROLE_DEVELOPER","CHATBOT_USE");
+        when(permissions.findPermissionCodesByAccountId(7L)).thenThrow(new DataAccessResourceFailureException("fixture"));
+        assertThatThrownBy(()->users.loadUserByUsername("dev")).isInstanceOf(DataAccessResourceFailureException.class);
     }
 
     @Test void permissionLookupFailureDoesNotSilentlyAuthenticateOperatorWithFallbackPermissions() {

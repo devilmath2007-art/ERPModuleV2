@@ -52,11 +52,14 @@ public class SecurityConfig {
             PasswordEncoder encoder,
             org.springframework.beans.factory.ObjectProvider<jin.boot.erp.audit.AuditTrail> audits,
             org.springframework.beans.factory.ObjectProvider<PermissionEvents> events,
+            org.springframework.beans.factory.ObjectProvider<ChatbotUsePolicy> chatbot,
             @Value("${ERP_REMEMBER_ME_KEY:}") String rememberMeKey
     ) throws Exception {
         var provider = new DaoAuthenticationProvider(users);
         provider.setPasswordEncoder(encoder);
         http.authenticationProvider(provider);
+        http.addFilterBefore(new ChatbotUseFilter(chatbot.getIfAvailable()),
+                org.springframework.security.web.access.intercept.AuthorizationFilter.class);
 
         String key = rememberMeKey.isBlank()
                 ? java.util.UUID.randomUUID().toString()
@@ -100,7 +103,10 @@ public class SecurityConfig {
                         // EMP3 read scope and write grants are checked by Emp3Policy.
                         // Chatbot entry: DEVELOPER or OPERATOR only; USER is denied.
                         .requestMatchers("/api/chatbot/**")
-                        .hasAnyRole("DEVELOPER", "OPERATOR")
+                        .access((authentication, context) -> new org.springframework.security.authorization.AuthorizationDecision(
+                                Boolean.TRUE.equals(context.getRequest().getAttribute(ChatbotUseFilter.VERIFIED))
+                                && authentication.get().getAuthorities().stream().anyMatch(a ->
+                                java.util.Set.of("ROLE_DEVELOPER","ROLE_OPERATOR").contains(a.getAuthority()))))
                         .requestMatchers("/api/emp3/**").authenticated()
 
                         .requestMatchers(

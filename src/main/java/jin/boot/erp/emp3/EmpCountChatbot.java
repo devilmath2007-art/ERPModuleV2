@@ -23,6 +23,11 @@ public class EmpCountChatbot {
     private final AnalyticsClient python;
     private final boolean enabled;
     @org.springframework.beans.factory.annotation.Autowired private Emp3EmployeeReport employeeReports;
+    @org.springframework.beans.factory.annotation.Autowired(required=false) private jin.boot.erp.security.ChatbotUsePolicy chatbotUse;
+    private jin.boot.erp.security.ChatbotUsePolicy.Access requireUsage(HttpSession session) {
+        if (chatbotUse == null) { jin.boot.erp.security.ChatbotSessions.clear(session); throw new AccessDeniedException("Chatbot permission unavailable"); }
+        return chatbotUse.require(session);
+    }
     private static final String SESSION = "I01_COUNT";
 
     public EmpCountChatbot(
@@ -86,11 +91,17 @@ public class EmpCountChatbot {
                 || auth.getAuthorities().stream().noneMatch(a ->
                 "ROLE_DEVELOPER".equals(a.getAuthority())
                         || "ROLE_OPERATOR".equals(a.getAuthority()))) {
+            jin.boot.erp.security.ChatbotSessions.clear(session);
             throw new AccessDeniedException("I01 denied");
         }
 
         synchronized (session) {
+            var usage = requireUsage(session);
             session.removeAttribute(SESSION);
+            if (!usage.revision().equals(requireUsage(session).revision())) {
+                jin.boot.erp.security.ChatbotSessions.clear(session);
+                throw new jin.boot.erp.security.ChatbotUsePolicy.Invalidated(CONFLICT);
+            }
             return ResponseEntity.ok()
                     .cacheControl(org.springframework.http.CacheControl.noStore())
                     .body(Map.of("status", "RESET", "revision", 0));
@@ -104,11 +115,17 @@ public class EmpCountChatbot {
     ) {
         synchronized (session) {
             try {
+                var usage = requireUsage(session);
+                var result = process(request, session);
+                if (!usage.revision().equals(requireUsage(session).revision())) {
+                    jin.boot.erp.security.ChatbotSessions.clear(session);
+                    throw new jin.boot.erp.security.ChatbotUsePolicy.Invalidated(CONFLICT);
+                }
                 return ResponseEntity.ok()
                         .cacheControl(org.springframework.http.CacheControl.noStore())
-                        .body(process(request, session));
+                        .body(result);
             } catch (AccessDeniedException denied) {
-                session.removeAttribute(SESSION);
+                jin.boot.erp.security.ChatbotSessions.clear(session);
                 throw denied;
             }
             // Dependency failure leaves the previous confirmed transcript/revision intact.
@@ -117,6 +134,7 @@ public class EmpCountChatbot {
 
     @SuppressWarnings("unchecked")
     Map<String, Object> process(Request request, HttpSession session) {
+        requireUsage(session);
         var auth = SecurityContextHolder.getContext().getAuthentication();
 
         // Server-side role check, including direct invocation outside URL filtering.
@@ -234,6 +252,7 @@ public class EmpCountChatbot {
         var value = python.interpret(Map.of(
                 "requestId", requestId,
                 "dataset", state.dataset,
+                "defaultAsOf", state.asOf.toString(),
                 "businessDate", LocalDate.now(
                         ZoneId.of("Asia/Seoul")
                 ).toString(),
@@ -275,10 +294,11 @@ public class EmpCountChatbot {
             );
         }
 
-        if(Set.of("EMP_REPORT","EMP_LIST","EMP_TREND","DEPT_STATS").contains(value.path("intent").asText())){
+        if(Set.of("EMP_REPORT","EMP_LIST","EMP_TREND","DEPT_STATS","DEPT_PERFORMANCE").contains(value.path("intent").asText())){
             String intent=value.path("intent").asText();
+            boolean department=Set.of("DEPT_STATS","DEPT_PERFORMANCE").contains(intent);
             if(!strings(value.get("operations")).equals(List.of("LIST"))||!strings(value.get("measures")).isEmpty()||!strings(value.get("missing_required")).isEmpty()||value.get("organizations").size()>1)throw new ResponseStatusException(BAD_GATEWAY,"Invalid lookup interpretation");
-            String query=value.get("employee_query").asText();boolean follow=query.equals("@CURRENT")&&(!intent.equals("DEPT_STATS")||value.get("organizations").isEmpty());
+            String query=value.get("employee_query").asText();boolean follow=query.equals("@CURRENT")&&(!department||value.get("organizations").isEmpty());
             LocalDate reportAt=value.get("as_of").isNull()?(follow&&state.lastAt!=null?state.lastAt:state.asOf):LocalDate.parse(value.get("as_of").asText());
             var reportAccess=policy.require(state.dataset,"HR_PROFILE_READ",reportAt,reportAt.plusDays(1));
             LocalDate from=null,to=null;
@@ -291,13 +311,13 @@ public class EmpCountChatbot {
                 selectedOrg=selected.path("id").asText();
             }
             if(follow){
-                if(intent.equals("DEPT_STATS"))selectedOrg=state.lastOrg;
+                if(department)selectedOrg=state.lastOrg;
                 else {query=state.lastEmployee;if(selectedOrg.isEmpty())selectedOrg=state.lastOrg;}
-                if((intent.equals("DEPT_STATS")?selectedOrg:query).isEmpty()){finish(state,request.message(),session);return Map.of("status","TARGET_UNRESOLVED","revision",state.revision,"message","먼저 조회할 직원 또는 부서를 확정해 주세요.");}
+                if((department?selectedOrg:query).isEmpty()){finish(state,request.message(),session);return Map.of("status","TARGET_UNRESOLVED","revision",state.revision,"message","먼저 조회할 직원 또는 부서를 확정해 주세요.");}
             }else{state.lastEmployee="";state.lastOrg="";state.lastAt=null;state.lastStart=null;state.lastEnd=null;}
-            if(intent.equals("DEPT_STATS")){
+            if(department){
                 if(selectedOrg.isEmpty())throw new AccessDeniedException("Select an authorized organization");
-                var result=employeeReports.analysis(state.dataset,reportAt,"",selectedOrg,from==null?reportAt.withDayOfYear(1):from,to==null?reportAt.plusDays(1):to,false);
+                var result=intent.equals("DEPT_PERFORMANCE")?employeeReports.performance(state.dataset,reportAt,selectedOrg,from==null?reportAt.withDayOfYear(1):from,to==null?reportAt.plusDays(1):to):employeeReports.analysis(state.dataset,reportAt,"",selectedOrg,from==null?reportAt.withDayOfYear(1):from,to==null?reportAt.plusDays(1):to,false);
                 if(!reportAccess.equals(policy.require(state.dataset,"HR_PROFILE_READ",reportAt,reportAt.plusDays(1))))throw new AccessDeniedException("Organization scope changed");
                 remember(state,"",selectedOrg,reportAt,from,to);state.employeeChoices=List.of();finish(state,request.message(),session);
                 return Map.of("status","EMP3_ANALYSIS_RESULT","revision",state.revision,"analysis",result);
@@ -365,7 +385,7 @@ public class EmpCountChatbot {
         if (!"EMP_COUNT".equals(value.path("intent").asText())
                 || !strings(value.get("operations")).equals(List.of("COUNT"))
                 || !strings(value.get("measures")).equals(List.of("HEADCOUNT"))
-                || !state.asOf.toString().equals(value.path("as_of").asText())
+                || !value.path("as_of").asText().matches("\\d{4}-\\d{2}-\\d{2}")
                 || value.get("organizations").size() != 1) {
             finish(state, request.message(), session);
             return Map.of(
@@ -393,7 +413,13 @@ public class EmpCountChatbot {
             throw new AccessDeniedException("I01 denied");
         }
 
-        var chart = workspace.chart(state.dataset, state.asOf);
+        LocalDate countAt;
+        try { countAt = LocalDate.parse(value.path("as_of").asText()); }
+        catch (DateTimeException invalid) { throw new ResponseStatusException(BAD_GATEWAY, "Invalid count date"); }
+        var countAccess = policy.require(state.dataset, "HR_PROFILE_READ", countAt, countAt.plusDays(1));
+        if (!countAccess.organizations().contains(orgId)) throw new AccessDeniedException("I01 date scope denied");
+
+        var chart = workspace.chart(state.dataset, countAt);
         var nodes = (List<Map<String, Object>>) chart.get("organizations");
 
         var selected = nodes.stream()
@@ -401,7 +427,7 @@ public class EmpCountChatbot {
                 .toList();
 
         if (selected.size() != 1
-                || !state.asOf.equals(chart.get("asOf"))) {
+                || !countAt.equals(chart.get("asOf"))) {
             throw new ResponseStatusException(BAD_GATEWAY, "Invalid chart");
         }
 
@@ -415,23 +441,23 @@ public class EmpCountChatbot {
 
         // Chart/list audited every page.
         // Audit failure throws before any count response.
-        if (!access.equals(policy.require(
+        if (!countAccess.equals(policy.require(
                 state.dataset,
                 "HR_PROFILE_READ",
-                state.asOf,
-                end
+                countAt,
+                countAt.plusDays(1)
         ))) {
             throw new AccessDeniedException("I01 scope changed");
         }
 
-        remember(state,"",orgId,state.asOf,null,null);state.employeeChoices=List.of();
+        remember(state,"",orgId,countAt,null,null);state.employeeChoices=List.of();
         finish(state, request.message(), session);
 
         return Map.of(
                 "status", "COUNT_RESULT",
                 "revision", state.revision,
                 "organization", node.get("label"),
-                "asOf", state.asOf,
+                "asOf", countAt,
                 "headcount", headcount,
                 "countBasis", "허용 범위 내 기준일 재직자·직접 주 소속 인원(중복 제외)",
                 "synthetic", state.dataset.startsWith("SYN-")
@@ -490,9 +516,11 @@ public class EmpCountChatbot {
                 "budget_used", "max_clarifications", "gate_allowed"
         );
 
-        boolean lookup=value!=null&&Set.of("EMP_REPORT","EMP_LIST","EMP_TREND","DEPT_STATS").contains(value.path("intent").asText());
+        boolean lookup=value!=null&&Set.of("EMP_REPORT","EMP_LIST","EMP_TREND","DEPT_STATS","DEPT_PERFORMANCE").contains(value.path("intent").asText());
         if (value == null
                 || !value.isObject()
+                || ("ANALYSIS_READY".equals(value.path("status").asText())
+                    && (!value.path("intent").isString() || value.path("intent").asText().isBlank()))
                 || value.size() != fields.size() + (lookup?1:0) + (lookup&&value.has("query_period")?1:0)
                 || (lookup&&(!value.path("employee_query").isString()||value.path("employee_query").asText().length()>200))
                 || (lookup&&value.has("query_period")&&(!value.path("query_period").isArray()||value.path("query_period").size()!=2||!value.path("query_period").get(0).isString()||!value.path("query_period").get(1).isString()))
@@ -559,6 +587,11 @@ public class EmpCountChatbot {
                 .body(Map.of("code", "I01_INVALID_INPUT"));
     }
 
+    @ExceptionHandler(jin.boot.erp.security.ChatbotUsePolicy.Invalidated.class)
+    ResponseEntity<?> usageChanged(jin.boot.erp.security.ChatbotUsePolicy.Invalidated error) {
+        return ResponseEntity.status(error.getStatusCode()).cacheControl(org.springframework.http.CacheControl.noStore())
+                .body(Map.of("code","CHATBOT_ACCESS_INVALIDATED"));
+    }
     @ExceptionHandler(org.springframework.dao.DataAccessException.class)
     ResponseEntity<?> database() {
         return ResponseEntity.status(503)

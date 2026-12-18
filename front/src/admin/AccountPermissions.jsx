@@ -4,6 +4,8 @@ import { getAccounts, getPermissionCatalog, getAccountPermissions, saveAccountPe
 import AccountApprovals from './AccountApprovals.jsx';
 import UserAccountPolicy from './UserAccountPolicy.jsx';
 import AuditLog from './AuditLog.jsx';
+import Emp3AccessGrants from './Emp3AccessGrants.jsx';
+import ChatbotPermission from './ChatbotPermission.jsx';
 
 function AccountPermissions() {
   const [accounts, setAccounts] = useState([]);
@@ -94,11 +96,12 @@ function AccountPermissions() {
       </tr>)}</tbody></Table>
     {selected && <div>
       <h3>{selected.username} · {selected.role}</h3>
+      {['DEVELOPER','OPERATOR'].includes(selected.role)&&<ChatbotPermission key={selected.id} account={selected}/>}
       {selected.role === 'USER' && <UserAccountPolicy key={selected.id} account={selected} onDirtyChange={value=>{userDirty.current=value;}} onChanged={async promoted => {
         const response=await getAccounts();setAccounts(response.data);
         if(promoted){setSelected(null);setSaved([]);setDraft([]);setSuccess('OPERATOR로 승급했습니다. 계정을 선택하여 12개 Permission을 관리하세요.');}
       }} />}
-      {selected.role === 'DEVELOPER' && <p>이 계정은 권한 변경 대상이 아닙니다.</p>}
+      {selected.role === 'DEVELOPER' && <p>이 계정은 기존 12개 권한 변경 대상이 아닙니다. 본인 EMP3 권한은 별도 영역에서 관리합니다.</p>}
       {selected.role !== 'USER' && ['DEPT','EMP','EMP2'].map(domain => <fieldset key={domain} disabled={busy || selected.role !== 'OPERATOR'}>
         <legend>{domain}</legend>
         {catalog.filter(p => p.code.startsWith(`${domain}_`)).map(permission => <Form.Check key={permission.id}
@@ -108,6 +111,7 @@ function AccountPermissions() {
       {selected.role === 'OPERATOR' && <Button onClick={save} disabled={busy || !dirty}>권한 저장</Button>}
       {selected.role === 'OPERATOR' && <Button onClick={demote} disabled={busy}>USER로 강등</Button>}
       {dirty && <p>저장하지 않은 변경 사항이 있습니다.</p>}
+      {['DEVELOPER','OPERATOR'].includes(selected.role)&&<Emp3AccessGrants key={selected.id} account={selected}/>}
     </div>}
   </section>;
 }

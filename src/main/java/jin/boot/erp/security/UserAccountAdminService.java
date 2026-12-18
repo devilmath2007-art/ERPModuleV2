@@ -15,6 +15,8 @@ import static org.springframework.http.HttpStatus.*;
 public class UserAccountAdminService {
     @org.springframework.beans.factory.annotation.Autowired(required=false)
     private jin.boot.erp.audit.AuditTrail audit;
+    @org.springframework.beans.factory.annotation.Autowired(required=false) private ChatbotPermissionAudit chatbotAudit;
+    @org.springframework.beans.factory.annotation.Autowired(required=false) private ChatbotUsePolicy chatbotPolicy;
 
     public record UserPolicy(Long id, String username, String role, boolean enabled, boolean managed,
             List<AccountPermissionAdminService.PermissionView> permissions) {}
@@ -56,7 +58,9 @@ public class UserAccountAdminService {
         var account=lock(id);requireUser(account,true);
         var reads=effectiveReads(account);
         // USER에서 효력이 없던 쓰기 행이 있어도 승급으로 활성화되지 않도록 READ만 유지한다.
-        assignments.deleteAll(assignments.findAssignments(id));assignments.flush();
+        var current = assignments.findAssignments(id);
+        auditChatbotRemoval(account,current);
+        assignments.deleteAll(current);assignments.flush();
         assignments.saveAll(reads.stream().map(p -> new AccountPermission(account,p)).toList());assignments.flush();
         policy.promote(id);
         if (audit != null) audit.success(jin.boot.erp.audit.AuditEntry.Domain.ACCOUNT, jin.boot.erp.audit.AuditEntry.Action.PROMOTE, id);
@@ -70,6 +74,7 @@ public class UserAccountAdminService {
             throw new ResponseStatusException(FORBIDDEN,"OPERATOR 계정만 USER로 강등할 수 있습니다.");
         policy.requireReady();
         var current=assignments.findAssignments(id);
+        auditChatbotRemoval(account,current);
         var reads=current.stream().map(AccountPermission::getPermission)
                 .filter(p -> UserReadPolicyStore.READ_CODES.contains(p.getPermissionCode())).toList();
         // READ 연결 행은 그대로 보존하고 쓰기 및 그 밖의 업무 authority 행만 회수한다.
@@ -79,6 +84,15 @@ public class UserAccountAdminService {
         if (audit != null) audit.success(jin.boot.erp.audit.AuditEntry.Domain.ACCOUNT, jin.boot.erp.audit.AuditEntry.Action.DEMOTE, id);
         events.publishEvent(new PermissionEvents.Changed(account.getUsername()));
         return view(account,"USER",true,reads);
+    }
+    private void auditChatbotRemoval(Account account,List<AccountPermission> current) {
+        var chatbot=current.stream().filter(a -> ChatbotUsePolicy.CODE.equals(a.getPermission().getPermissionCode())).toList();
+        if(chatbot.isEmpty())return;
+        if(chatbotAudit==null || chatbotPolicy==null)throw new ResponseStatusException(SERVICE_UNAVAILABLE,"챗봇 권한 감사가 필요합니다.");
+        var actor=chatbotPolicy.manager();
+        for(var row:chatbot) chatbotAudit.append(actor.id(),account.getId(),false,row.getId(),null,
+                UUID.randomUUID().toString(),ChatbotUsePolicy.hash(List.of("ROLE_CHATBOT_REMOVAL",account.getId(),account.getRole())));
+        events.publishEvent(new ChatbotUseEvents.Changed(account.getUsername()));
     }
     private List<Permission> effectiveReads(Account account) {
         if(policy.isManaged(account.getId())) return assignments.findAssignments(account.getId()).stream()

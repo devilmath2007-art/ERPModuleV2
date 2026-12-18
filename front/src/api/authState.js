@@ -1,7 +1,7 @@
 import { getCurrentUser } from './authApi.js';
 
 // One stream, one in-flight state request, and at most one follow-up per observer.
-export function watchCurrentUser({ onUser, onChecking = () => {}, onError, preserveVerified = false }) {
+export function watchCurrentUser({ onUser, onChecking = () => {}, onChatbotChecking = () => {}, onError, preserveVerified = false }) {
   let active=true, paused=false, revision=0, stream, fallback, username, loggingOut=false, flight, pending=false, verified=false;
   const closeStream=()=>{stream?.close();stream=undefined;clearInterval(fallback);fallback=undefined;};
   const invalidate=()=>{revision++;pending=false;flight?.controller?.abort();flight=undefined;};
@@ -35,9 +35,9 @@ export function watchCurrentUser({ onUser, onChecking = () => {}, onError, prese
   const connect=()=>{
     if(!active||paused||loggingOut||stream||typeof EventSource==='undefined')return;
     const connection=new EventSource('/api/auth/events');stream=connection;
-    const changed=()=>{if(active&&stream===connection)refresh();};
+    const changed=()=>{if(active&&stream===connection){onChatbotChecking();refresh();}};
     connection.addEventListener('permissions-changed',changed);
-    connection.addEventListener('approval-pending-changed',changed);
+    connection.addEventListener('approval-pending-changed',()=>{if(active&&stream===connection)refresh();});
     connection.addEventListener('emp3-changed',()=>{if(active&&stream===connection)window.dispatchEvent(new Event('erp-emp3-invalidated'));});
     connection.addEventListener('session-ended',event=>{
       if(!active||stream!==connection)return;
@@ -46,8 +46,8 @@ export function watchCurrentUser({ onUser, onChecking = () => {}, onError, prese
       else refresh();
     });
     const checkEmp3=()=>{if(typeof Event==='function')window.dispatchEvent(new Event('erp-emp3-check'));};
-    connection.onopen=()=>{if(active&&stream===connection){clearInterval(fallback);fallback=undefined;checkEmp3();refresh();}};
-    connection.onerror=()=>{if(active&&stream===connection&&!fallback){checkEmp3();fallback=setInterval(visible,60000);refresh();}};
+    connection.onopen=()=>{if(active&&stream===connection){onChatbotChecking();clearInterval(fallback);fallback=undefined;checkEmp3();refresh();}};
+    connection.onerror=()=>{if(active&&stream===connection&&!fallback){onChatbotChecking();checkEmp3();fallback=setInterval(visible,60000);refresh();}};
   };
   const hide=()=>{paused=true;invalidate();closeStream();};
   const logout=event=>{

@@ -104,10 +104,30 @@ function Get-ManagedProcess($State) {
     if ($State.RunId -notmatch '^[0-9a-f]{32}$') { throw 'Invalid process state; nothing was stopped.' }
     $process = Get-CimInstance Win32_Process -Filter "ProcessId=$([int]$State.ProcessId)"
     if (!$process) { return $null }
-    $war = Join-Path $script:ProjectRoot 'build\libs\ERPModuleV2-0.0.1-SNAPSHOT.war'
-    if ($process.Name -ne 'java.exe' -or $process.CommandLine -notmatch [regex]::Escape($war) -or
+    # PS7 JSON dates are DateTime; Windows PowerShell leaves ISO dates as strings.
+    # Require an explicit timezone and retain all 100ns ticks; invalid dates fail closed.
+    $recordedDate = $State.CreatedUtc
+    if ($recordedDate -is [datetime] -and $recordedDate.Kind -ne [DateTimeKind]::Unspecified) {
+        $recordedUtc = $recordedDate.ToUniversalTime()
+    } elseif ($recordedDate -is [string] -and $recordedDate -cmatch '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,7})?(Z|[+-]\d{2}:\d{2})$') {
+        $parsedDate = [datetimeoffset]::MinValue
+        if (![datetimeoffset]::TryParse($recordedDate, [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::None, [ref]$parsedDate)) {
+            throw 'Invalid process timestamp; nothing was stopped.'
+        }
+        $recordedUtc = $parsedDate.UtcDateTime
+    } else { throw 'Invalid process timestamp; nothing was stopped.' }
+    $runtimeWar = Join-Path (Join-Path (Join-Path $script:ProjectRoot '.runtime') $State.RunId) 'app.war'
+    $legacyWar = Join-Path $script:ProjectRoot 'build\libs\ERPModuleV2-0.0.1-SNAPSHOT.war'
+    if ($process.CommandLine -match [regex]::Escape($runtimeWar)) {
+        $war = $runtimeWar
+    } elseif ($process.CommandLine -match [regex]::Escape($legacyWar)) {
+        $war = $legacyWar
+    } else {
+        throw 'Managed WAR path mismatch; nothing was stopped.'
+    }
+    if ($process.ProcessId -ne [int]$State.ProcessId -or $process.Name -ne 'java.exe' -or $process.CommandLine -notmatch [regex]::Escape($war) -or
         $process.CommandLine -notmatch [regex]::Escape("-Derp.runtime.id=$($State.RunId)") -or
-        $process.CreationDate.ToUniversalTime().ToString('o') -ne $State.CreatedUtc) {
+        $process.CreationDate.ToUniversalTime().Ticks -ne $recordedUtc.Ticks) {
         throw 'Process identity mismatch; V1 and unrelated processes are protected. Nothing was stopped.'
     }
     return $process

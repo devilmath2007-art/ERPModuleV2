@@ -24,6 +24,7 @@ class EmpCountChatbotTest {
     final MockHttpSession session=new MockHttpSession();final ObjectMapper mapper=new ObjectMapper();
     final Emp3Policy.Scope scope=new Emp3Policy.Scope(1,null,Set.of(org),false,false);
     EmpCountChatbot controller;
+    jin.boot.erp.security.ChatbotUsePolicy usage;
     @BeforeEach void setup(){
         auth("DEVELOPER");when(service.policy()).thenReturn(policy);
         when(policy.require(eq(ds),eq("HR_PROFILE_READ"),eq(at),eq(at.plusDays(1)))).thenReturn(scope);
@@ -31,6 +32,9 @@ class EmpCountChatbotTest {
         when(workspace.chart(ds,at)).thenReturn(Map.of("asOf",at,"organizations",List.of(Map.of("id",org,"label","영업 가상 팀1","headcount",77L)),"employees",List.of("must-not-leave-java")));
         doAnswer(call->mapper.valueToTree(answer(call.getArgument(0)))).when(python).interpret(anyMap());
         controller=new EmpCountChatbot(service,workspace,python,true);
+        usage=mock(jin.boot.erp.security.ChatbotUsePolicy.class);
+        when(usage.require(any())).thenReturn(new jin.boot.erp.security.ChatbotUsePolicy.Access(1,"server-user","DEVELOPER",213L,1L,true,"usage-A"));
+        ReflectionTestUtils.setField(controller,"chatbotUse",usage);
     }
     void auth(String role){SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated("server-user",null,List.of(new SimpleGrantedAuthority("ROLE_"+role))));}
     @AfterEach void clear(){SecurityContextHolder.clearContext();}
@@ -89,6 +93,14 @@ class EmpCountChatbotTest {
         var r=reports();lookup("DEPT_STATS","",true,null);when(r.analysis(ds,at,"",org,at.withDayOfYear(1),at.plusDays(1),false)).thenReturn(Map.of("frames",List.of(),"complete",true));
         assertThat(((Map<?,?>)controller.turn(request(0),session).getBody()).get("status")).isEqualTo("EMP3_ANALYSIS_RESULT");verify(r).analysis(ds,at,"",org,at.withDayOfYear(1),at.plusDays(1),false);
         lookup("EMP_TREND","@CURRENT",false,null);assertThat(((Map<?,?>)controller.turn(new EmpCountChatbot.Request(ds,at,"이 직원의 평가 추세",1),session).getBody()).get("status")).isEqualTo("TARGET_UNRESOLVED");
+    }
+    @Test void departmentPerformanceReusesExistingReportWindowWithoutCount(){
+        var r=reports();lookup("DEPT_PERFORMANCE","",true,List.of("2025-01-01","2026-01-01"));
+        when(r.performance(ds,at,org,at.withDayOfYear(1),at.plusDays(1))).thenReturn(Map.of("performance",true,"frames",List.of(),"complete",true));
+        var result=(Map<?,?>)controller.turn(request(0),session).getBody();
+        assertThat(result.get("status")).isEqualTo("EMP3_ANALYSIS_RESULT");
+        verify(r).performance(ds,at,org,at.withDayOfYear(1),at.plusDays(1));
+        verify(r,never()).candidates(anyString(),any(),anyString(),anyString());
     }
     @Test void springLogoutInvalidatesConfirmedSensitiveConversationAndNewSessionCannotResume(){
         var r=reports();when(r.candidates(ds,at,org,"김철수")).thenReturn(List.of(employee("E1")));when(r.report(ds,at,"E1")).thenReturn(Map.of("employee",employee("E1")));controller.turn(request(0),session);
@@ -171,11 +183,11 @@ class EmpCountChatbotTest {
         assertThat(session.getAttribute("I01_COUNT")).isNull();
         verifyNoInteractions(service,policy,workspace,python);
     }
-    @Test void resetRejectsAnonymousAndOtherRolesWithoutTouchingSession(){
-        session.setAttribute("I01_COUNT","preserve");
+    @Test void resetRejectsAnonymousAndOtherRolesAndClearsOnlySensitiveChatbotState(){
+        session.setAttribute("I01_COUNT","sensitive");session.setAttribute("workspace","preserve");
         for(String role:List.of("USER")){
             auth(role);assertThatThrownBy(()->controller.reset(session)).isInstanceOf(AccessDeniedException.class);
-            assertThat(session.getAttribute("I01_COUNT")).isEqualTo("preserve");
+            assertThat(session.getAttribute("I01_COUNT")).isNull();assertThat(session.getAttribute("workspace")).isEqualTo("preserve");
         }
         SecurityContextHolder.clearContext();
         assertThatThrownBy(()->controller.reset(session)).isInstanceOf(AccessDeniedException.class);
@@ -184,7 +196,7 @@ class EmpCountChatbotTest {
     @Test void onlyScopedChartHeadcountLeavesJavaAndPythonGetsNoStaff(){
         var result=(Map<?,?>)controller.turn(request(0),session).getBody();assertThat(result.get("headcount")).isEqualTo(77L);
         assertThat(result.keySet()).hasSize(7);assertThat(result.toString()).doesNotContain("must-not-leave-java");
-        verify(python).interpret(argThat(p->p.keySet().equals(Set.of("requestId","dataset","businessDate","candidateVersion","organizations","messages"))));
+        verify(python).interpret(argThat(p->p.keySet().equals(Set.of("requestId","dataset","businessDate","defaultAsOf","candidateVersion","organizations","messages"))));
         verify(policy,atLeast(3)).require(ds,"HR_PROFILE_READ",at,at.plusDays(1));
     }
     @Test void anonymousAndOtherRolesNeverInvokePythonOrChart(){
@@ -230,6 +242,50 @@ class EmpCountChatbotTest {
             assertThatThrownBy(()->controller.turn(request(0),new MockHttpSession())).isInstanceOf(ResponseStatusException.class);
         }
         verify(workspace,never()).chart(anyString(),any());
+    }
+    @Test void readyWithoutIntentIsContractFailureNotUnsupportedWork(){
+        for(Object intent:Arrays.asList(null,"")){
+            doAnswer(call->{var value=answer(call.getArgument(0));value.put("intent",intent);return mapper.valueToTree(value);}).when(python).interpret(anyMap());
+            assertThatThrownBy(()->controller.turn(request(0),new MockHttpSession()))
+                    .isInstanceOfSatisfying(ResponseStatusException.class,e->assertThat(e.getStatusCode()).isEqualTo(BAD_GATEWAY));
+        }
+        verify(workspace,never()).chart(anyString(),any());
+    }
+    @Test void fragmentedCountContractExecutesOnlyAfterExplicitIntentAndDate(){
+        var sales="SALES";var salesScope=new Emp3Policy.Scope(1,null,Set.of(sales),false,false);
+        when(policy.require(ds,"HR_PROFILE_READ",at,at.plusDays(1))).thenReturn(salesScope);
+        when(workspace.rows(ds,"org",at)).thenReturn(List.of(Map.of("ID",sales,"NAME","영업 (가상)")));
+        when(workspace.chart(ds,at)).thenReturn(Map.of("asOf",at,"organizations",List.of(Map.of("id",sales,"label","영업 (가상)","headcount",77L)),"employees",List.of()));
+        doAnswer(call->{Map<String,Object> payload=call.getArgument(0);int phase=((List<?>)payload.get("messages")).size();var value=answer(payload);
+            value.put("organizations",List.of(Map.of("dataset",ds,"id",sales)));value.put("budget_used",phase==1?1:2);
+            if(phase<3){value.put("status","CLARIFICATION_REQUIRED");value.put("as_of",null);value.put("missing_required",List.of(phase==1?"operations":"as_of"));}
+            if(phase==1){value.put("intent",null);value.put("operations",List.of());value.put("measures",List.of());}
+            return mapper.valueToTree(value);
+        }).when(python).interpret(anyMap());
+        var first=(Map<?,?>)controller.turn(new EmpCountChatbot.Request(ds,at,"영업 (가상) (SALES)",0),session).getBody();
+        assertThat(first.get("status")).isEqualTo("CLARIFICATION_REQUIRED");verify(workspace,never()).chart(anyString(),any());
+        var second=(Map<?,?>)controller.turn(new EmpCountChatbot.Request(ds,at,"직접 소속 인원",1),session).getBody();
+        assertThat(second.get("status")).isEqualTo("CLARIFICATION_REQUIRED");verify(workspace,never()).chart(anyString(),any());
+        var result=(Map<?,?>)controller.turn(new EmpCountChatbot.Request(ds,at,"2025-12-31",2),session).getBody();
+        assertThat(result.get("status")).isEqualTo("COUNT_RESULT");assertThat(result.get("headcount")).isEqualTo(77L);assertThat(result.get("asOf")).isEqualTo(at);
+        verify(workspace,times(1)).chart(ds,at);
+    }
+    @Test void screenDateIsSentSeparatelyFromRelativeDateClock() {
+        controller.turn(request(0),session);
+        verify(python).interpret(argThat(p->at.toString().equals(p.get("defaultAsOf"))
+                && LocalDate.now(ZoneId.of("Asia/Seoul")).toString().equals(p.get("businessDate"))));
+    }
+    @Test void explicitCountDateUsesItsOwnAuthorizationChartAndResultDate() {
+        var date=LocalDate.parse("2023-12-31");
+        when(policy.require(ds,"HR_PROFILE_READ",date,date.plusDays(1))).thenReturn(scope);
+        when(workspace.chart(ds,date)).thenReturn(Map.of("asOf",date,"organizations",List.of(Map.of("id",org,"label","영업 가상 팀1","headcount",3L))));
+        doAnswer(call->{var v=answer(call.getArgument(0));v.put("as_of",date.toString());return mapper.valueToTree(v);}).when(python).interpret(anyMap());
+        var result=(Map<?,?>)controller.turn(new EmpCountChatbot.Request(ds,at,"2023-12-31 기준 영업 가상 팀1 직원 수",0),session).getBody();
+        assertThat(result.get("status")).isEqualTo("COUNT_RESULT");assertThat(result.get("asOf")).isEqualTo(date);assertThat(result.get("headcount")).isEqualTo(3L);
+        verify(workspace,never()).chart(ds,at);verify(policy,atLeast(2)).require(ds,"HR_PROFILE_READ",date,date.plusDays(1));
+        controller.reset(session);when(policy.require(ds,"HR_PROFILE_READ",date,date.plusDays(1))).thenThrow(new AccessDeniedException("Period denied"));
+        assertThatThrownBy(()->controller.turn(request(0),session)).isInstanceOf(AccessDeniedException.class);
+        verify(workspace,times(1)).chart(ds,date);
     }
     @Test void fteWrongDateOrOtherIntentAreNotCountResults(){
         for(String field:List.of("measures","as_of","intent","operations")){
@@ -330,6 +386,39 @@ class EmpCountChatbotTest {
         when(workspace.rows(ds,"org",at)).thenReturn(List.of(Map.of("ID",org,"NAME","영업 가상 팀1")))
                 .thenReturn(List.of(Map.of("ID",org,"NAME","변경된 조직")));
         assertThatThrownBy(()->controller.turn(request(0),session)).isInstanceOfSatisfying(ResponseStatusException.class,e->assertThat(e.getStatusCode()).isEqualTo(CONFLICT));
+        assertThat(session.getAttribute("I01_COUNT")).isNull();
+    }
+    @Test void usageDenialBlocksDirectControllerAndResetWithoutCallingBusiness(){
+        doThrow(new AccessDeniedException("usage revoked")).when(usage).require(any());
+        assertThatThrownBy(()->controller.turn(request(0),session)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(()->controller.reset(session)).isInstanceOf(AccessDeniedException.class);
+        verifyNoInteractions(workspace,python);verify(service,never()).policy();
+    }
+    @Test void accountingOnlyMockKeepsDataScopeIndependentOfChatbotUsage(){
+        var accounting=new Emp3Policy.Scope(1,null,Set.of("ACCOUNTING"),false,false);
+        when(policy.require(ds,"HR_PROFILE_READ",at,at.plusDays(1))).thenReturn(accounting);
+        when(workspace.rows(ds,"org",at)).thenReturn(List.of(Map.of("ID","ACCOUNTING","NAME","회계부")));
+        when(workspace.chart(ds,at)).thenReturn(Map.of("asOf",at,"organizations",List.of(Map.of("id","ACCOUNTING","label","회계부","headcount",4L)),"employees",List.of()));
+        doAnswer(call->{var a=answer(call.getArgument(0));a.put("organizations",List.of(Map.of("dataset",ds,"id","ACCOUNTING")));return mapper.valueToTree(a);}).when(python).interpret(anyMap());
+        assertThat(((Map<?,?>)controller.turn(request(0),session).getBody()).get("headcount")).isEqualTo(4L);
+        controller.reset(session);
+        doAnswer(call->{var a=answer(call.getArgument(0));a.put("organizations",List.of(Map.of("dataset",ds,"id","OTHER")));return mapper.valueToTree(a);}).when(python).interpret(anyMap());
+        assertThatThrownBy(()->controller.turn(request(0),session)).isInstanceOf(AccessDeniedException.class);
+        verify(workspace,times(1)).chart(ds,at);
+        when(policy.require(ds,"HR_PROFILE_READ",at,at.plusDays(1))).thenThrow(new AccessDeniedException("period revoked"));
+        assertThatThrownBy(()->controller.turn(request(0),session)).isInstanceOf(AccessDeniedException.class);
+    }
+    @Test void usageRevokeOrRegrantBeforeResponseDiscardsComputedResult(){
+        var before=new jin.boot.erp.security.ChatbotUsePolicy.Access(1,"server-user","DEVELOPER",213L,1L,true,"A");
+        var after=new jin.boot.erp.security.ChatbotUsePolicy.Access(1,"server-user","DEVELOPER",213L,2L,true,"B");
+        when(usage.require(any())).thenReturn(before,before,after);
+        assertThatThrownBy(()->controller.turn(request(0),session)).hasMessageContaining("409");
+        assertThat(session.getAttribute("I01_COUNT")).isNull();
+    }
+    @Test void usageRevocationDuringQueryNeverReturnsSensitiveResult(){
+        var before=new jin.boot.erp.security.ChatbotUsePolicy.Access(1,"server-user","DEVELOPER",213L,1L,true,"A");
+        when(usage.require(any())).thenReturn(before,before).thenThrow(new AccessDeniedException("revoked"));
+        assertThatThrownBy(()->controller.turn(request(0),session)).isInstanceOf(AccessDeniedException.class);
         assertThat(session.getAttribute("I01_COUNT")).isNull();
     }
     @Test void listMissingDateClarifiesAndExplicitConflictingDateIsRejected(){

@@ -39,6 +39,7 @@ export function createConversation(api,publish){
     if(data.status==='EMPLOYEE_REPORT_RESULT'&&(!data.report||typeof data.report.employee?.id!=='string'||!Array.isArray(data.report.evaluations)||!Array.isArray(data.report.observations)||!Array.isArray(data.report.compensation)||!data.report.permissions))throw Error('Invalid employee report');
     if(data.status==='EMP3_ANALYSIS_RESULT'){
      const a=data.analysis;
+     if(a?.performance!==undefined&&typeof a.performance!=='boolean')throw Error('Invalid performance response');
      if(!a||a.complete!==true||a.researchOnly!==true||typeof a.dataset!=='string'||typeof a.asOf!=='string'||!Array.isArray(a.frames)||a.frames.length>6||!a.frames.every(f=>typeof f.period==='string'&&typeof f.start==='string'&&typeof f.end==='string'&&Array.isArray(f.rows)&&Array.isArray(f.groups)))throw Error('Invalid analysis response');
     }
     const isEmployee=['EMPLOYEE_LIST_RESULT','EMPLOYEE_REPORT_RESULT','EMP3_ANALYSIS_RESULT'].includes(data.status);
@@ -62,7 +63,8 @@ export function createConversation(api,publish){
   }catch(error){
    if(disposed||version!==epoch||abort.signal.aborted)return false;
    const code=error?.response?.status;
-   if(code===401||code===403){cancel();update({...initialConversation(),error:code===401?'로그인이 만료됐습니다. 다시 로그인하세요.':'현재 조회 권한이 없습니다. 관리자에게 확인하세요.'});}
+   if(error?.response?.data?.code==='CHATBOT_ACCESS_INVALIDATED'){cancel();update({...initialConversation(),error:'챗봇 권한을 다시 확인해야 합니다. 이전 대화를 지웠습니다.'});}
+   else if(code===401||code===403){cancel();update({...initialConversation(),error:code===401?'로그인이 만료됐습니다. 다시 로그인하세요.':'현재 조회 권한이 없습니다. 관리자에게 확인하세요.'});}
    else update({result:null,needsReset:kind==='reset'||code===409||!code,error:code===409?'대화 상태가 변경됐습니다. 새 대화를 시작하세요.':'요청을 완료하지 못했습니다. 새 대화 또는 입력 후 다시 전송으로 재시도하세요.'});
    return false;
   }finally{if(!disposed&&version===epoch)update({busy:false,resetting:false});}

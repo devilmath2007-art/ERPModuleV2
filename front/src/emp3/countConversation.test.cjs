@@ -45,6 +45,13 @@ test('reset, invalidation and authorization failures remove all accumulated resu
   assert.equal(s.view.needsReset,action!=='reset');
  }
 });
+test('permission revision conflict or unavailable authority clears history even if SSE was missed',async()=>{
+ for(const status of [409,503]){
+  const s=await fixture();await s.start();await complete(s,result);const turn=s.client.send(body);
+  s.calls.at(-1).reject({response:{status,data:{code:'CHATBOT_ACCESS_INVALIDATED'}}});await turn;
+  assert.deepEqual(s.view.messages,[]);assert.equal(s.view.needsReset,true);assert.equal(s.view.result,null);
+ }
+});
 test('clarification, server revision and count response; duplicate submission suppressed',async()=>{
  const s=await fixture();await s.start();const first=s.client.send(body);assert.equal(await s.client.send(body),false);assert.equal(s.calls.length,1);
  s.calls[0].resolve({data:{status:'CLARIFICATION_REQUIRED',revision:1,message:'계산 기준 확인',budget_used:1,max_clarifications:3}});await first;
@@ -129,4 +136,13 @@ test('analysis contract appends history and all results clear on auth failure',a
 });
 test('malformed or partial analysis is never accepted as complete',async()=>{
  const s=await fixture();await s.start();const turn=s.client.send(body);s.calls.at(-1).resolve({data:{...analysisResult,revision:1,analysis:{...analysisResult.analysis,complete:false}}});assert.equal(await turn,false);assert.equal(s.view.messages.some(m=>m.result),false);
+});
+
+
+test('an invalidated initial reset cannot unlock input through a late response',async()=>{
+ const s=await fixture(),reset=s.client.reset();assert.equal(s.resets.length,1);assert.equal(s.view.resetting,true);
+ s.client.invalidate();assert.equal(s.resets[0].signal.aborted,true);
+ s.resets[0].resolve({data:{status:'RESET',revision:0}});assert.equal(await reset,false);
+ assert.equal(s.view.needsReset,true);assert.equal(s.view.busy,false);assert.deepEqual(s.view.messages,[]);
+ assert.equal(await s.client.send(body),false);assert.equal(s.calls.length,0);assert.equal(s.resets.length,1);
 });

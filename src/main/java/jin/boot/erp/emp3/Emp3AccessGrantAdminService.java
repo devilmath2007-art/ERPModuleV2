@@ -1,0 +1,120 @@
+package jin.boot.erp.emp3;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.LocalDate;
+import java.util.*;
+import jin.boot.erp.repository.AccountRepository;
+import jin.boot.erp.security.Emp3GrantAdminPolicy;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.server.ResponseStatusException;
+import static org.springframework.http.HttpStatus.*;
+
+@Service
+@Transactional(readOnly=true)
+public class Emp3AccessGrantAdminService {
+    private final JdbcTemplate db;private final AccountRepository accounts;private final Emp3GrantAdminPolicy admin;
+    private final Emp3GrantAudit audit;private final ApplicationEventPublisher events;
+    public record Grant(String id,String dataset,long accountId,String capability,String scope,String organization,LocalDate validFrom,LocalDate validTo){
+        public boolean editable(){return capability.equals("HR_PROFILE_READ")&&scope.equals("ORG");}
+    }
+    public record Create(String dataset,String capability,String scope,String organization,LocalDate validFrom,LocalDate validTo,String reason,String requestId,String revision){}
+    public record Revoke(String dataset,String reason,String requestId,String revision){}
+    public Emp3AccessGrantAdminService(JdbcTemplate db,AccountRepository accounts,Emp3GrantAdminPolicy admin,Emp3GrantAudit audit,ApplicationEventPublisher events){
+        if(!audit.uses(db))throw new IllegalArgumentException("Grant and audit must share JdbcTemplate/DataSource");
+        this.db=db;this.accounts=accounts;this.admin=admin;this.audit=audit;this.events=events;
+    }
+    public Map<String,Object> options(String dataset){
+        var actor=admin.manager();
+        var datasets=db.queryForList("SELECT DATASET_ID,NAME,KIND FROM E3_DATASET WHERE END_ON>START_ON ORDER BY DATASET_ID FETCH FIRST 201 ROWS ONLY");
+        if(datasets.size()>200)throw bad("자료 묶음 목록 상한을 초과했습니다.");
+        List<Map<String,Object>> organizations=List.of();
+        if(dataset!=null&&!dataset.isBlank()){
+            dataset(dataset);
+            organizations=plain(db.queryForList("SELECT ID,NAME,VALID_FROM,VALID_TO FROM E3_ORG WHERE DATASET_ID=? ORDER BY ID FETCH FIRST 501 ROWS ONLY",dataset));
+            if(organizations.size()>500)throw bad("조직 목록 상한을 초과했습니다.");
+        }
+        return Map.of("managerId",actor.id(),"datasets",datasets,"organizations",organizations,"capabilities",List.of("HR_PROFILE_READ"),"scopes",List.of("ORG"));
+    }
+    public Map<String,Object> list(long target,String dataset){
+        var actor=admin.manager();var who=admin.target(actor,target);dataset(dataset);
+        return view(who.id(),dataset,rows(target,dataset));
+    }
+    @Transactional
+    public Map<String,Object> create(long target,Create request){
+        if(request==null)throw bad("권한 입력이 필요합니다.");
+        var actor=lock(target);check(request.requestId(),request.revision(),request.reason());
+        if(!"HR_PROFILE_READ".equals(request.capability())||!"ORG".equals(request.scope()))throw bad("이번 단계는 HR_PROFILE_READ / ORG만 관리합니다.");
+        dataset(request.dataset());Emp3Service.id(request.organization());period(request.validFrom(),request.validTo());
+        var canonical=Arrays.asList("GRANT",target,request.dataset(),request.capability(),request.scope(),request.organization(),request.validFrom().toString(),date(request.validTo()),request.reason().strip());
+        String hash=hash(canonical);var replay=replay(request.requestId(),hash,actor.id(),target,request.dataset());if(replay!=null)return replay;
+        var current=rows(target,request.dataset());revision(current,request.revision());
+        var org=db.queryForList("SELECT ID,VALID_FROM,VALID_TO FROM E3_ORG WHERE DATASET_ID=? AND ID=?",request.dataset(),request.organization());
+        if(org.size()!=1||Emp3Integrity.date(org.getFirst().get("VALID_FROM")).isAfter(request.validFrom())||org.getFirst().get("VALID_TO")!=null&&(request.validTo()==null||Emp3Integrity.date(org.getFirst().get("VALID_TO")).isBefore(request.validTo())))throw bad("조직이 없거나 권한 기간 전체에 유효하지 않습니다.");
+        if(current.stream().anyMatch(g->g.editable()&&g.organization().equals(request.organization())&&g.validFrom().equals(request.validFrom())&&Objects.equals(g.validTo(),request.validTo())))throw conflict("동일한 권한이 이미 있습니다.");
+        var grant=new Grant(UUID.randomUUID().toString(),request.dataset(),target,request.capability(),request.scope(),request.organization(),request.validFrom(),request.validTo());
+        int added=db.update("INSERT INTO E3_ACCESS_GRANT (DATASET_ID,ID,ACTOR_ACCOUNT_ID,CAPABILITY,SCOPE_KIND,ORG_ID,VALID_FROM,VALID_TO) VALUES (?,?,?,?,?,?,?,?)",grant.dataset(),grant.id(),target,grant.capability(),grant.scope(),grant.organization(),java.sql.Date.valueOf(grant.validFrom()),grant.validTo()==null?null:java.sql.Date.valueOf(grant.validTo()));
+        if(added!=1)throw new IllegalStateException("Grant insert incomplete");
+        long auditId=audit.append(new Emp3GrantAudit.Change(request.requestId(),hash,actor.id(),target,"GRANT",null,grant,request.reason().strip()));
+        events.publishEvent(new Emp3Events.GrantChanged(grant.dataset(),admin.target(actor,target).username()));
+        return receipt(target,grant.dataset(),grant.id(),auditId,false);
+    }
+    @Transactional
+    public Map<String,Object> revoke(long target,String grantId,Revoke request){
+        if(request==null)throw bad("회수 입력이 필요합니다.");
+        var actor=lock(target);check(request.requestId(),request.revision(),request.reason());dataset(request.dataset());Emp3Service.id(grantId);
+        String hash=hash(List.of("REVOKE",target,request.dataset(),grantId,request.reason().strip()));
+        var replay=replay(request.requestId(),hash,actor.id(),target,request.dataset());if(replay!=null)return replay;
+        var current=rows(target,request.dataset());revision(current,request.revision());
+        var grant=current.stream().filter(g->g.id().equals(grantId)).findFirst().orElseThrow(()->new ResponseStatusException(NOT_FOUND,"권한을 찾을 수 없습니다."));
+        if(!grant.editable())throw new org.springframework.security.access.AccessDeniedException("Grant is not editable in this stage");
+        var end=grant.validTo()==null?null:java.sql.Date.valueOf(grant.validTo());
+        int removed=db.update("DELETE FROM E3_ACCESS_GRANT WHERE DATASET_ID=? AND ID=? AND ACTOR_ACCOUNT_ID=? AND CAPABILITY='HR_PROFILE_READ' AND SCOPE_KIND='ORG' AND ORG_ID=? AND VALID_FROM=? AND (VALID_TO=? OR (VALID_TO IS NULL AND ? IS NULL))",request.dataset(),grantId,target,grant.organization(),java.sql.Date.valueOf(grant.validFrom()),end,end);
+        if(removed!=1)throw conflict("권한이 변경되었습니다. 다시 조회하세요.");
+        long auditId=audit.append(new Emp3GrantAudit.Change(request.requestId(),hash,actor.id(),target,"REVOKE",grant,null,request.reason().strip()));
+        events.publishEvent(new Emp3Events.GrantChanged(grant.dataset(),admin.target(actor,target).username()));
+        return receipt(target,grant.dataset(),grant.id(),auditId,false);
+    }
+    private Emp3GrantAdminPolicy.Actor lock(long target){
+        if(!TransactionSynchronizationManager.isActualTransactionActive())throw new IllegalStateException("Grant mutation requires transaction");
+        if(target<=0)throw bad("대상 계정이 올바르지 않습니다.");
+        var initial=admin.manager();admin.target(initial,target);
+        for(long id:new TreeSet<>(List.of(initial.id(),target)))accounts.findForPermissionUpdate(id).orElseThrow(()->conflict("계정 상태가 변경되었습니다."));
+        var current=admin.manager();if(current.id()!=initial.id())throw conflict("관리자 상태가 변경되었습니다.");admin.target(current,target);return current;
+    }
+    private void dataset(String dataset){
+        Emp3Service.id(dataset);if(dataset.length()>32)throw bad("자료 묶음 식별자가 올바르지 않습니다.");
+        if(db.queryForList("SELECT DATASET_ID FROM E3_DATASET WHERE DATASET_ID=? AND END_ON>START_ON",dataset).size()!=1)throw bad("유효한 자료 묶음이 아닙니다.");
+    }
+    private void period(LocalDate start,LocalDate end){
+        if(start==null||start.getYear()<1||start.getYear()>9989)throw bad("시작일을 확인하세요.");
+        if(end!=null){if(end.getYear()>9999)throw bad("종료일을 확인하세요.");Emp3Service.window(start,end);}
+    }
+    private void check(String requestId,String revision,String reason){
+        try{if(requestId==null||!UUID.fromString(requestId).toString().equals(requestId))throw new IllegalArgumentException();}catch(IllegalArgumentException e){throw bad("요청 ID가 올바르지 않습니다.");}
+        if(revision==null||!revision.matches("[a-f0-9]{64}"))throw bad("권한 목록 revision이 필요합니다.");
+        if(reason==null||reason.strip().isEmpty()||reason.length()>200||reason.matches("(?is).*(?:password|passwd|bearer|token|secret|api[_ -]?key|비밀번호|토큰|[\\p{Cntrl}]|[\\w.+-]+@[\\w.-]+\\.[A-Za-z]{2,}|01[016789][- ]?\\d{3,4}[- ]?\\d{4}|\\d{6}-[1-4]\\d{6}|gh[pousr]_|sk-).*"))throw bad("변경 사유는 비밀정보 없이 1~200자로 입력하세요.");
+    }
+    private List<Grant> rows(long target,String dataset){
+        var result=db.queryForList("SELECT ID,DATASET_ID,ACTOR_ACCOUNT_ID,CAPABILITY,SCOPE_KIND,ORG_ID,VALID_FROM,VALID_TO FROM E3_ACCESS_GRANT WHERE ACTOR_ACCOUNT_ID=? AND DATASET_ID=? ORDER BY ID FETCH FIRST 1001 ROWS ONLY",target,dataset);
+        if(result.size()>1000)throw bad("권한 목록 상한을 초과했습니다.");
+        return result.stream().map(r->new Grant(r.get("ID").toString(),r.get("DATASET_ID").toString(),((Number)r.get("ACTOR_ACCOUNT_ID")).longValue(),r.get("CAPABILITY").toString(),r.get("SCOPE_KIND").toString(),(String)r.get("ORG_ID"),Emp3Integrity.date(r.get("VALID_FROM")),r.get("VALID_TO")==null?null:Emp3Integrity.date(r.get("VALID_TO")))).toList();
+    }
+    private Map<String,Object> view(long target,String dataset,List<Grant> rows){return Map.of("accountId",target,"dataset",dataset,"grants",rows,"revision",hash(rows));}
+    private void revision(List<Grant> rows,String expected){if(!hash(rows).equals(expected))throw conflict("권한 목록이 변경되었습니다. 다시 조회한 뒤 확인하세요.");}
+    private Map<String,Object> replay(String key,String hash,long actor,long target,String dataset){
+        var old=audit.previous(key);if(old.isEmpty())return null;
+        var row=old.getFirst();if(old.size()!=1||((Number)row.get("ACTOR_ACCOUNT_ID")).longValue()!=actor||((Number)row.get("TARGET_ACCOUNT_ID")).longValue()!=target||!hash.equals(row.get("REQUEST_HASH")))throw conflict("요청 ID가 다른 변경에 사용되었습니다.");
+        return receipt(target,dataset,row.get("GRANT_ID").toString(),((Number)row.get("AUDIT_ID")).longValue(),true);
+    }
+    private Map<String,Object> receipt(long target,String dataset,String grant,long audit,boolean replay){var out=new LinkedHashMap<>(view(target,dataset,rows(target,dataset)));out.put("grantId",grant);out.put("auditId",Long.toString(audit));out.put("replayed",replay);return out;}
+    private static String date(LocalDate d){return d==null?"":d.toString();}
+    private static String hash(Object value){try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(new tools.jackson.databind.ObjectMapper().writeValueAsString(value).getBytes(StandardCharsets.UTF_8)));}catch(java.security.NoSuchAlgorithmException e){throw new IllegalStateException(e);}}
+    private List<Map<String,Object>> plain(List<Map<String,Object>> rows){return rows.stream().map(r->{var out=new LinkedHashMap<>(r);for(String key:List.of("VALID_FROM","VALID_TO"))if(out.get(key)!=null)out.put(key,Emp3Integrity.date(out.get(key)).toString());return (Map<String,Object>)out;}).toList();}
+    private ResponseStatusException bad(String text){return new ResponseStatusException(BAD_REQUEST,text);}
+    private ResponseStatusException conflict(String text){return new ResponseStatusException(CONFLICT,text);}
+}

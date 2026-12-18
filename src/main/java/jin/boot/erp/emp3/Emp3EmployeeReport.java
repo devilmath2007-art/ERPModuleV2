@@ -78,6 +78,28 @@ public class Emp3EmployeeReport {
   service.auditor().read(profileScope.actor(),1);return analysis.exact(out);
  }
  @SuppressWarnings("unchecked") public Map<String,Object> analysis(String dataset,LocalDate at,String employee,String organization,LocalDate start,LocalDate end,boolean trend){
+  return analysisWindow(dataset,at,employee,organization,start,end,trend,false);
+ }
+ @SuppressWarnings("unchecked") public Map<String,Object> performance(String dataset,LocalDate at,String organization,LocalDate start,LocalDate end){
+  var result=new LinkedHashMap<>(analysisWindow(dataset,at,"",organization,start,end,true,true));
+  result.put("performance",true);
+  result.put("source","EMP3 평가 기간·평가 입력·지표 정의 / 기존 Emp3Analysis·Emp3EvaluationService 계산");
+  result.put("amountBasis","성과 금액 자료 없음 또는 기존 조직 경제성 조회에 필요한 보수·원가·평가 권한/동일 범위·완전성 조건 미충족. 합성 성과는 실제 매출액이 아닙니다.");
+  var snapshots=new HashMap<String,Emp3Policy.Scope>();
+  for(String cap:List.of("HR_PROFILE_READ","APPRAISAL_READ","COMPENSATION_READ","LABOR_COST_READ")){
+   if(!service.policy().has(dataset,cap,start,end))return result;
+   snapshots.put(cap,service.policy().require(dataset,cap,start,end));
+  }
+  var profile=snapshots.get("HR_PROFILE_READ");
+  if(!profile.self()&&!profile.assigned()&&snapshots.values().stream().allMatch(profile::equals)){
+   var manpower=insights.manpower(dataset,at,start,end);
+   var economics=(List<Map<String,Object>>)manpower.getOrDefault("organizationEconomics",List.of());
+   result.put("economics",economics.stream().filter(row->organization.equals(row.get("organization"))).findFirst().orElse(Map.of()));
+  }
+  for(var snapshot:snapshots.entrySet())if(!snapshot.getValue().equals(service.policy().require(dataset,snapshot.getKey(),start,end)))throw new AccessDeniedException("Performance scope changed");
+  return analysis.exact(result);
+ }
+ @SuppressWarnings("unchecked") private Map<String,Object> analysisWindow(String dataset,LocalDate at,String employee,String organization,LocalDate start,LocalDate end,boolean trend,boolean performance){
   Emp3Service.window(start,end);if(end.isAfter(at.plusDays(1)))throw new IllegalArgumentException("Analysis period exceeds reference date");
   var profile=service.policy().require(dataset,"HR_PROFILE_READ",start,end);var appraisal=service.policy().require(dataset,"APPRAISAL_READ",start,end);
   if(!organization.isEmpty()&&(!profile.organizations().contains(organization)||!appraisal.organizations().contains(organization)))throw new AccessDeniedException("Organization scope denied");
@@ -92,7 +114,7 @@ public class Emp3EmployeeReport {
    for(var period:comparable.subList(Math.max(0,comparable.size()-(trend?6:1)),comparable.size())){
     var report=analysis.report(dataset,period.get("ID").toString(),employee,"");
     var frame=new LinkedHashMap<String,Object>();for(String k:List.of("period","start","end","unit","basis"))frame.put(k,report.get(k));
-    frame.put("rows",employee.isEmpty()?List.of():report.get("rows"));
+    frame.put("rows",performance?((List<Map<String,Object>>)report.get("rows")).stream().filter(row->organization.equals(row.get("organizationId"))).toList():employee.isEmpty()?List.of():report.get("rows"));
     frame.put("groups",((List<Map<String,Object>>)report.get("groups")).stream().filter(g->organization.isEmpty()||organization.equals(g.get("organizationId"))).toList());frames.add(frame);
    }
   }

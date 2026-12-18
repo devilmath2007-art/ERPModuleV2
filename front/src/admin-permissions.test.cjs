@@ -13,7 +13,7 @@ async function screen() {
   const source=fs.readFileSync(path.join(__dirname,'admin/AccountPermissions.jsx'),'utf8').replace(/^import .*;\r?\n/gm,'').replace('export default AccountPermissions;','');
   const state=[],effects=[],calls=[];let cursor=0,fail=false,confirmed=true,ids=[9001],deferred,account={...operator};
   const context=vm.createContext({React:{createElement:(type,props,...children)=>({type,props:props||{},children})},
-    AuditLog:'AuditLog',UserAccountPolicy:'UserAccountPolicy',AccountApprovals:'AccountApprovals',Alert:'Alert',Button:'Button',Table:'Table',Form:{Check:'Check'},
+    ChatbotPermission:'ChatbotPermission',Emp3AccessGrants:'Emp3AccessGrants',AuditLog:'AuditLog',UserAccountPolicy:'UserAccountPolicy',AccountApprovals:'AccountApprovals',Alert:'Alert',Button:'Button',Table:'Table',Form:{Check:'Check'},
     useState(initial){const i=cursor++;if(!(i in state))state[i]=initial;return[state[i],v=>state[i]=typeof v==='function'?v(state[i]):v];},
     useRef(initial){const i=cursor++;if(!(i in state))state[i]={current:initial};return state[i];},
     useEffect(fn){effects.push(fn);},

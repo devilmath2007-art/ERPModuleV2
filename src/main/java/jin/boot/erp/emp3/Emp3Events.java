@@ -6,6 +6,7 @@ import org.springframework.transaction.event.*;
 @Component
 public class Emp3Events {
  public record Changed(String dataset,String username) {}
+ public record GrantChanged(String dataset,String username) {}
  record Key(String username,String dataset) {}
  record Watch(String revision,long touched) {}
  final ConcurrentHashMap<Key,Watch> watches=new ConcurrentHashMap<>();final Emp3RevisionSource source;final PermissionEvents events;
@@ -19,4 +20,8 @@ public class Emp3Events {
   watches.forEach((key,old)->{if(now-old.touched>900000||!active.contains(key.username)){watches.remove(key,old);return;}try{String latest=source.snapshot(key.username,key.dataset);if(!Objects.equals(old.revision,latest)){watches.replace(key,old,new Watch(latest,old.touched));events.invalidateEmp3(key.username);}}catch(RuntimeException unavailable){events.invalidateEmp3(key.username);watches.remove(key,old);}});
  }
  @TransactionalEventListener(phase=TransactionPhase.AFTER_COMMIT) public void changed(Changed change){var active=events.activeUsernames();watches.forEach((key,old)->{if(key.dataset.equals(change.dataset)&&key.username.equals(change.username)&&active.contains(key.username))events.invalidateEmp3(key.username);});}
+ // Grant changes must reach subscribers even before their first successful business context.
+ @TransactionalEventListener(phase=TransactionPhase.AFTER_COMMIT) public void grantChanged(GrantChanged change){
+  try{events.invalidateEmp3(change.username());}catch(RuntimeException deliveryFailure){org.slf4j.LoggerFactory.getLogger(Emp3Events.class).warn("EMP3 grant notification failed after commit; DB authorization remains authoritative");}
+ }
 }

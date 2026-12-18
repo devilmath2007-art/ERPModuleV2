@@ -7,7 +7,9 @@ import java.util.List;
 
 @RestController
 public class CurrentUserController {
-    public record CurrentUser(String username, String role, List<String> permissions) {}
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    private ChatbotUsePolicy chatbot;
+    public record CurrentUser(String username, String role, List<String> permissions, boolean chatbotAllowed, String chatbotRevision) {}
 
     @GetMapping("/api/auth/me")
     public CurrentUser currentUser(Authentication authentication) {
@@ -20,6 +22,7 @@ public class CurrentUserController {
                 .map(authority -> authority.getAuthority())
                 .filter(authority -> authority.matches("(DEPT|EMP|EMP2)_(READ|CREATE|UPDATE|DELETE)"))
                 .distinct().sorted().toList();
-        return new CurrentUser(authentication.getName(), role, permissions);
+        var usage = chatbot == null ? java.util.Map.<String,Object>of("allowed",false,"revision","unavailable") : chatbot.view(authentication);
+        return new CurrentUser(authentication.getName(), role, permissions, Boolean.TRUE.equals(usage.get("allowed")), usage.get("revision").toString());
     }
 }

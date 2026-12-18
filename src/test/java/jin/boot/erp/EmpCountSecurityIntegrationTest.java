@@ -17,6 +17,10 @@ import static org.mockito.Mockito.*;
 class EmpCountSecurityIntegrationTest {
     @LocalServerPort int port;
     @MockitoBean Emp3Policy policy;
+    @MockitoBean jin.boot.erp.security.ChatbotUsePolicy usage;
+    @org.junit.jupiter.api.BeforeEach void denyUsageByDefault(){
+        doThrow(new AccessDeniedException("chatbot usage denied")).when(usage).require(any());
+    }
     HttpResponse<String> post(HttpClient client,boolean csrf)throws Exception{
         var request=HttpRequest.newBuilder(URI.create("http://localhost:"+port+"/api/chatbot/emp-count"))
                 .header("Content-Type","application/json");
@@ -32,6 +36,8 @@ class EmpCountSecurityIntegrationTest {
         verifyNoInteractions(policy);
     }
     @Test void developerStillRequiresCurrentHrGrant()throws Exception{
+        doReturn(new jin.boot.erp.security.ChatbotUsePolicy.Access(1,"fixture","DEVELOPER",999L,1L,true,"fixture"))
+                .when(usage).require(any());
         when(policy.require(anyString(),anyString(),any(),any())).thenThrow(new AccessDeniedException("no HR grant"));
         var denied=post(SecurityTestAccounts.login(port),true);assertThat(denied.statusCode()).isEqualTo(403);
         assertThat(denied.body()).doesNotContain("headcount","no HR grant");verify(policy).require(eq("SYN-fixture"),eq("HR_PROFILE_READ"),any(),any());

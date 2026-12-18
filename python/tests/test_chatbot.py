@@ -21,6 +21,15 @@ class ChatbotTests(unittest.TestCase):
         with self.assertRaises(ValidationError): InterpretRequest(**self.payload(), actor=1)
         with self.assertRaises(ValidationError): InterpretRequest(**{**self.payload(), 'messages':['x']*17})
 
+    def test_optional_screen_date_does_not_replace_relative_date_clock(self):
+        previous = InterpretRequest(**self.payload())
+        self.assertIsNone(previous.defaultAsOf)
+        current = InterpretRequest(**self.payload(), defaultAsOf='2024-10-28')
+        self.assertEqual(current.defaultAsOf, '2024-10-28')
+        self.assertEqual(current.businessDate, '2026-12-10')
+        with self.assertRaises(ValidationError):
+            InterpretRequest(**self.payload(), defaultAsOf='not-a-date')
+
     def test_direct_call_requires_internal_key(self):
         with patch.dict(os.environ, {'INTERNAL_API_KEY':'fixture-'+'x'*40}):
             with self.assertRaises(HTTPException): asyncio.run(authorize(None))

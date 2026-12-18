@@ -56,6 +56,20 @@ class Emp3EmployeeReportTest {
   var engine=mock(Emp3Analysis.class);reports=new Emp3EmployeeReport(service,workspace,engine,evaluations,insights);when(engine.all(anyString(),anyString(),any(),any(),anyInt())).thenReturn(List.of());doThrow(new ResponseStatusException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE)).when(audit).read(1,0);
   assertThatThrownBy(()->reports.analysis(ds,at,"E1","RD",start,end,true)).isInstanceOf(ResponseStatusException.class);
  }
+ @Test void performanceDeniesUnknownOrganizationAndNeverQueriesFinance(){
+  assertThatThrownBy(()->reports.performance(ds,at,"FORBIDDEN",start,end)).isInstanceOf(AccessDeniedException.class);
+  verifyNoInteractions(insights,db,audit);
+ }
+ @Test void performanceReturnsOnlySelectedOrgSourcesAndPreservesAuditFailure(){
+  var engine=mock(Emp3Analysis.class);when(engine.exact(anyMap())).thenAnswer(c->c.getArgument(0));reports=new Emp3EmployeeReport(service,workspace,engine,evaluations,insights);
+  when(engine.all(ds,"appraisal",start,end,1000)).thenReturn(List.of(Map.of("PERIOD_ID","Q1")));
+  when(engine.all(ds,"period",start,end,500)).thenReturn(List.of(Map.of("ID","Q1","KIND","QUARTER","START_ON","2025-01-01","END_ON","2025-04-01")));
+  when(engine.report(ds,"Q1","","")).thenReturn(Map.of("period","Q1","start","2025-01-01","end","2025-04-01","unit","score points","basis","existing calculation","groups",List.of(Map.of("organizationId","RD")),"rows",List.of(Map.of("organizationId","RD","preview",Map.of("inputs",List.of(Map.of("target","100","actual","80")))),Map.of("organizationId","OTHER","preview",Map.of("secret","blocked")))));
+  var result=reports.performance(ds,at,"RD",start,end);
+  assertThat(result).containsEntry("performance",true);assertThat(result.get("frames").toString()).contains("target=100","actual=80").doesNotContain("OTHER","secret");verifyNoInteractions(insights);
+  doThrow(new ResponseStatusException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE)).when(audit).read(1,1);
+  assertThatThrownBy(()->reports.performance(ds,at,"RD",start,end)).isInstanceOf(ResponseStatusException.class);
+ }
 
  @Test void explicitReportPeriodDoesNotReplaceProfileReferenceDate(){
   var stop=LocalDate.parse("2025-04-01");var out=reports.reportWindow(ds,at,"E1",start,stop);

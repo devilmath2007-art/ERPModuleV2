@@ -1,1 +1,147 @@
-.emp-count-chat{margin:1.5rem 0}.emp-count-panel{width:100%;padding:clamp(1rem,3vw,2rem);margin-top:1rem;border:1px solid var(--emp3-border,var(--bs-border-color));border-radius:12px;background:var(--emp3-surface,var(--bs-body-bg));color:var(--bs-body-color)}.emp-count-heading{display:flex;justify-content:space-between;align-items:center;gap:1rem}.emp-count-heading h2{font-size:1.4rem}.emp-count-history{min-height:240px;max-height:55vh;overflow:auto;padding:.5rem;overflow-wrap:anywhere}.emp-count-message{padding:1rem;margin:.7rem 0;border:1px solid var(--bs-border-color);border-radius:10px;white-space:pre-wrap}.emp-count-message.user{margin-left:8%;background:var(--bs-tertiary-bg)}.emp-count-message.assistant{margin-right:8%}.emp-count-message p{margin:.4rem 0 0}.emp-count-result{border:2px solid var(--bs-primary);padding:1.3rem;border-radius:12px;margin:1rem 0}.emp-count-number{font-size:2.3rem;font-weight:700}.emp-count-panel form{padding:0;border:0;background:transparent}.emp-count-panel textarea{width:100%;margin-bottom:.8rem}.emp-count-panel dt{font-weight:600}.emp-count-panel dd{overflow-wrap:anywhere}@media(max-width:600px){.emp-count-heading{align-items:flex-start;flex-wrap:wrap}.emp-count-history{min-height:200px}.emp-count-message.user,.emp-count-message.assistant{margin-left:0;margin-right:0}}
+.emp-count-chat{margin:1.5rem 0}.emp-count-panel{width:100%;padding:clamp(1rem,3vw,2rem);margin-top:1rem;border:1px solid var(--emp3-border,var(--bs-border-color));border-radius:12px;background:var(--emp3-surface,var(--bs-body-bg));color:var(--bs-body-color)}.emp-count-heading{display:flex;justify-content:space-between;align-items:center;gap:1rem}.emp-count-heading h2{font-size:1.4rem}.emp-count-history{min-height:240px;max-height:55vh;overflow:auto;padding:.5rem;overflow-wrap:anywhere}.emp-count-message{padding:1rem;margin:.7rem 0;border:1px solid var(--bs-border-color);border-radius:10px;white-space:normal}.emp-count-message.user{margin-left:8%;background:var(--bs-tertiary-bg)}.emp-count-message.assistant{margin-right:8%}.emp-count-message p{margin:.4rem 0 0}.emp-count-result{border:2px solid var(--bs-primary);padding:1.3rem;border-radius:12px;margin:1rem 0}.emp-count-number{font-size:2.3rem;font-weight:700}.emp-count-panel form{padding:0;border:0;background:transparent}.emp-count-panel textarea{width:100%;margin-bottom:.8rem}.emp-count-panel dt{font-weight:600}.emp-count-panel dd{overflow-wrap:anywhere}@media(max-width:600px){.emp-count-heading{align-items:flex-start;flex-wrap:wrap}.emp-count-history{min-height:200px}.emp-count-message.user,.emp-count-message.assistant{margin-left:0;margin-right:0}}
+.emp-count-chat{min-width:0}
+/* Expand only the conversation; retain the surrounding ERP page dimensions. */
+.emp-count-panel{
+ box-sizing:border-box;
+ width:calc(100vw - 32px);
+ max-width:calc(100vw - 32px);
+ margin-left:calc(50% - 50vw + 16px);
+ height:calc(100dvh - 96px);
+ min-height:720px;
+ display:flex;
+ flex-direction:column;
+ gap:.5rem;
+ padding:clamp(1rem,2vw,2rem);
+}
+.emp-count-panel>*{min-width:0;flex-shrink:0}
+.emp-count-panel>.emp-count-history{
+ flex:1 1 320px;
+ min-height:280px;
+ max-height:none;
+ overflow:auto;
+ overscroll-behavior:contain;
+ scrollbar-gutter:stable;
+}
+.emp-count-panel .emp-count-message.user{margin-left:4%}
+.emp-count-panel .emp-count-message.assistant{margin-right:0}
+.emp-count-panel .emp-count-result{min-width:0}
+.emp-count-panel .table-responsive{max-width:100%;max-height:none;overflow:auto}
+.emp-count-panel table{min-width:640px}
+.emp-count-panel svg,.emp-count-panel canvas{max-width:100%}
+.emp-count-panel>form{margin:0;padding-top:.75rem;border-top:1px solid var(--bs-border-color)}
+.emp-count-panel textarea{min-height:80px;max-height:180px;resize:vertical}
+@media(max-width:800px){
+ .emp-count-panel{width:100%;margin-left:0;height:auto;min-height:0;padding:1rem}
+ .emp-count-panel>.emp-count-history{flex:none;height:55dvh;min-height:280px}
+ .emp-count-panel .emp-count-message.user,.emp-count-panel .emp-count-message.assistant{margin-left:0;margin-right:0;padding:.75rem}
+ .emp-count-panel .emp-count-result{padding:.75rem}
+}
+.emp-performance-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;margin:1.25rem 0}
+.emp-performance-cards>div{padding:1rem;border:1px solid var(--bs-border-color);border-radius:10px;background:var(--bs-tertiary-bg)}
+.emp-performance-cards span,.emp-performance-cards small{display:block;color:var(--bs-secondary-color)}
+.emp-performance-cards strong{display:block;font-size:clamp(1.1rem,1.7vw,1.65rem);margin:.5rem 0;overflow-wrap:anywhere}
+.emp-performance-chart,.emp-performance-summary{padding:1rem;margin:1rem 0;border:1px solid var(--bs-border-color);border-radius:10px}
+.emp-performance-period{margin:1rem 0}
+.emp-performance-bar{display:grid;grid-template-columns:minmax(120px,160px) minmax(0,1fr);gap:1rem;align-items:center;margin:.4rem 0}
+.emp-performance-bar .progress{height:18px}
+.emp-performance-trend{overflow:auto}
+.emp-performance-trend svg{display:block;width:100%;min-width:560px;max-width:none;color:var(--bs-body-color)}
+.emp-performance-trend text{fill:currentColor;font-size:13px}
+.emp-performance-summary{border-left:4px solid var(--bs-info);background:var(--bs-tertiary-bg)}
+.emp-performance-detail>summary{font-weight:600;cursor:pointer;padding:1rem 0}
+@media(max-width:1000px){.emp-performance-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.emp-performance-cards{grid-template-columns:1fr}.emp-performance-bar{grid-template-columns:110px minmax(0,1fr);gap:.5rem}}
+/* Compact conversation: only the log scrolls; the composer remains in the panel. */
+.emp-count-panel{height:min(780px,calc(100dvh - 32px));min-height:0;padding:1rem;gap:.35rem}
+.emp-count-heading h2{font-size:1.15rem;margin:0}
+.emp-count-actions{display:flex;gap:.8rem;align-items:center;flex-wrap:wrap}
+.emp-count-context{font-size:.75rem;color:var(--bs-secondary-color);margin:.25rem 0;overflow-wrap:anywhere}
+.emp-count-panel>.emp-count-history{min-height:0;height:auto;flex:1 1 0;padding:.5rem;scroll-padding:.5rem}
+.emp-count-message{width:fit-content;max-width:100%;padding:.75rem;margin:.6rem 0;border-radius:14px}
+.emp-count-panel .emp-count-message.user{margin-left:auto;max-width:85%;background:var(--bs-primary-bg-subtle);border-bottom-right-radius:3px}
+.emp-count-panel .emp-count-message.assistant{width:100%;margin-right:0;background:var(--bs-tertiary-bg);border-bottom-left-radius:3px}
+.emp-count-message>strong{font-size:.75rem;color:var(--bs-secondary-color)}
+.emp-count-panel .emp-count-result{padding:.75rem;margin:.6rem 0;border-width:1px}
+.emp-count-result h3{font-size:1.15rem}.emp-count-result h4{font-size:1rem}
+.emp-performance-cards{gap:.5rem;margin:.75rem 0}
+.emp-performance-cards>div{padding:.65rem}
+.emp-performance-cards span,.emp-performance-cards small{font-size:.72rem}
+.emp-performance-cards strong{font-size:1.1rem;margin:.35rem 0}
+.emp-performance-visuals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;margin:.75rem 0}
+.emp-expandable-visual{position:relative;min-width:0;border:1px solid var(--bs-border-color);border-radius:10px;background:var(--bs-body-bg);margin:.5rem 0}
+.emp-visual-expand{display:block;margin:.4rem .5rem .1rem auto;border:0;background:transparent;color:var(--bs-link-color);font-size:.8rem;cursor:pointer}
+.emp-visual-preview{min-width:0;max-height:310px;overflow:auto;cursor:zoom-in;border-radius:8px}
+.emp-visual-preview:focus-visible{outline:3px solid var(--bs-info);outline-offset:1px}
+.emp-visual-preview .emp-performance-chart{padding:.65rem;margin:0;border:0}
+.emp-visual-preview .emp-performance-chart p{font-size:.75rem}
+.emp-visual-preview .emp-performance-period{margin:.4rem 0}
+.emp-visual-preview .emp-performance-period>strong{font-size:.75rem}
+.emp-visual-preview .emp-performance-bar{grid-template-columns:100px minmax(0,1fr);gap:.5rem;margin:.1rem 0;font-size:.75rem}
+.emp-visual-preview .progress{height:10px}
+.emp-visual-preview .emp-performance-trend svg{min-width:0;max-width:100%}
+.emp-performance-summary{padding:.75rem;margin:.75rem 0;font-size:.85rem}
+.emp-performance-period-table{padding:0 .5rem;font-size:.8rem}
+.emp-count-panel .emp-performance-period-table table{min-width:0;width:100%;margin:.5rem 0}
+.emp-count-panel .emp-performance-period-table td{min-width:0}
+.emp-count-panel>form{position:sticky;bottom:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.4rem .6rem;background:var(--emp3-surface,var(--bs-body-bg));padding-top:.5rem;z-index:2}
+.emp-count-panel>form>label{grid-column:1/-1;margin:0}
+.emp-count-panel>form textarea{min-height:48px;max-height:96px;margin:0;resize:vertical}
+.emp-count-panel>form>button{align-self:end;min-height:48px}
+.emp-visual-modal .modal-dialog{max-width:1400px;width:calc(100vw - 48px)}
+.emp-visual-modal .modal-body{overflow:auto}
+.emp-visual-modal .emp-performance-chart{margin:0;border:0}
+.emp-visual-modal .emp-performance-bar{grid-template-columns:180px minmax(0,1fr)}
+.emp-visual-modal .progress{height:24px}
+.emp-visual-modal svg{width:100%;min-width:680px;max-width:none}
+.emp-visual-modal .table-responsive{overflow:auto;max-height:none}
+.emp-visual-modal table{min-width:640px;width:100%}
+@media(max-width:800px){.emp-count-panel{height:calc(100dvh - 24px);min-height:0;padding:.65rem}.emp-performance-visuals{grid-template-columns:1fr}.emp-count-panel .emp-performance-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.emp-visual-preview{max-height:260px}}
+@media(max-width:991px){.emp-visual-modal .modal-dialog{width:100%;max-width:none;margin:0}}
+.emp-performance-scale{display:flex;justify-content:space-between;margin-left:176px;font-size:.8rem;color:var(--bs-secondary-color)}
+.emp-visual-preview .emp-performance-scale{margin-left:108px;font-size:.7rem}
+.emp-visual-modal .emp-performance-scale{margin-left:196px;font-size:1rem}
+
+/* JSX formatting must not become blank lines between result blocks. */
+.emp-count-message-text{white-space:normal}
+.emp-count-panel>.emp-count-history{display:flex;flex-direction:column;justify-content:flex-start;gap:.5rem}
+.emp-count-history>.emp-count-message{flex:0 0 auto;margin-top:0;margin-bottom:0}
+
+/* Collapse JSX whitespace; preserve line breaks only inside message text. */
+.emp-count-message-text{white-space:pre-wrap}
+.emp-count-panel>.emp-count-history{display:flex;flex-direction:column;justify-content:flex-start;gap:.5rem}
+.emp-count-history>.emp-count-message{flex:0 0 auto;margin-top:0;margin-bottom:0}
+
+/* EMP3 common expandable result grid v1 */
+.emp-result-grid{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:.75rem;
+ align-items:start;
+ width:100%;
+}
+.emp-result-grid>*{min-width:0}
+.emp-result-grid .emp-expandable-visual{margin:0}
+.emp-result-grid .emp-visual-preview{max-height:310px;overflow:auto}
+@media(max-width:800px){
+ .emp-result-grid{grid-template-columns:1fr}
+}
+
+/* Reorder controls stay outside the expandable preview and its dialog. */
+.emp-employee-card{min-width:0}
+.emp-card-order-toolbar,.emp-card-order-controls{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem}
+.emp-card-order-toolbar{justify-content:space-between;margin:.75rem 0}
+.emp-card-order-controls{justify-content:flex-end;margin-bottom:.35rem}
+.emp-card-order-toolbar button,.emp-card-order-controls button{font:inherit;font-size:.8rem;padding:.3rem .5rem;border:1px solid var(--bs-border-color);border-radius:6px;background:var(--bs-body-bg);color:var(--bs-body-color)}
+.emp-card-order-controls button:disabled{opacity:.45;cursor:default}
+.emp-card-order-controls .emp-card-drag-handle{cursor:grab;margin-right:auto}
+.emp-card-order-controls .emp-card-drag-handle:active{cursor:grabbing}
+
+/* Standalone route only: remove the shared ERP shell without touching normal pages. */
+html:has(#root[data-page="chatbot"]){height:100%;min-height:0}
+body:has(>#root[data-page="chatbot"]){width:100%;max-width:none;height:100dvh;min-height:0;margin:0;padding:0;overflow:hidden}
+body:has(>#root[data-page="chatbot"])>nav{display:none}
+#root[data-page="chatbot"]{width:100%;height:100%;min-width:0;min-height:0;display:flex;flex-direction:column}
+.emp-count-standalone{width:100%;height:100%;min-width:0;min-height:0;margin:0;display:flex;flex-direction:column}
+.emp-count-standalone>.emp-count-panel{width:100%;max-width:none;height:100%;max-height:none;min-height:0;margin:0;flex:1 1 0;padding:clamp(.65rem,1.5vw,1rem);border:0;border-radius:0;overflow:hidden}
+.emp-count-standalone>.emp-count-panel>.emp-count-history{height:auto;min-height:0;max-height:none;flex:1 1 0;overflow:auto}
+.emp-count-standalone>.emp-count-panel>.emp-count-heading,.emp-count-standalone>.emp-count-panel>form{flex-shrink:0}
