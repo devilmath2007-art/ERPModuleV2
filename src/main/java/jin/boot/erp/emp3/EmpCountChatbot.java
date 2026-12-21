@@ -438,11 +438,15 @@ public class EmpCountChatbot {
                 throw new AccessDeniedException("Department rank scope changed");
             remember(state,"","",rankAt,null,null);state.employeeChoices=List.of();
             finish(state,request.message(),session);
-            return Map.of("status","DEPT_RANK_RESULT","revision",state.revision,"dataset",state.dataset,
-                    "asOf",rankAt,"organizations",ranked,"metric","HEADCOUNT","operation",operations.getFirst(),
-                    "countBasis","허용 범위 내 부서별 직접 주 소속 재직자 수(하위 조직 제외)",
-                    "organizationScope","AUTHORIZED","includeDescendants",false,"complete",true,
-                    "synthetic",state.dataset.startsWith("SYN-"));
+            var response=new LinkedHashMap<String,Object>();
+            response.put("status","DEPT_RANK_RESULT");response.put("revision",state.revision);
+            response.put("dataset",state.dataset);response.put("asOf",rankAt);
+            response.put("organizations",ranked);response.put("metric","HEADCOUNT");
+            response.put("operation",operations.getFirst());
+            response.put("countBasis","허용 범위 내 부서별 직접 주 소속 재직자 수(하위 조직 제외)");
+            response.put("organizationScope","AUTHORIZED");response.put("includeDescendants",false);
+            response.put("complete",true);response.put("synthetic",state.dataset.startsWith("SYN-"));
+            return response;
         }
 
         if ("DEPT_HEADCOUNT".equals(value.path("intent").asText())) {
