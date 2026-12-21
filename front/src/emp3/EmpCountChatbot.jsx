@@ -54,6 +54,13 @@ export default function EmpCountChatbot({dataset,asOf,standalone=false,authCheck
     {message.result.ungrouped>0&&<p>허용된 상위 부서로 귀속할 수 없는 직원 {message.result.ungrouped}명은 평균에서 제외했습니다.</p>}
     {!message.result.organizations.length&&<p>현재 권한과 기준일에 해당하는 부서 자료가 없습니다.</p>}
    </article>}
+   {message.result?.status==='DEPT_RANK_RESULT'&&<article className="emp-count-result" aria-label="부서 직원 수 순위 결과">
+    <h3>{message.result.operation==='MAX'?'직원 수가 가장 많은 부서':'직원 수가 가장 적은 부서'}</h3>
+    <p>기준일 {message.result.asOf} · 현재 조회 권한 범위</p>
+    <p>{message.result.countBasis} · {message.result.synthetic?'합성 자료':'EMP3 자료'}</p>
+    {message.result.organizations.map(org=><p key={org.id}><strong>{org.name}</strong> — {org.headcount}명</p>)}
+    {!message.result.organizations.length&&<p>현재 조회 가능한 부서가 없습니다.</p>}
+   </article>}
    {message.result?.status==='DEPT_COUNT_RESULT'&&<article className="emp-count-result" aria-label="부서별 직원 수 결과">
     <h3>부서별 직원 수</h3><p>기준일 {message.result.asOf} · 현재 조회 권한 범위의 부서만 표시</p>
     <p>{message.result.countBasis} · {message.result.synthetic?'합성 자료':'EMP3 자료'}</p>
