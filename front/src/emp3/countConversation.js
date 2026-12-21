@@ -42,6 +42,16 @@ export function createConversation(api,publish){
       ||data.organizations.reduce((s,o)=>s+o.excluded,0)!==data.excluded)throw Error('Invalid salary comparison response');
     }
 
+    if(data.status==='DEPT_RANK_RESULT'){
+     if(data.dataset!==body.dataset||typeof data.asOf!=='string'||data.metric!=='HEADCOUNT'
+      ||!['MAX','MIN'].includes(data.operation)||data.organizationScope!=='AUTHORIZED'
+      ||data.includeDescendants!==false||data.complete!==true
+      ||typeof data.countBasis!=='string'||typeof data.synthetic!=='boolean'
+      ||!Array.isArray(data.organizations)||data.organizations.length>1
+      ||!data.organizations.every(o=>o&&typeof o.id==='string'&&typeof o.name==='string'
+       &&Number.isSafeInteger(o.headcount)&&o.headcount>=0))throw Error('Invalid department rank response');
+    }
+
     if(data.status==='DEPT_LIST_RESULT'){
      const valid=typeof data.dataset==='string'
       &&typeof data.asOf==='string'
@@ -65,7 +75,7 @@ export function createConversation(api,publish){
      if(!a||a.complete!==true||a.researchOnly!==true||typeof a.dataset!=='string'||typeof a.asOf!=='string'||!Array.isArray(a.frames)||a.frames.length>6||!a.frames.every(f=>typeof f.period==='string'&&typeof f.start==='string'&&typeof f.end==='string'&&Array.isArray(f.rows)&&Array.isArray(f.groups)))throw Error('Invalid analysis response');
     }
     const isEmployee=['EMPLOYEE_LIST_RESULT','EMPLOYEE_REPORT_RESULT','EMP3_ANALYSIS_RESULT','DEPT_SALARY_RESULT'].includes(data.status);
-    const isCount=data.status==='COUNT_RESULT'||data.status==='DEPT_COUNT_RESULT';
+    const isCount=data.status==='COUNT_RESULT'||data.status==='DEPT_COUNT_RESULT'||data.status==='DEPT_RANK_RESULT';
     const isDeptList=data.status==='DEPT_LIST_RESULT';
     update({
      revision:data.revision,
@@ -73,7 +83,8 @@ export function createConversation(api,publish){
      messages:[...state.messages,{
       role:'assistant',
       result:isCount||isDeptList||isEmployee?data:null,
-      text:isCount?'직원 수 조회가 완료됐습니다.'
+      text:data.status==='DEPT_RANK_RESULT'?(data.organizations.length?`${data.operation==='MAX'?'직원 수가 가장 많은':'직원 수가 가장 적은'} 부서: ${data.organizations[0].name} (${data.organizations[0].headcount}명, 직접 소속 기준)`:'조회 가능한 부서가 없습니다.')
+       :isCount?'직원 수 조회가 완료됐습니다.'
        :isDeptList?'부서 목록 조회가 완료됐습니다.'
        :data.message||(data.status==='DEPT_SALARY_RESULT'?'부서별 평균 계약 기본연봉을 조회했습니다.':data.status==='EMPLOYEE_REPORT_RESULT'?'직원 종합 보고를 조회했습니다.':data.status==='EMP3_ANALYSIS_RESULT'?'평가 분석을 조회했습니다.':data.status==='UNSUPPORTED'?'현재 지원하지 않는 질문입니다.':'질문 조건을 확인해 주세요.')
      }],
