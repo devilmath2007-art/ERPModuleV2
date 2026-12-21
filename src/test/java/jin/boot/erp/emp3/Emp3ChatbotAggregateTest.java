@@ -45,6 +45,20 @@ class Emp3ChatbotAggregateTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    @Test void directHeadcountRankingDoesNotUseDescendants() {
+        var rows = List.<Map<String,Object>>of(
+                Map.of("id","D1","name","부서1","headcount",4L),
+                Map.of("id","D2","name","부서2","headcount",12L),
+                Map.of("id","D3","name","부서3","headcount",0L));
+        assertThat(headcountRows(rows,Operation.MAX,0)).extracting(r->r.get("id")).containsExactly("D2");
+        assertThat(headcountRows(rows,Operation.MIN,0)).extracting(r->r.get("id")).containsExactly("D3");
+        assertThat(headcountRows(rows,Operation.TOP_N,2)).extracting(r->r.get("id")).containsExactly("D2","D1");
+        assertThatThrownBy(()->headcountRows(rows,Operation.DIFFERENCE,0))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(()->headcountRows(List.of(Map.of("id","D1","name","부서1","headcount",-1)),Operation.MAX,0))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
     @Test void sourceIsNeverMutated() {
         var before = authorized.toString();
         salaryRows(authorized,Operation.TOP_N,2,null,null,null);
