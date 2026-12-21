@@ -55,13 +55,14 @@ final class Emp3ChatbotAggregate {
         var rows = new ArrayList<Map<String,Object>>();
         var seen = new HashSet<String>();
         for (var row : authorized) {
-            String id = (String)row.get("id");
-            if (id == null || !seen.add(id)) throw new IllegalArgumentException("Invalid department identity");
+            if (!(row.get("id") instanceof String id) || id.isBlank() || !seen.add(id)
+                    || !(row.get("name") instanceof String name) || name.isBlank())
+                throw new IllegalArgumentException("Invalid department identity");
             Object average = row.get("average");
             if (average == null) continue; // Excluded/missing contracts are never treated as zero.
             BigDecimal value = new BigDecimal(average.toString());
             if (value.signum() < 0) throw new IllegalArgumentException("Invalid salary");
-            rows.add(Map.of("id", id, "name", row.get("name"), "average", value.toPlainString()));
+            rows.add(Map.of("id", id, "name", name, "average", value.toPlainString()));
         }
         if (operation == Operation.DIFFERENCE) {
             if (leftId == null || rightId == null || leftId.equals(rightId))
