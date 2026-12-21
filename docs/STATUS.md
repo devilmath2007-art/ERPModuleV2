@@ -1,5 +1,45 @@
 # 현재 상태
 
+## 2026-12-21 챗봇 5단계 화면 보완 — 세로 막대그래프 실제 반영 PASS
+
+- React 직원 수/평균 계약 기본연봉 결과에 세로 막대+기존 표를 연결. 기존 ProgressBar/ExpandableVisual 재사용, 값은 정확한 API 문자열·막대 높이만 정수 비율. 부서명/기준일/단위/산정·제외·집계 기준 유지, 좁은 창은 그래프 내부 가로 스크롤. Java/Python/업무 계산·권한 무변경.
+- 관련React52 PASS/FAIL0/SKIP0, 최종 Vite/WAR PASS. 실행8088 PID14848/`.runtime/87ff6a366dc641049d13d2e5b8c63d57/app.war`/63,762,136bytes/SHA256 BFAC3B0C9B84EC33AF06380133DABB8C3F4256D6ADE9BB3B98902D8FE5AAB4AB. 기존 WAR 보존·실행파일 덮어쓰기/강제 종료 없음. 8000 PID26460/8089 PID30176/8001 PID17872 유지.
+- 실제 DEVELOPER 브라우저에서 두 질문 모두 세로 막대8개·표8행 수치 일치,2024기준일/이전 카드/853px 팝업 스크롤/로그아웃 삭제 PASS. 제한 OPERATOR는 FIN6명1개만 표시, 연봉 권한 거부/그래프·표 삭제 및 감사 대조 PASS. 기존 팝업은 새로고침 후 최신 세로 코드 검증.
+- 종료 경계 신원 재검사 경고1회는 실제 PID종료/포트반환/정상종료 로그를 확인한 뒤 진행. 스크립트 미수정/정확 원인 미확정. 실제 권한 회수·감사 장애·600px 미만 실기기 등은 NOT TESTED. [상세·백업·감사ID](ERPModuleV2/stage-dept-salary-2026-12-19/CHECKPOINT.md). 기존 미커밋·백업·Oracle 업무 데이터/계정/권한·V1 보존, commit/push/공개 전환/6단계 미착수. 작업 종료.
+
+## 2026-12-20 챗봇 5/6단계 계약 기본연봉 — 실제 배포·핵심 검증 PASS, 일부 시나리오 미검증
+
+- 승인된 stop/start 정상 절차로8088/8000만 갱신. Java2820→30016, Python 리스너16700→32216(관리launcher23668). 8089/8001 유지. bootWar1회 PASS, 실행 WAR `.runtime/95ba9689cd834ba1847c437c65c10827/app.war`/63,761,230bytes/SHA256 B0074D0027DC54A4F5F3975DA78D991D73F07E2E65E2AD72806AD5A8F378096C. 기존 WAR 보존·실행파일 덮어쓰기 없음.
+- Oracle 독립 SELECT와 실제 DEVELOPER 브라우저의2025/2024 각8부서 평균·산정/제외16행 전부 일치. 양년100명/제외·중복0, 전체평균55,897,967.36/54,269,871.22원. 기존 직접 소속 표20명·과거영업2명·카드이력 유지 PASS. 단일부서 평균연봉은 NOT SUPPORTED.
+- 기존 제한 OPERATOR는 FIN6명만 표시, 영업 미실행·2020기간거부·보수권한없음 거부와 문맥 삭제 확인. 정상 감사 INSERT60건(ID13310~13369: READ55/AUTH3/DENIED2), 챗봇9요청의 Java 감사ID 대조. 소스·계정/권한·Oracle 업무 데이터·기존 감사행·모델·V1/commit·push·GitHub 공개 변경 없음.
+- 제한계정 보수 허용/부분·SELF·실제1명/권한회수·감사장애 등은 NOT TESTED(기존 Mock248 PASS 재사용). 핵심5단계 검증 완료, 전체 시나리오 완료 판정은 보류. [표·감사ID·제약](ERPModuleV2/stage-dept-salary-2026-12-19/CHECKPOINT.md). 6단계는 진행하지 않고 사용자 검토 대기.
+
+## 2026-12-19 챗봇 4/6단계 계약 기본연봉 비교 — 구현·단위 검증 완료, 미적용
+
+- DEPT_SALARY_AVG/AVERAGE/ANNUAL_BASE와 화면일·명시일·연도말 기준일 계약 연결. 기존 chart/보수 조회를 재사용해 팀 포함 최근접 부서로1회 귀속, KNOWN 계약 합/산정인원과 가중 전체 조회 범위 평균을 계산한다. 최소1명 공개, 결측 제외/자료 없음, 중복 유효 계약은 오류 차단. 기존 직접 소속 인원 표는 무변경.
+- HR/보수 직원별 교집합·SELF/팀 범위·최종 재인가·감사 실패 차단·기존 챗봇 권한/SSE 무효화 유지. 부분 범위를 전사라고 표시하지 않는다. React 표/금액/누락·이력 표시 연결.
+- Python126/Java74/React48 PASS, FAIL/SKIP0. Gradle 의존 Vite build1회 PASS, 이후 반복 생략. 모델 blob HEAD와 동일. 기존 미커밋·백업 보존, Oracle 접속·실제 감사 쓰기/서버·WAR·V1/commit·push 변경 없음. 실제 Oracle·HTTP·브라우저는 NOT TESTED. [체크포인트](ERPModuleV2/stage-dept-salary-2026-12-19/CHECKPOINT.md). 다음은 승인 후5단계 실제 통합 검증이며 자동 진행하지 않는다.
+
+## 2026-12-19 챗봇 4/6단계 평균 연봉 비교 — 사전 조사 완료, 구현 대기
+
+- 소스·Oracle SELECT로 계약 보수와 발생 보수를 구분했다. 2025-12-31 유효 ANNUAL_BASE/ANNUAL/KRW/KNOWN 100명·중복0. 2025년 월별 발생 자료1200행/100명/12기간은 실제 지급 거래가 아니다. 개인 금액은 출력하지 않았다.
+- 팀 포함 최근접 부서 귀속은8부서/100명·미분류0으로 확인. 기존 직접 소속 부서 합20명과 구분한다. 기준일 계약 기본연봉 평균(A), 기존 조회/인가/감사 재사용을 권장하며 계산·소수 집단 공개 기준은 사용자 결정 대기.
+- 문서만 기록, 구현·테스트·빌드·서버·Oracle 쓰기·권한·모델·commit/push 변경 없음. 실제 평균/신규 API/브라우저는 NOT TESTED. [조사·근거·결정 사항](ERPModuleV2/stage-department-salary-design-2026-12-19/CHECKPOINT.md). 승인 전 구현하지 않는다.
+
+## 2026-12-19 챗봇 3/6단계 실제 통합 검증 — 승인 범위 PASS
+
+- 실행 Java PID2820(20:58:06), WAR 수정20:55:20/63,757,417bytes, Python8000 PID16700 유지. 정상 로그인한 DEVELOPER와 기존 FIN 제한 OPERATOR의 실제 브라우저 요청을 사용했다. 소스·빌드·서버·권한·GitHub 설정 변경 없음.
+- SCOTT/FREEPDB1 실제 컬럼 확인 후 SELECT만 사용해 chart의 유효일·대체 이력·재직·직원별 마지막 소속 순서와 같은 조건으로 독립 집계. 2025-12-31 부서8개/직접20명,2024-12-31 부서8개/직접21명. 양년 전체조직 직접합100명/중복 유효 발령0. 실제 표8행씩 전부 일치, 영업부 단일2025년1명도 일치. 전체회사 합계와 부서 직접합을 구분했다.
+- 기존 FIN 제한 OPERATOR는 표에 회계재무6명만 표시, 영업부 질문은 허용 후보 미확인 안내로 실행하지 않음. 2020-12-31 질문은 기간 권한으로403/문맥 삭제·입력 잠금, 동일 REQUEST_ID의 SECURITY/ACCESS/DENIED 확인. 계정 전환 직후 이전 revision 때문에409가1회 발생했고 기존 세션 정리 정책 확인 후 정상 새로고침으로 재진입했다. 검증 뒤 명시적 새 대화로 정리.
+- 로그audit_request_id와 DB REQUEST_ID를6개 질문별 대조. ID13278~13309 확인 구간32건: EMP3/READ/SUCCESS30, SECURITY/ACCESS/DENIED1, AUTH/LOGIN/SUCCESS1. 질문당 READ7건 또는 사전조직조회1건이며 SUMMARY는 직원수가 아니다. 기존 감사행 수정/삭제·수동 DML/DDL 없음, 허용된 정상 감사 INSERT만 발생.
+- 기존224 PASS 기록 재사용, 이번에 테스트/전체빌드 반복 없음. 실제 권한 회수·감사 장애 강제 유도는 제약상 미실행(기존 Mock 근거만). 3단계 범위 완료 가능,4단계 평균연봉 비교는 착수하지 않음. [실제 근거](ERPModuleV2/stage-dept-headcount-2026-12-19/CHECKPOINT.md).
+
+## 2026-12-19 부서별 직원 수 챗봇 — 소스·단위 회귀 완료, 미적용
+
+- DEPT_HEADCOUNT/COUNT/HEADCOUNT를 명시 집계 문장으로 구분, 기존 화면·명시 날짜/Dialogue 계약 재사용. Java는 기존 chart의 허용 DEPARTMENT/headcount만 반환하며 단일 EMP_COUNT와 분리. 기간·dataset·권한 재확인/기존 감사 실패 차단 유지. React는 날짜·허용 범위·직접 소속 기준을 표시하는 표와 기존 이력/무효화 재사용.
+- Python123/Java61/React40 PASS, FAIL/SKIP0. 첫 미등록 접두어 안전성 실패는 집계 문장 전체 일치로 제한 후 재검증했다. 모델 해시 동일. 새SQL/Oracle/서버/기존 미추적 파일/평균연봉/commit·push 변경 없음.
+- 실제 HTTP·Oracle·브라우저는 NOT TESTED, 실행 반영 없음. [체크포인트](ERPModuleV2/stage-dept-headcount-2026-12-19/CHECKPOINT.md). 본 단계 종료.
+
 ## 2026-12-18 EMP3 챗봇 전용 팝업 — 레이아웃·최초 초기화 수정, 실행 검증 대기
 
 - 실제 경로 /Emp3ChatbotView는 공통react.html의 root[data-page=chatbot]로 App의 standalone 분기에 연결된다. 공통body 최대1160px/패딩·상단navigation 및 일반챗봇의 고정높이가 전용화면에도 남아 있었다. 전용root/body/standalone에만 전체너비·100dvh·무여백/메뉴숨김·남은공간 이력스크롤 규칙 적용, 일반 ERP 페이지의 CSS는 유지.

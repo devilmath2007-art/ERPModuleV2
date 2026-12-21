@@ -41,3 +41,6 @@ __pycache__/
 *.sql.gz
 Thumbs.db
 .DS_Store
+*.bak-*
+*.backup-*
+*.i02backup

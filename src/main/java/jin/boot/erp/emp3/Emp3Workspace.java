@@ -26,6 +26,52 @@ public class Emp3Workspace {
  List<Map<String,Object>> rows(String dataset,String resource,LocalDate at){
   var all=new ArrayList<Map<String,Object>>();String after="";do{var page=service.list(dataset,resource,at,at.plusDays(1),after,100);for(Object row:(List<?>)page.get("rows"))all.add((Map<String,Object>)row);after=(String)page.get("next");if(all.size()>500||all.size()==500&&!after.isEmpty())throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY,"Chart scope exceeds500; narrow the organization");}while(!after.isEmpty());return all;
  }
+ /** Point-in-time contract salary only; all source reads retain existing row filters and audits. */
+ public Map<String,Object> salaryComparison(String dataset,LocalDate at){
+  var end=at.plusDays(1);var hr=service.policy().require(dataset,"HR_PROFILE_READ",at,end);
+  var pay=service.policy().require(dataset,"COMPENSATION_READ",at,end);
+  var chart=chart(dataset,at);
+  var organizations=(List<Map<String,Object>>)chart.get("organizations");
+  var people=(List<Map<String,Object>>)chart.get("employees");
+  var nodes=new LinkedHashMap<String,Map<String,Object>>();organizations.forEach(n->nodes.put((String)n.get("id"),n));
+  var contracts=new HashMap<String,List<Map<String,Object>>>();
+  for(var c:rows(dataset,"compensation",at))if("ANNUAL_BASE".equals(c.get("COMPONENT"))&&"ANNUAL".equals(c.get("FREQUENCY"))&&"KRW".equals(c.get("CURRENCY")))
+   contracts.computeIfAbsent((String)c.get("EMPLOYEE_ID"),k->new ArrayList<>()).add(c);
+  var sums=new HashMap<String,java.math.BigDecimal>();var included=new HashMap<String,Integer>();var excluded=new HashMap<String,Integer>();
+  var departments=new LinkedHashSet<String>();
+  for(var n:organizations)if("DEPARTMENT".equals(n.get("subtitle"))&&hr.organizations().contains(n.get("id"))&&pay.organizations().contains(n.get("id")))departments.add((String)n.get("id"));
+  var seen=new HashSet<String>();int ungrouped=0;
+  for(var person:people){
+   String employee=(String)person.get("id"),direct=(String)person.get("orgId");
+   if(!seen.add(employee))throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY,"직원 주 소속이 중복되어 평균 연봉을 확정할 수 없습니다.");
+   if(!(pay.organizations().contains(direct)||(pay.self()&&Objects.equals(employee,pay.employee()))))continue;
+   // Existing employee-owned row policy (including SELF) is the final authority, not an org label.
+   try{service.requiredRow(dataset,"employee",employee,"COMPENSATION_READ",at,end);}
+   catch(org.springframework.web.server.ResponseStatusException denied){if(denied.getStatusCode().value()==404)continue;throw denied;}
+   String department=direct;var visited=new HashSet<String>();
+   while(department!=null&&nodes.containsKey(department)&&!"DEPARTMENT".equals(nodes.get(department).get("subtitle"))){
+    if(!visited.add(department))throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY,"조직 계층을 확정할 수 없습니다.");
+    department=(String)nodes.get(department).get("parentId");
+   }
+   if(department==null||!nodes.containsKey(department)||!hr.organizations().contains(department)){ungrouped++;continue;}
+   // SELF/team-only salary access authorizes this employee, never the parent's other staff.
+   departments.add(department);
+   var values=contracts.getOrDefault(employee,List.of());
+   if(values.size()>1)throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY,"기준일 유효 계약 기본연봉이 중복되어 평균을 확정할 수 없습니다.");
+   if(values.isEmpty()||!"KNOWN".equals(values.getFirst().get("STATE"))||values.getFirst().get("AMOUNT")==null){excluded.merge(department,1,Integer::sum);continue;}
+   var amount=new java.math.BigDecimal(values.getFirst().get("AMOUNT").toString());
+   if(amount.signum()<=0)throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY,"계약 기본연봉 자료가 유효하지 않습니다.");
+   sums.merge(department,amount,java.math.BigDecimal::add);included.merge(department,1,Integer::sum);
+  }
+  var result=new ArrayList<Map<String,Object>>();var total=java.math.BigDecimal.ZERO;int count=0,missing=0;
+  for(String department:departments){int n=included.getOrDefault(department,0),m=excluded.getOrDefault(department,0);var sum=sums.getOrDefault(department,java.math.BigDecimal.ZERO);
+   var row=new LinkedHashMap<String,Object>();row.put("id",department);row.put("name",nodes.get(department).get("label"));row.put("average",n==0?null:sum.divide(java.math.BigDecimal.valueOf(n),2,java.math.RoundingMode.HALF_UP).toPlainString());row.put("included",n);row.put("excluded",m);result.add(row);total=total.add(sum);count+=n;missing+=m;}
+  if(!hr.equals(service.policy().require(dataset,"HR_PROFILE_READ",at,end))||!pay.equals(service.policy().require(dataset,"COMPENSATION_READ",at,end)))throw new org.springframework.security.access.AccessDeniedException("EMP3 salary scope changed");
+  service.auditor().read(hr.actor(),result.size());
+  var response=new LinkedHashMap<String,Object>();response.put("organizations",result);response.put("average",count==0?null:total.divide(java.math.BigDecimal.valueOf(count),2,java.math.RoundingMode.HALF_UP).toPlainString());response.put("included",count);response.put("excluded",missing);response.put("ungrouped",ungrouped);
+  response.put("dataset",dataset);response.put("asOf",at);response.put("currency","KRW");response.put("organizationScope","AUTHORIZED");response.put("includeDescendants",true);response.put("complete",true);response.put("synthetic",dataset.startsWith("SYN-"));
+  response.put("salaryBasis","기준일 유효 계약 기본연봉(ANNUAL_BASE/ANNUAL/KRW/KNOWN). 하위 팀은 가장 가까운 조회 가능한 부서에 한 번 귀속. 현재 인사·보수 권한 교집합의 평균이며 전사 평균을 보장하지 않습니다.");return response;
+ }
  public Map<String,Object> chart(String dataset,LocalDate at){
   Emp3Service.id(dataset);var access=service.policy().require(dataset,"HR_PROFILE_READ",at,at.plusDays(1));
   var org=rows(dataset,"org",at);var parents=rows(dataset,"org_parent",at);var employee=rows(dataset,"employee",at);var employment=rows(dataset,"employment",at);var assignments=rows(dataset,"assignment",at);var reporting=rows(dataset,"reporting",at);

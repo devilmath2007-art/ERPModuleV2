@@ -382,6 +382,67 @@ public class EmpCountChatbot {
                     "includeDescendants", false, "complete", true);
         }
 
+        if ("DEPT_SALARY_AVG".equals(value.path("intent").asText())) {
+            if (!strings(value.get("operations")).equals(List.of("AVERAGE"))
+                    || !strings(value.get("measures")).equals(List.of("ANNUAL_BASE"))
+                    || !strings(value.get("missing_required")).isEmpty() || !value.get("organizations").isEmpty()
+                    || value.hasNonNull("query_period") && !value.get("query_period").isEmpty()
+                    || value.hasNonNull("employee_query") && !value.path("employee_query").asText().isEmpty())
+                throw new ResponseStatusException(BAD_GATEWAY,"Invalid salary comparison interpretation");
+            LocalDate salaryAt;
+            try { salaryAt=LocalDate.parse(value.path("as_of").asText()); }
+            catch(DateTimeException invalid){throw new ResponseStatusException(BAD_GATEWAY,"Invalid salary comparison date");}
+            var hr=policy.require(state.dataset,"HR_PROFILE_READ",salaryAt,salaryAt.plusDays(1));
+            var pay=policy.require(state.dataset,"COMPENSATION_READ",salaryAt,salaryAt.plusDays(1));
+            var result=new LinkedHashMap<String,Object>(workspace.salaryComparison(state.dataset,salaryAt));
+            if(!hr.equals(policy.require(state.dataset,"HR_PROFILE_READ",salaryAt,salaryAt.plusDays(1)))
+                    || !pay.equals(policy.require(state.dataset,"COMPENSATION_READ",salaryAt,salaryAt.plusDays(1))))
+                throw new AccessDeniedException("Salary scope changed");
+            remember(state,"","",salaryAt,null,null);state.employeeChoices=List.of();
+            finish(state,request.message(),session);
+            result.put("status","DEPT_SALARY_RESULT");result.put("revision",state.revision);return result;
+        }
+
+        if ("DEPT_HEADCOUNT".equals(value.path("intent").asText())) {
+            if (!strings(value.get("operations")).equals(List.of("COUNT"))
+                    || !strings(value.get("measures")).equals(List.of("HEADCOUNT"))
+                    || !strings(value.get("missing_required")).isEmpty()
+                    || !value.get("organizations").isEmpty()) {
+                throw new ResponseStatusException(BAD_GATEWAY, "Invalid department count interpretation");
+            }
+            LocalDate tableAt;
+            try { tableAt = LocalDate.parse(value.path("as_of").asText()); }
+            catch (DateTimeException invalid) { throw new ResponseStatusException(BAD_GATEWAY, "Invalid count date"); }
+            var tableAccess = policy.require(state.dataset, "HR_PROFILE_READ", tableAt, tableAt.plusDays(1));
+            var chart = workspace.chart(state.dataset, tableAt);
+            if (!tableAt.equals(chart.get("asOf")) || !state.dataset.equals(chart.get("dataset"))
+                    || !(chart.get("organizations") instanceof List<?> nodes)) {
+                throw new ResponseStatusException(BAD_GATEWAY, "Invalid department count chart");
+            }
+            var rows = new ArrayList<Map<String,Object>>();
+            for (Object entry : nodes) {
+                if (!(entry instanceof Map<?,?> node)) throw new ResponseStatusException(BAD_GATEWAY, "Invalid chart node");
+                Object id = node.get("id");
+                if (!tableAccess.organizations().contains(id) || !access.organizations().contains(id)
+                        || state.organizations.stream().noneMatch(o -> o.get("id").equals(id))
+                        || !"DEPARTMENT".equals(node.get("subtitle"))) continue;
+                Object count = node.get("headcount"), label = node.get("label");
+                if (!(label instanceof String) || !(count instanceof Long || count instanceof Integer)
+                        || ((Number)count).longValue() < 0) throw new ResponseStatusException(BAD_GATEWAY, "Invalid department count");
+                rows.add(Map.of("id",id,"name",label,"headcount",((Number)count).longValue()));
+            }
+            if (!tableAccess.equals(policy.require(state.dataset,"HR_PROFILE_READ",tableAt,tableAt.plusDays(1)))
+                    || !access.equals(policy.require(state.dataset,"HR_PROFILE_READ",state.asOf,end))) {
+                throw new AccessDeniedException("Department count scope changed");
+            }
+            remember(state,"","",tableAt,null,null);state.employeeChoices=List.of();
+            finish(state,request.message(),session);
+            return Map.of("status","DEPT_COUNT_RESULT","revision",state.revision,"dataset",state.dataset,"asOf",tableAt,
+                    "organizations",rows,"organizationScope","AUTHORIZED","includeDescendants",false,
+                    "countBasis","현재 권한 범위의 부서별 재직자·직접 주 소속 인원(중복 제외). 하위 조직 및 전체 회사 인원 합계가 아닙니다.",
+                    "synthetic",state.dataset.startsWith("SYN-"),"complete",true);
+        }
+
         if (!"EMP_COUNT".equals(value.path("intent").asText())
                 || !strings(value.get("operations")).equals(List.of("COUNT"))
                 || !strings(value.get("measures")).equals(List.of("HEADCOUNT"))

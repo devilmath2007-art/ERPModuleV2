@@ -145,3 +145,20 @@ body:has(>#root[data-page="chatbot"])>nav{display:none}
 .emp-count-standalone>.emp-count-panel{width:100%;max-width:none;height:100%;max-height:none;min-height:0;margin:0;flex:1 1 0;padding:clamp(.65rem,1.5vw,1rem);border:0;border-radius:0;overflow:hidden}
 .emp-count-standalone>.emp-count-panel>.emp-count-history{height:auto;min-height:0;max-height:none;flex:1 1 0;overflow:auto}
 .emp-count-standalone>.emp-count-panel>.emp-count-heading,.emp-count-standalone>.emp-count-panel>form{flex-shrink:0}
+
+/* Authorized department response values; tables remain independent of chart rendering. */
+.emp-department-comparison{min-width:0;max-width:100%;margin:.75rem 0}
+.emp-department-comparison .emp-visual-preview{max-height:min(480px,55dvh);overflow:auto}
+.emp-department-chart{min-width:0;width:100%;padding:.5rem}
+.emp-department-chart h4{font-size:1rem}
+.emp-department-chart>p,.emp-department-chart small{font-size:.8rem;color:var(--bs-secondary-color)}
+.emp-department-plot{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(130px,1fr);gap:.5rem;max-width:100%;overflow-x:auto;padding:.5rem .25rem}
+.emp-department-chart-row{min-width:0;display:grid;grid-template-rows:2.5rem 190px minmax(2.5rem,auto) auto;gap:.4rem;text-align:center;font-size:.8rem}
+.emp-department-chart-value{align-self:end;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.emp-department-chart-name{min-width:0;overflow-wrap:anywhere}
+.emp-department-column{display:flex;justify-content:center;min-width:0;border-bottom:1px solid var(--bs-border-color)}
+.emp-department-column .progress{display:flex;flex-direction:column;justify-content:flex-end;width:64%;height:100%;border-radius:6px 6px 0 0}
+.emp-department-column .progress-bar{flex:0 0 auto;width:100%!important;height:var(--emp-bar-height);transition:height .6s ease}
+.emp-department-chart-row small{padding:0;margin:0;overflow-wrap:anywhere}
+.emp-visual-modal .emp-department-chart{min-width:0}
+@media(max-width:600px){.emp-department-plot{grid-auto-columns:130px}.emp-department-comparison .emp-visual-preview{max-height:55dvh}}

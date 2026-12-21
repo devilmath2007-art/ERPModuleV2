@@ -1,6 +1,37 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const flat=node=>Array.isArray(node)?node.flatMap(flat):node&&typeof node==='object'?[node,...flat(node.children)]:[];
 const text=node=>Array.isArray(node)?node.map(text).join(''):node&&typeof node==='object'?text(node.children):node==null?'':String(node);
+
+async function departmentChartFixture(){
+ const {transformWithOxc}=await import('vite');
+ const context=vm.createContext({ProgressBar:'ProgressBar',React:{createElement:(type,props,...children)=>({type,props:props??{},children})}});
+ const source=fs.readFileSync(__dirname+'/EmpCountChatbot.jsx','utf8').replace(/^import .*;\r?\n/gm,'').replace('export default ','');
+ vm.runInContext((await transformWithOxc(source,'DepartmentChart.jsx',{jsx:{runtime:'classic'}})).code+'\nglobalThis.chart=DepartmentComparisonChart;',context);return context.chart;
+}
+test('department headcount bars use exactly the eight API rows and keep their direct counts',async()=>{
+ const chart=await departmentChartFixture();const counts=[6,5,4,1,1,1,1,1];
+ const organizations=counts.map((headcount,i)=>({id:`D${i}`,name:`합성 부서 ${i}`,headcount}));
+ const tree=chart({result:{status:'DEPT_COUNT_RESULT',asOf:'2025-12-31',organizations}});
+ const rows=flat(tree).filter(n=>n.props.className==='emp-department-chart-row'),bars=flat(tree).filter(n=>n.type==='ProgressBar');
+ assert.equal(rows.length,8);assert.equal(bars.length,8);assert.match(text(tree),/명 · 직접 주 소속 인원/);
+ rows.forEach((row,i)=>{assert.equal(row.props['data-department-id'],organizations[i].id);assert.equal(row.props['data-value'],counts[i]);assert.match(text(row),new RegExp(`${counts[i]}명`));assert.equal(bars[i].props['aria-valuetext'],`${counts[i]}명`);assert.equal(bars[i].props.now,Number(BigInt(counts[i])*10000n/6n)/100);});
+ assert.equal(flat(tree).find(n=>typeof n.type==='function'&&n.type.name==='ExpandableVisual').props.label,'부서별 직원 수 세로 막대그래프');
+ rows.forEach((row,i)=>assert.equal(row.props.style['--emp-bar-height'],`${bars[i].props.now}%`));
+});
+test('salary bars preserve exact API money coverage and missing values without inventing zero',async()=>{
+ const chart=await departmentChartFixture();const values=['58369637.23','54697026.95','79884957.43','54299234.61','57554806.37','54694925.99','53633983.87','54892527.82'];
+ const organizations=values.map((average,i)=>({id:`D${i}`,name:`합성 부서 ${i}`,average,included:i+1,excluded:0}));
+ let tree=chart({result:{status:'DEPT_SALARY_RESULT',asOf:'2024-12-31',organizations}});
+ const rows=flat(tree).filter(n=>n.props.className==='emp-department-chart-row');assert.equal(rows.length,8);assert.match(text(tree),/2024-12-31/);assert.match(text(tree),/원\(KRW\) · 하위 팀 포함/);
+ rows.forEach((row,i)=>{assert.equal(row.props['data-value'],values[i]);assert.ok(text(row).includes(values[i].replace(/\B(?=(\d{3})+\.)/g,',')+'원'));assert.ok(text(row).includes(`산정 ${i+1}명 · 제외 0명`));});
+ tree=chart({result:{status:'DEPT_SALARY_RESULT',asOf:'2025-12-31',organizations:[{id:'D1',name:'한명',average:'999999999999999999.99',included:1,excluded:0},{id:'D2',name:'결측',average:null,included:0,excluded:2}]}});
+ assert.match(text(tree),/999,999,999,999,999,999.99원/);assert.match(text(tree),/자료 없음/);assert.equal(flat(tree).filter(n=>n.type==='ProgressBar').length,1);assert.equal(flat(tree).find(n=>n.type==='ProgressBar').props.now,100);
+});
+test('empty malformed and zero comparison charts fail locally without removing the separate table',async()=>{
+ const chart=await departmentChartFixture();assert.match(text(chart({result:{status:'DEPT_COUNT_RESULT',organizations:[]}})),/그래프 자료 없음/);
+ assert.match(text(chart({result:{status:'DEPT_COUNT_RESULT',organizations:[{id:'D1',name:'부서',headcount:'invalid'}]}})),/아래 상세 표/);
+ const zero=chart({result:{status:'DEPT_COUNT_RESULT',asOf:'2025-12-31',organizations:[{id:'D1',name:'부서',headcount:0}]}});assert.match(text(zero),/0명/);assert.equal(flat(zero).find(n=>n.type==='ProgressBar').props.now,0);
+});
 test('actual panel renders confirmation text and only server-provided count metadata',async()=>{
  const {transformWithOxc}=await import('vite'),{createConversation,initialConversation}=await import('./countConversation.js');
  const slots=[],effects=[],listeners=new Map();let cursor=0,lastBody;
@@ -38,8 +69,18 @@ test('actual panel renders confirmation text and only server-provided count meta
  response={status:'EMP3_ANALYSIS_RESULT',analysis:{dataset:'SYN-fixture',asOf:'2025-01-01',employee:'E1',start:'2025-01-01',end:'2025-01-02',complete:true,researchOnly:true,frames:[]}};
  await send('이 직원의 평가 추세를 보여줘');
  assert.equal(flat(tree).find(n=>typeof n.type==='function'&&n.type.name==='AnalysisResult').props.analysis.employee,'E1');assert.match(text(tree),/77명/);
+ response={status:'DEPT_COUNT_RESULT',dataset:'SYN-fixture',asOf:'2025-12-31',organizationScope:'AUTHORIZED',includeDescendants:false,complete:true,countBasis:'허용된 부서의 직접 주 소속 인원 · 전체 회사 합계 아님',synthetic:true,organizations:[{id:'D-A',name:'집계표 부서A',headcount:5},{id:'D-B',name:'집계표 부서B',headcount:0}]};
+ await send('부서별 직원 수를 표로 보여줘');
+ const departmentTable=flat(tree).find(n=>n.props['aria-label']==='부서별 직원 수 결과');assert.ok(departmentTable);
+ assert.deepEqual(flat(departmentTable).find(n=>typeof n.type==='function'&&n.type.name==='DepartmentComparisonChart').props.result.organizations,response.organizations);
+ assert.equal(flat(departmentTable).filter(n=>n.type==='tbody').length,1);assert.match(text(departmentTable),/집계표 부서A5명/);assert.match(text(departmentTable),/집계표 부서B0명/);
+ assert.match(text(departmentTable),/전체 회사 합계 아님/);assert.match(text(tree),/77명/);
+ response={status:'DEPT_SALARY_RESULT',dataset:'SYN-fixture',asOf:'2024-12-31',currency:'KRW',organizationScope:'AUTHORIZED',includeDescendants:true,complete:true,synthetic:true,salaryBasis:'계약 기본연봉 · 전사 평균 보장 아님',average:'60000000.00',included:1,excluded:1,ungrouped:0,organizations:[{id:'D1',name:'연봉부서',average:'60000000.00',included:1,excluded:0},{id:'D2',name:'결측부서',average:null,included:0,excluded:1}]};
+ await send('전체 부서의 평균 연봉을 비교해줘');
+ const salaryTable=flat(tree).find(n=>n.props['aria-label']==='부서별 평균 계약 기본연봉 결과');assert.ok(salaryTable);assert.match(text(salaryTable),/60,000,000.00원/);assert.match(text(salaryTable),/자료 없음/);assert.match(text(salaryTable),/2024-12-31/);assert.match(text(salaryTable),/하위 팀 포함/);assert.match(text(tree),/77명/);
+ assert.deepEqual(flat(salaryTable).find(n=>typeof n.type==='function'&&n.type.name==='DepartmentComparisonChart').props.result.organizations,response.organizations);
  for(const event of ['erp-emp3-invalidated','erp-auth-changed','pagehide']){
-  listeners.get(event)();tree=render();assert.doesNotMatch(text(tree),/77명|88명|서버가 반환한 조직|영업부|SYN-E1/);assert.ok(!flat(tree).some(n=>typeof n.type==='function'&&['EmployeeReport','AnalysisResult'].includes(n.type.name)));
+  listeners.get(event)();tree=render();assert.doesNotMatch(text(tree),/77명|88명|서버가 반환한 조직|영업부|SYN-E1/);assert.ok(!flat(tree).some(n=>typeof n.type==='function'&&['EmployeeReport','AnalysisResult','DepartmentComparisonChart'].includes(n.type.name)));
   // Refill the conversation so every event is checked against an actual sensitive card.
   await flat(tree).find(n=>n.type==='Button'&&text(n)==='새 대화').props.onClick();tree=render();
   response={status:'COUNT_RESULT',organization:'서버가 반환한 조직',asOf:'2025-12-31',headcount:77,countBasis:'서버 인원 정의',synthetic:true};await send('직원 수');

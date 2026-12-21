@@ -2,6 +2,17 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const css=fs.readFileSync(__dirname+'/countChatbot.css','utf8');
 const layout=css.slice(css.indexOf('/* Expand only the conversation;'));
 const compact=css.slice(css.indexOf('/* Compact conversation:'));
+test('vertical department columns align at the bottom and scroll within narrow popups',()=>{
+ assert.match(css,/\.emp-department-plot\{display:grid;grid-auto-flow:column;grid-auto-columns:minmax\(130px,1fr\)/);
+ assert.match(css,/\.emp-department-chart-name\{[^}]*overflow-wrap:anywhere/);
+ assert.match(css,/\.emp-department-comparison \.emp-visual-preview\{[^}]*max-height:min\(480px,55dvh\);overflow:auto/);
+ assert.match(css,/\.emp-department-column \.progress\{[^}]*flex-direction:column;justify-content:flex-end/);
+ assert.match(css,/\.emp-department-column \.progress-bar\{[^}]*height:var\(--emp-bar-height\)/);
+ assert.match(css,/@media\(max-width:600px\)\{\.emp-department-plot\{grid-auto-columns:130px\}/);
+ const source=fs.readFileSync(__dirname+'/EmpCountChatbot.jsx','utf8');
+ assert.equal((source.match(/<DepartmentComparisonChart result=\{message.result\}/g)||[]).length,2);
+ assert.match(source,/\['DEPT_COUNT_RESULT','DEPT_SALARY_RESULT'\]\.includes\(result\?\.status\)/);
+});
 test('readable conversation is scoped without changing ERP parent containers',()=>{
  assert.match(layout,/width:calc\(100vw - 32px\)/);
  assert.match(layout,/height:calc\(100dvh - 96px\)/);

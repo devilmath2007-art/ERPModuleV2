@@ -287,6 +287,54 @@ class EmpCountChatbotTest {
         assertThatThrownBy(()->controller.turn(request(0),session)).isInstanceOf(AccessDeniedException.class);
         verify(workspace,times(1)).chart(ds,date);
     }
+    @Test void salaryComparisonUsesDedicatedContractAndRechecksPermission(){
+        doAnswer(call->{var v=answer(call.getArgument(0));v.put("intent","DEPT_SALARY_AVG");v.put("organizations",List.of());v.put("operations",List.of("AVERAGE"));v.put("measures",List.of("ANNUAL_BASE"));return mapper.valueToTree(v);}).when(python).interpret(anyMap());
+        when(policy.require(ds,"COMPENSATION_READ",at,at.plusDays(1))).thenReturn(scope);
+        when(workspace.salaryComparison(ds,at)).thenReturn(Map.of("dataset",ds,"asOf",at,"organizations",List.of(),"currency","KRW"));
+        assertThat(((Map<?,?>)controller.turn(request(0),session).getBody()).get("status")).isEqualTo("DEPT_SALARY_RESULT");
+        verify(workspace).salaryComparison(ds,at);verify(workspace,never()).chart(anyString(),any());
+        when(policy.require(ds,"COMPENSATION_READ",at,at.plusDays(1))).thenThrow(new AccessDeniedException("revoked"));
+        assertThatThrownBy(()->controller.turn(request(1),session)).isInstanceOf(AccessDeniedException.class);assertThat(session.getAttribute("I01_COUNT")).isNull();
+    }
+    @Test void salaryComparisonOutsideAllowedPeriodNeverReadsCompensation(){
+        var historical=LocalDate.of(2020,12,31);
+        doAnswer(call->{var v=answer(call.getArgument(0));v.put("intent","DEPT_SALARY_AVG");v.put("organizations",List.of());v.put("operations",List.of("AVERAGE"));v.put("measures",List.of("ANNUAL_BASE"));v.put("as_of",historical.toString());return mapper.valueToTree(v);}).when(python).interpret(anyMap());
+        when(policy.require(ds,"HR_PROFILE_READ",historical,historical.plusDays(1))).thenThrow(new AccessDeniedException("period denied"));
+        assertThatThrownBy(()->controller.turn(request(0),session)).isInstanceOf(AccessDeniedException.class);verify(workspace,never()).salaryComparison(anyString(),any());assertThat(session.getAttribute("I01_COUNT")).isNull();
+    }
+    void departmentHeadcount(LocalDate date) {
+        doAnswer(call->{var v=answer(call.getArgument(0));v.put("intent","DEPT_HEADCOUNT");v.put("organizations",List.of());v.put("as_of",date.toString());return mapper.valueToTree(v);}).when(python).interpret(anyMap());
+    }
+    @Test void departmentTableOnlyReturnsAuthorizedActiveDepartmentsAndDirectCounts() {
+        var allowed=new Emp3Policy.Scope(1,null,Set.of(org,"FIN","TEAM"),false,false);
+        when(policy.require(ds,"HR_PROFILE_READ",at,at.plusDays(1))).thenReturn(allowed);
+        when(workspace.rows(ds,"org",at)).thenReturn(List.of(Map.of("ID",org,"NAME","영업부"),Map.of("ID","FIN","NAME","회계부"),Map.of("ID","TEAM","NAME","하위 팀")));
+        when(workspace.chart(ds,at)).thenReturn(Map.of("dataset",ds,"asOf",at,"organizations",List.of(
+                Map.of("id",org,"label","영업부","subtitle","DEPARTMENT","headcount",7L,"totalHeadcount",99L),
+                Map.of("id","FIN","label","회계부","subtitle","DEPARTMENT","headcount",0L),
+                Map.of("id","TEAM","label","하위 팀","subtitle","TEAM","headcount",8L),
+                Map.of("id","PRIVATE","label","PRIVATE_DEPARTMENT","subtitle","DEPARTMENT","headcount",91L)),"employees",List.of("PRIVATE_EMPLOYEE")));
+        departmentHeadcount(at);var result=(Map<?,?>)controller.turn(request(0),session).getBody();
+        assertThat(result.get("status")).isEqualTo("DEPT_COUNT_RESULT");assertThat(result.get("asOf")).isEqualTo(at);
+        assertThat((List<?>)result.get("organizations")).hasSize(2);
+        assertThat(result.toString()).contains("headcount=7","headcount=0","AUTHORIZED").doesNotContain("99","PRIVATE","totalHeadcount","TEAM");
+        assertThat(result.get("includeDescendants")).isEqualTo(false);verify(workspace).chart(ds,at);
+    }
+    @Test void departmentTableRequiresHistoricalPeriodAndRechecksRevocationAfterChart() {
+        var historical=LocalDate.of(2020,1,1);departmentHeadcount(historical);
+        when(policy.require(ds,"HR_PROFILE_READ",historical,historical.plusDays(1))).thenThrow(new AccessDeniedException("Period denied"));
+        assertThatThrownBy(()->controller.turn(request(0),session)).isInstanceOf(AccessDeniedException.class);verify(workspace,never()).chart(anyString(),any());
+        departmentHeadcount(at);when(workspace.chart(ds,at)).thenReturn(Map.of("dataset",ds,"asOf",at,"organizations",List.of()));
+        when(policy.require(ds,"HR_PROFILE_READ",at,at.plusDays(1))).thenReturn(scope,scope,scope).thenThrow(new AccessDeniedException("Revoked"));
+        assertThatThrownBy(()->controller.turn(request(0),new MockHttpSession())).isInstanceOf(AccessDeniedException.class);verify(workspace).chart(ds,at);
+    }
+    @Test void departmentTableRejectsForeignDatasetAndAuditFailure() {
+        departmentHeadcount(at);when(workspace.chart(ds,at)).thenReturn(Map.of("dataset","OTHER","asOf",at,"organizations",List.of()));
+        assertThatThrownBy(()->controller.turn(request(0),session)).isInstanceOf(ResponseStatusException.class);
+        when(workspace.chart(ds,at)).thenThrow(new IllegalStateException("Audit unavailable"));
+        assertThatThrownBy(()->controller.turn(request(0),new MockHttpSession())).isInstanceOf(IllegalStateException.class);
+    }
+
     @Test void fteWrongDateOrOtherIntentAreNotCountResults(){
         for(String field:List.of("measures","as_of","intent","operations")){
             doAnswer(call->{var a=answer(call.getArgument(0));a.put(field,field.equals("measures")?List.of("FTE"):field.equals("operations")?List.of("LIST"):"unsupported");return mapper.valueToTree(a);}).when(python).interpret(anyMap());

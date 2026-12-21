@@ -20,6 +20,28 @@ export function createConversation(api,publish){
     if(!Number.isSafeInteger(data.revision)||data.revision!==state.revision+1)throw Error('Invalid response revision');
     if(data.status==='COUNT_RESULT'&&(!Number.isSafeInteger(data.headcount)||data.headcount<0||typeof data.organization!=='string'||typeof data.asOf!=='string'||typeof data.countBasis!=='string'||typeof data.synthetic!=='boolean'))throw Error('Invalid count response');
 
+    if(data.status==='DEPT_COUNT_RESULT'){
+     if(typeof data.dataset!=='string'||data.dataset!==body.dataset||typeof data.asOf!=='string'
+      ||data.organizationScope!=='AUTHORIZED'||data.includeDescendants!==false||data.complete!==true
+      ||typeof data.countBasis!=='string'||typeof data.synthetic!=='boolean'||!Array.isArray(data.organizations)
+      ||data.organizations.length>500||new Set(data.organizations.map(o=>o?.id)).size!==data.organizations.length
+      ||!data.organizations.every(o=>o&&typeof o.id==='string'&&typeof o.name==='string'&&Number.isSafeInteger(o.headcount)&&o.headcount>=0))throw Error('Invalid department count response');
+    }
+
+    if(data.status==='DEPT_SALARY_RESULT'){
+     const count=n=>Number.isSafeInteger(n)&&n>=0;
+     const average=(v,n)=>n===0?v===null:typeof v==='string'&&/^\d+\.\d{2}$/.test(v);
+     if(data.dataset!==body.dataset||typeof data.asOf!=='string'||data.currency!=='KRW'
+      ||data.organizationScope!=='AUTHORIZED'||data.includeDescendants!==true||data.complete!==true
+      ||typeof data.salaryBasis!=='string'||typeof data.synthetic!=='boolean'
+      ||!count(data.included)||!count(data.excluded)||!count(data.ungrouped)||!average(data.average,data.included)
+      ||!Array.isArray(data.organizations)||data.organizations.length>500
+      ||new Set(data.organizations.map(o=>o?.id)).size!==data.organizations.length
+      ||!data.organizations.every(o=>o&&typeof o.id==='string'&&typeof o.name==='string'&&count(o.included)&&count(o.excluded)&&average(o.average,o.included))
+      ||data.organizations.reduce((s,o)=>s+o.included,0)!==data.included
+      ||data.organizations.reduce((s,o)=>s+o.excluded,0)!==data.excluded)throw Error('Invalid salary comparison response');
+    }
+
     if(data.status==='DEPT_LIST_RESULT'){
      const valid=typeof data.dataset==='string'
       &&typeof data.asOf==='string'
@@ -42,8 +64,8 @@ export function createConversation(api,publish){
      if(a?.performance!==undefined&&typeof a.performance!=='boolean')throw Error('Invalid performance response');
      if(!a||a.complete!==true||a.researchOnly!==true||typeof a.dataset!=='string'||typeof a.asOf!=='string'||!Array.isArray(a.frames)||a.frames.length>6||!a.frames.every(f=>typeof f.period==='string'&&typeof f.start==='string'&&typeof f.end==='string'&&Array.isArray(f.rows)&&Array.isArray(f.groups)))throw Error('Invalid analysis response');
     }
-    const isEmployee=['EMPLOYEE_LIST_RESULT','EMPLOYEE_REPORT_RESULT','EMP3_ANALYSIS_RESULT'].includes(data.status);
-    const isCount=data.status==='COUNT_RESULT';
+    const isEmployee=['EMPLOYEE_LIST_RESULT','EMPLOYEE_REPORT_RESULT','EMP3_ANALYSIS_RESULT','DEPT_SALARY_RESULT'].includes(data.status);
+    const isCount=data.status==='COUNT_RESULT'||data.status==='DEPT_COUNT_RESULT';
     const isDeptList=data.status==='DEPT_LIST_RESULT';
     update({
      revision:data.revision,
@@ -53,7 +75,7 @@ export function createConversation(api,publish){
       result:isCount||isDeptList||isEmployee?data:null,
       text:isCount?'직원 수 조회가 완료됐습니다.'
        :isDeptList?'부서 목록 조회가 완료됐습니다.'
-       :data.message||(data.status==='EMPLOYEE_REPORT_RESULT'?'직원 종합 보고를 조회했습니다.':data.status==='EMP3_ANALYSIS_RESULT'?'평가 분석을 조회했습니다.':data.status==='UNSUPPORTED'?'현재 지원하지 않는 질문입니다.':'질문 조건을 확인해 주세요.')
+       :data.message||(data.status==='DEPT_SALARY_RESULT'?'부서별 평균 계약 기본연봉을 조회했습니다.':data.status==='EMPLOYEE_REPORT_RESULT'?'직원 종합 보고를 조회했습니다.':data.status==='EMP3_ANALYSIS_RESULT'?'평가 분석을 조회했습니다.':data.status==='UNSUPPORTED'?'현재 지원하지 않는 질문입니다.':'질문 조건을 확인해 주세요.')
      }],
      budget:data.budget_used,
      maxBudget:data.max_clarifications

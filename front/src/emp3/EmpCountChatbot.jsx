@@ -22,7 +22,8 @@ export default function EmpCountChatbot({dataset,asOf,standalone=false,authCheck
  },[open,view.busy,view.needsReset,authChecking]);
  useEffect(()=>{
   const log=history.current,last=log?.lastElementChild;
-  if(view.messages.at(-1)?.result?.analysis?.performance&&last){
+  const result=view.messages.at(-1)?.result;
+  if((result?.analysis?.performance||['DEPT_COUNT_RESULT','DEPT_SALARY_RESULT'].includes(result?.status))&&last){
    log.scrollTo?.({top:log.scrollTop+last.getBoundingClientRect().top-log.getBoundingClientRect().top,behavior:'smooth'});
    if(!standalone)log.scrollIntoView?.({block:'start',behavior:'smooth'});
   }else log?.scrollTo?.({top:log.scrollHeight,behavior:'smooth'});
@@ -43,6 +44,23 @@ export default function EmpCountChatbot({dataset,asOf,standalone=false,authCheck
    {message.result?.status==='EMP3_ANALYSIS_RESULT'&&<AnalysisResult analysis={message.result.analysis}/>}
    {message.result?.status==='EMPLOYEE_REPORT_RESULT'&&<EmployeeReport report={message.result.report}/>}
    {message.result?.status==='COUNT_RESULT' &&<article className="emp-count-result" aria-label="직원 수 결과"><h3>{message.result.organization}</h3><p className="emp-count-number">{message.result.headcount}명</p><dl><dt>기준일</dt><dd>{message.result.asOf}</dd><dt>인원 정의</dt><dd>{message.result.countBasis}</dd><dt>자료 구분</dt><dd>{message.result.synthetic?'합성 자료':'서버 응답: 합성 자료 아님'}</dd></dl></article>}
+   {message.result?.status==='DEPT_SALARY_RESULT'&&<article className="emp-count-result" aria-label="부서별 평균 계약 기본연봉 결과">
+    <h3>부서별 평균 계약 기본연봉</h3><p>기준일 {message.result.asOf} · 원(KRW) · 하위 팀 포함 · 현재 인사·보수 조회 권한 범위</p>
+    <p>{message.result.salaryBasis} · {message.result.synthetic?'합성 자료':'EMP3 자료'}</p>
+    <DepartmentComparisonChart result={message.result}/>
+    <div className="table-responsive"><table className="table"><thead><tr><th>부서</th><th>평균 계약 기본연봉</th><th>산정인원</th><th>제외인원</th></tr></thead><tbody>{message.result.organizations.map(org=><tr key={org.id}><td>{org.name}</td><td>{org.average===null?'자료 없음':org.average.replace(/\B(?=(\d{3})+\.)/g,',')+'원'}</td><td>{org.included}명</td><td>{org.excluded}명</td></tr>)}</tbody></table></div>
+    <p>조회 범위 평균: {message.result.average===null?'자료 없음':message.result.average.replace(/\B(?=(\d{3})+\.)/g,',')+'원'} · 산정 {message.result.included}명 / 제외 {message.result.excluded}명</p>
+    <p>제외인원은 보수 조회 권한이 확인된 직원 중 유효한 KNOWN 계약 자료가 없는 인원입니다. 권한 없는 직원은 집계하지 않습니다.</p>
+    {message.result.ungrouped>0&&<p>허용된 상위 부서로 귀속할 수 없는 직원 {message.result.ungrouped}명은 평균에서 제외했습니다.</p>}
+    {!message.result.organizations.length&&<p>현재 권한과 기준일에 해당하는 부서 자료가 없습니다.</p>}
+   </article>}
+   {message.result?.status==='DEPT_COUNT_RESULT'&&<article className="emp-count-result" aria-label="부서별 직원 수 결과">
+    <h3>부서별 직원 수</h3><p>기준일 {message.result.asOf} · 현재 조회 권한 범위의 부서만 표시</p>
+    <p>{message.result.countBasis} · {message.result.synthetic?'합성 자료':'EMP3 자료'}</p>
+    <DepartmentComparisonChart result={message.result}/>
+    <div className="table-responsive"><table className="table"><thead><tr><th>부서</th><th>직접 주 소속 직원 수</th></tr></thead><tbody>{message.result.organizations.map(org=><tr key={org.id}><td>{org.name}</td><td>{org.headcount}명</td></tr>)}</tbody></table></div>
+    {!message.result.organizations.length&&<p>현재 권한과 기준일에 해당하는 부서 자료가 없습니다.</p>}
+   </article>}
    {message.result?.status==='DEPT_LIST_RESULT'&&<article className="emp-count-result" aria-label="부서 목록 결과">
     <h3>부서 목록</h3>
     <p>기준일: {message.result.asOf}</p>
@@ -204,6 +222,37 @@ function PerformanceResult({analysis:a}){
   <p>적용 점수는 기존 지표별 산식·상한·하한을 반영한 값이며 단순 목표 달성률과 다를 수 있습니다. 자료 없음은 0이 아닙니다.</p>
   </details>
  </section>;
+}
+
+function DepartmentComparisonChart({result}){
+ const salary=result.status==='DEPT_SALARY_RESULT';
+ const label=salary?'부서별 평균 계약 기본연봉 세로 막대그래프':'부서별 직원 수 세로 막대그래프';
+ // Only bar proportions use a scaled ratio. Visible values remain the exact API strings.
+ const scaled=value=>{
+  if(value===null)return null;
+  if(!/^\d+(?:\.\d{1,2})?$/.test(String(value)))return undefined;
+  const [whole,fraction='']=String(value).split('.');
+  return BigInt(whole)*100n+BigInt(fraction.padEnd(2,'0'));
+ };
+ if(!Array.isArray(result.organizations)||!result.organizations.length)return <p>그래프 자료 없음 · 아래 상세 표를 확인하세요.</p>;
+ const points=result.organizations.map(org=>{
+  const value=salary?org.average:org.headcount;
+  const displayValue=value===null?'자료 없음':salary?String(value).replace(/\B(?=(\d{3})+\.)/g,',')+'원':`${value}명`;
+  return {id:org.id,name:org.name,value,shown:displayValue,units:scaled(value),included:org.included,excluded:org.excluded};
+ });
+ if(points.some(point=>point.units===undefined))return <p role="status">그래프를 표시할 수 없습니다. 아래 상세 표를 확인하세요.</p>;
+ const maximum=points.reduce((max,point)=>point.units!==null&&point.units>max?point.units:max,0n);
+ return <div className="emp-department-comparison"><ExpandableVisual label={label}>
+  <section className="emp-department-chart" aria-label={label}>
+   <h4>{label}</h4><p>기준일 {result.asOf} · {salary?'원(KRW) · 하위 팀 포함':'명 · 직접 주 소속 인원'} · 현재 조회 권한 범위</p>
+   <div className="emp-department-plot">{points.map(point=><div key={point.id} className="emp-department-chart-row" data-department-id={point.id} data-value={point.value} style={{'--emp-bar-height':`${maximum===0n||point.units===null?0:Number(point.units*10000n/maximum)/100}%`}}>
+    <span className="emp-department-chart-value">{point.shown}</span>
+    <div className="emp-department-column">{point.units!==null&&<ProgressBar variant={salary?'info':'primary'} now={maximum===0n?0:Number(point.units*10000n/maximum)/100} aria-label={`${point.name} ${point.shown}`} aria-valuetext={point.shown} title={`${point.name} ${point.shown}`}/>}</div>
+    <strong className="emp-department-chart-name">{point.name}</strong>
+    {salary&&<small>산정 {point.included}명 · 제외 {point.excluded}명</small>}
+   </div>)}</div>
+  </section>
+ </ExpandableVisual></div>;
 }
 
 function ExpandableVisual({label,children}){

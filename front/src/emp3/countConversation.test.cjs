@@ -7,6 +7,17 @@ async function fixture(){const {createConversation}=await modulePromise;const ca
  return{client,calls,resets,start,get view(){return view;}};
 }
 const body={dataset:'SYN-fixture',asOf:'2025-12-31',message:'직원 수'};
+const salary={status:'DEPT_SALARY_RESULT',dataset:'SYN-fixture',asOf:'2024-12-31',currency:'KRW',organizationScope:'AUTHORIZED',includeDescendants:true,complete:true,synthetic:true,salaryBasis:'기준일 계약 기본연봉 · 허용 범위',average:'60000000.00',included:1,excluded:1,ungrouped:0,organizations:[{id:'D1',name:'합성부서',average:'60000000.00',included:1,excluded:1},{id:'D2',name:'자료없는 부서',average:null,included:0,excluded:0}]};
+test('contract salary retains one-person and missing rows, history and security invalidation',async()=>{
+ const s=await fixture();await s.start();await complete(s,result);await complete(s,salary);
+ assert.equal(s.view.messages[1].result.headcount,77);assert.deepEqual(s.view.messages[3].result.organizations,salary.organizations);
+ s.client.invalidate();assert.equal(s.view.messages.length,0);assert.equal(s.view.needsReset,true);
+});
+test('contract salary rejects malformed currency money coverage and dataset',async()=>{
+ for(const patch of [{currency:'USD'},{average:60000000},{included:2},{dataset:'other'},{organizations:[{...salary.organizations[0],average:null}]}]){
+  const s=await fixture();await s.start();const p=s.client.send(body);s.calls.at(-1).resolve({data:{...salary,...patch,revision:1}});assert.equal(await p,false);assert.equal(s.view.result,null);
+ }
+});
 const result={status:'COUNT_RESULT',revision:2,organization:'서버 조직',asOf:'2025-12-31',headcount:77,countBasis:'서버 인원 정의',synthetic:true};
 const departmentResult={status:'DEPT_LIST_RESULT',dataset:'SYN-fixture',asOf:'2025-12-31',organizationScope:'AUTHORIZED',includeDescendants:false,complete:true,organizations:[{id:'D01',name:'영업부'}]};
 async function complete(s,data){const turn=s.client.send(body);s.calls.at(-1).resolve({data:{...data,revision:s.calls.at(-1).body.revision+1}});assert.equal(await turn,true);}
@@ -145,4 +156,21 @@ test('an invalidated initial reset cannot unlock input through a late response',
  s.resets[0].resolve({data:{status:'RESET',revision:0}});assert.equal(await reset,false);
  assert.equal(s.view.needsReset,true);assert.equal(s.view.busy,false);assert.deepEqual(s.view.messages,[]);
  assert.equal(await s.client.send(body),false);assert.equal(s.calls.length,0);assert.equal(s.resets.length,1);
+});
+
+const departmentCounts={status:'DEPT_COUNT_RESULT',dataset:'SYN-fixture',asOf:'2025-12-31',organizationScope:'AUTHORIZED',includeDescendants:false,complete:true,countBasis:'허용된 부서의 직접 주 소속 인원',synthetic:true,organizations:[{id:'D1',name:'합성부서',headcount:3}]};
+test('department counts append to history and clear after revocation',async()=>{
+ const s=await fixture();await s.start();await complete(s,result);await complete(s,departmentCounts);
+ assert.equal(s.view.messages[1].result.status,'COUNT_RESULT');assert.equal(s.view.messages[3].result.organizations[0].headcount,3);
+ const task=s.client.send(body);s.calls.at(-1).reject({response:{status:403}});await task;
+ assert.deepEqual(s.view.messages,[]);assert.equal(s.view.needsReset,true);
+});
+test('department count response rejects invalid counts duplicate IDs and dataset changes',async()=>{
+ for(const broken of [{...departmentCounts,dataset:'OTHER'},
+  {...departmentCounts,organizations:[{id:'D1',name:'X',headcount:-1}]},
+  {...departmentCounts,organizations:[{id:'D1',name:'X',headcount:1.5}]},
+  {...departmentCounts,organizations:[departmentCounts.organizations[0],departmentCounts.organizations[0]]}]){
+  const s=await fixture();await s.start();const task=s.client.send(body);s.calls.at(-1).resolve({data:{...broken,revision:1}});
+  assert.equal(await task,false);assert.equal(s.view.messages.some(m=>m.result),false);
+ }
 });
