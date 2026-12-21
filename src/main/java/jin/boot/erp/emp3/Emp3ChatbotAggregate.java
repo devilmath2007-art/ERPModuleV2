@@ -13,6 +13,38 @@ final class Emp3ChatbotAggregate {
 
     enum Operation { MAX, MIN, TOP_N, BOTTOM_N, DIFFERENCE, AT_LEAST }
 
+    /** Direct-primary department counts only, never descendant totals. */
+    static List<Map<String,Object>> headcountRows(List<Map<String,Object>> authorized,
+                                                   Operation operation, int limit) {
+        Objects.requireNonNull(authorized);
+        if (operation != Operation.MAX && operation != Operation.MIN
+                && operation != Operation.TOP_N && operation != Operation.BOTTOM_N)
+            throw new IllegalArgumentException("Unsupported headcount operation");
+        if (authorized.size() > 500) throw new IllegalArgumentException("Too many rows");
+        var rows = new ArrayList<Map<String,Object>>();
+        var seen = new HashSet<String>();
+        for (var row : authorized) {
+            if (!(row.get("id") instanceof String id) || id.isBlank() || !seen.add(id)
+                    || !(row.get("name") instanceof String name) || name.isBlank()
+                    || !(row.get("headcount") instanceof Number count)
+                    || !(count instanceof Long || count instanceof Integer)
+                    || count.longValue() < 0)
+                throw new IllegalArgumentException("Invalid authorized headcount row");
+            rows.add(Map.of("id",id,"name",name,"headcount",count.longValue()));
+        }
+        boolean ascending = operation == Operation.MIN || operation == Operation.BOTTOM_N;
+        rows.sort((a,b) -> {
+            int c = Long.compare((Long)a.get("headcount"),(Long)b.get("headcount"));
+            if (!ascending) c = -c;
+            return c != 0 ? c : ((String)a.get("id")).compareTo((String)b.get("id"));
+        });
+        if (operation == Operation.TOP_N || operation == Operation.BOTTOM_N) {
+            if (limit < 1 || limit > 500) throw new IllegalArgumentException("Invalid ranking limit");
+            return List.copyOf(rows.subList(0, Math.min(limit,rows.size())));
+        }
+        return rows.isEmpty() ? List.of() : List.of(rows.getFirst());
+    }
+
     static List<Map<String,Object>> salaryRows(List<Map<String,Object>> authorized,
                                                 Operation operation, int limit,
                                                 String leftId, String rightId,
