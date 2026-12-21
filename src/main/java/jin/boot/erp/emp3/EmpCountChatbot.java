@@ -290,7 +290,7 @@ public class EmpCountChatbot {
                     "budget_used", value.get("budget_used").asInt(),
                     "max_clarifications", 3,
                     "missing_required", strings(value.get("missing_required")),
-                    "message", value.get("message").asText().replace("HEADCOUNT","직접 소속 인원").replace("COUNT","인원 조회").replace("LIST","목록 조회")
+                    "message", value.get("message").asText().replace("직접 주 소속 HEADCOUNT","직접 주 소속 인원").replace("HEADCOUNT","직접 소속 인원").replace("COUNT","인원 조회").replace("LIST","목록 조회")
             );
         }
 
