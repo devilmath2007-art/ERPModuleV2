@@ -174,3 +174,81 @@ test('department count response rejects invalid counts duplicate IDs and dataset
   assert.equal(await task,false);assert.equal(s.view.messages.some(m=>m.result),false);
  }
 });
+
+test('department rank results accept four supported extrema',async()=>{
+  for(const metric of ['HEADCOUNT','ANNUAL_BASE']){
+    for(const operation of ['MAX','MIN']){
+      const s=await fixture();await s.start();
+      const headcount=metric==='HEADCOUNT';
+      const response={
+        status:'DEPT_RANK_RESULT',
+        dataset:body.dataset,
+        asOf:body.asOf,
+        metric,
+        operation,
+        organizationScope:'AUTHORIZED',
+        includeDescendants:!headcount,
+        complete:true,
+        synthetic:true,
+        ...(headcount?{countBasis:'DIRECT_PRIMARY'}:{currency:'KRW',salaryBasis:'ANNUAL_BASE'}),
+        organizations:[{id:'D01',name:'Test Department',...(headcount?{headcount:10}:{average:'60000000.00'})}]
+      };
+      await complete(s,response);
+      assert.equal(s.view.result.status,'DEPT_RANK_RESULT');
+      assert.equal(s.view.result.metric,metric);
+      assert.equal(s.view.result.operation,operation);
+      assert.equal(s.view.messages.at(-1).result.organizations[0].id,'D01');
+    }
+  }
+});
+
+test('department rank rejects invalid response contracts',async()=>{
+  const base={
+    status:'DEPT_RANK_RESULT',
+    dataset:body.dataset,
+    asOf:body.asOf,
+    metric:'HEADCOUNT',
+    operation:'MAX',
+    organizationScope:'AUTHORIZED',
+    includeDescendants:false,
+    complete:true,
+    synthetic:true,
+    countBasis:'DIRECT_PRIMARY',
+    organizations:[{id:'D01',name:'Test Department',headcount:10}]
+  };
+  const invalid=[
+    {dataset:'other'},
+    {metric:'UNKNOWN'},
+    {operation:'TOP_N'},
+    {organizationScope:'ALL'},
+    {includeDescendants:true},
+    {complete:false},
+    {organizations:[{id:'D01',name:'Test Department',headcount:-1}]},
+    {organizations:[{id:'D01',name:'Test Department',headcount:1.5}]},
+    {organizations:[base.organizations[0],base.organizations[0]]},
+    {metric:'ANNUAL_BASE',includeDescendants:true,currency:'KRW',salaryBasis:'ANNUAL_BASE',organizations:[{id:'D01',name:'Test Department',average:'invalid'}]}
+  ];
+  for(const patch of invalid){
+    const s=await fixture();await s.start();
+    const p=s.client.send(body);
+    s.calls.at(-1).resolve({data:{...base,...patch,revision:1}});
+    assert.equal(await p,false);
+    assert.equal(s.view.result,null);
+  }
+});
+
+test('minimum rank accepts five distinct tied departments and keeps invalidation',async()=>{
+ const s=await fixture();await s.start();
+ const organizations=['D1','D2','D3','D4','D5'].map(id=>({id,name:`합성 ${id}`,headcount:1}));
+ await complete(s,{status:'DEPT_RANK_RESULT',dataset:body.dataset,asOf:body.asOf,metric:'HEADCOUNT',operation:'MIN',organizationScope:'AUTHORIZED',includeDescendants:false,complete:true,synthetic:true,countBasis:'DIRECT_PRIMARY',organizations});
+ assert.equal(s.view.result.organizations.length,5);assert.match(s.view.messages.at(-1).text,/동률 부서 5개/);
+ s.client.invalidate();assert.equal(s.view.messages.length,0);
+});
+test('rank ties reject distinct IDs with unequal values',async()=>{
+ for(const metric of ['HEADCOUNT','ANNUAL_BASE']){
+  const s=await fixture();await s.start();const headcount=metric==='HEADCOUNT';
+  const organizations=[{id:'D1',name:'합성1',...(headcount?{headcount:1}:{average:'100.00'})},{id:'D2',name:'합성2',...(headcount?{headcount:2}:{average:'100.01'})}];
+  const p=s.client.send(body);s.calls.at(-1).resolve({data:{status:'DEPT_RANK_RESULT',revision:1,dataset:body.dataset,asOf:body.asOf,metric,operation:'MIN',organizationScope:'AUTHORIZED',includeDescendants:!headcount,complete:true,synthetic:true,...(headcount?{countBasis:'DIRECT_PRIMARY'}:{currency:'KRW',salaryBasis:'ANNUAL_BASE'}),organizations}});
+  assert.equal(await p,false);assert.equal(s.view.result,null);
+ }
+});

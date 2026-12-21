@@ -403,6 +403,102 @@ public class EmpCountChatbot {
             result.put("status","DEPT_SALARY_RESULT");result.put("revision",state.revision);return result;
         }
 
+        if ("DEPT_SALARY_RANK".equals(value.path("intent").asText())) {
+            var operations=strings(value.get("operations"));
+            if (!(operations.equals(List.of("MAX")) || operations.equals(List.of("MIN")))
+                    || !strings(value.get("measures")).equals(List.of("ANNUAL_BASE"))
+                    || !strings(value.get("missing_required")).isEmpty()
+                    || !value.get("organizations").isEmpty()
+                    || value.hasNonNull("query_period") || value.hasNonNull("employee_query"))
+                throw new ResponseStatusException(BAD_GATEWAY,"Invalid salary rank interpretation");
+            LocalDate salaryAt;
+            try {salaryAt=LocalDate.parse(value.path("as_of").asText());}
+            catch(DateTimeException invalid){throw new ResponseStatusException(BAD_GATEWAY,"Invalid salary rank date");}
+            var hr=policy.require(state.dataset,"HR_PROFILE_READ",salaryAt,salaryAt.plusDays(1));
+            var pay=policy.require(state.dataset,"COMPENSATION_READ",salaryAt,salaryAt.plusDays(1));
+            var source=workspace.salaryComparison(state.dataset,salaryAt);
+            if (!(source.get("organizations") instanceof List<?> rawRows)
+                    || !Boolean.TRUE.equals(source.get("complete"))
+                    || !state.dataset.equals(source.get("dataset"))
+                    || !salaryAt.equals(source.get("asOf")))
+                throw new ResponseStatusException(BAD_GATEWAY,"Invalid salary rank source");
+            var authorized=new ArrayList<Map<String,Object>>();
+            for (Object item:rawRows) {
+                if (!(item instanceof Map<?,?> row) || !(row.get("id") instanceof String id)
+                        || !hr.organizations().contains(id) || !pay.organizations().contains(id)
+                        || !access.organizations().contains(id)
+                        || state.organizations.stream().noneMatch(o->o.get("id").equals(id)))
+                    throw new AccessDeniedException("Salary rank scope not fully authorized");
+                var typed=new LinkedHashMap<String,Object>();
+                for (var field:List.of("id","name","average")) typed.put(field,row.get(field));
+                authorized.add(typed);
+            }
+            var operation=operations.equals(List.of("MAX"))
+                    ?Emp3ChatbotAggregate.Operation.MAX:Emp3ChatbotAggregate.Operation.MIN;
+            var ranked=Emp3ChatbotAggregate.salaryRows(authorized,operation,0,null,null,null);
+            if (!hr.equals(policy.require(state.dataset,"HR_PROFILE_READ",salaryAt,salaryAt.plusDays(1)))
+                    || !pay.equals(policy.require(state.dataset,"COMPENSATION_READ",salaryAt,salaryAt.plusDays(1)))
+                    || !access.equals(policy.require(state.dataset,"HR_PROFILE_READ",state.asOf,end)))
+                throw new AccessDeniedException("Salary rank scope changed");
+            remember(state,"","",salaryAt,null,null);state.employeeChoices=List.of();
+            finish(state,request.message(),session);
+            var response=new LinkedHashMap<String,Object>();
+            response.put("status","DEPT_RANK_RESULT");response.put("revision",state.revision);
+            response.put("dataset",state.dataset);response.put("asOf",salaryAt);
+            response.put("organizations",ranked);response.put("metric","ANNUAL_BASE");
+            response.put("operation",operations.getFirst());
+            response.put("salaryBasis",source.get("salaryBasis"));response.put("currency","KRW");
+            response.put("organizationScope","AUTHORIZED");response.put("includeDescendants",true);
+            response.put("complete",true);response.put("synthetic",state.dataset.startsWith("SYN-"));
+            return response;
+        }
+
+        if ("DEPT_HEADCOUNT_RANK".equals(value.path("intent").asText())) {
+            var operations = strings(value.get("operations"));
+            if (!(operations.equals(List.of("MAX")) || operations.equals(List.of("MIN")))
+                    || !strings(value.get("measures")).equals(List.of("HEADCOUNT"))
+                    || !strings(value.get("missing_required")).isEmpty()
+                    || !value.get("organizations").isEmpty())
+                throw new ResponseStatusException(BAD_GATEWAY,"Invalid headcount rank interpretation");
+            LocalDate rankAt;
+            try { rankAt=LocalDate.parse(value.path("as_of").asText()); }
+            catch(DateTimeException invalid){throw new ResponseStatusException(BAD_GATEWAY,"Invalid headcount rank date");}
+            var rankAccess=policy.require(state.dataset,"HR_PROFILE_READ",rankAt,rankAt.plusDays(1));
+            var chart=workspace.chart(state.dataset,rankAt);
+            if (!rankAt.equals(chart.get("asOf")) || !state.dataset.equals(chart.get("dataset"))
+                    || !(chart.get("organizations") instanceof List<?> nodes))
+                throw new ResponseStatusException(BAD_GATEWAY,"Invalid headcount rank chart");
+            var authorized=new ArrayList<Map<String,Object>>();
+            for (Object entry:nodes) {
+                if (!(entry instanceof Map<?,?> node)) throw new ResponseStatusException(BAD_GATEWAY,"Invalid chart node");
+                Object id=node.get("id");
+                if (!rankAccess.organizations().contains(id) || !access.organizations().contains(id)
+                        || state.organizations.stream().noneMatch(o->o.get("id").equals(id))
+                        || !"DEPARTMENT".equals(node.get("subtitle"))) continue;
+                if (!(id instanceof String) || !(node.get("label") instanceof String)
+                        || !(node.get("headcount") instanceof Long || node.get("headcount") instanceof Integer))
+                    throw new ResponseStatusException(BAD_GATEWAY,"Invalid headcount rank row");
+                authorized.add(Map.of("id",id,"name",node.get("label"),"headcount",node.get("headcount")));
+            }
+            var operation=operations.equals(List.of("MAX"))
+                    ?Emp3ChatbotAggregate.Operation.MAX:Emp3ChatbotAggregate.Operation.MIN;
+            var ranked=Emp3ChatbotAggregate.headcountRows(authorized,operation,0);
+            if (!rankAccess.equals(policy.require(state.dataset,"HR_PROFILE_READ",rankAt,rankAt.plusDays(1)))
+                    || !access.equals(policy.require(state.dataset,"HR_PROFILE_READ",state.asOf,end)))
+                throw new AccessDeniedException("Department rank scope changed");
+            remember(state,"","",rankAt,null,null);state.employeeChoices=List.of();
+            finish(state,request.message(),session);
+            var response=new LinkedHashMap<String,Object>();
+            response.put("status","DEPT_RANK_RESULT");response.put("revision",state.revision);
+            response.put("dataset",state.dataset);response.put("asOf",rankAt);
+            response.put("organizations",ranked);response.put("metric","HEADCOUNT");
+            response.put("operation",operations.getFirst());
+            response.put("countBasis","허용 범위 내 부서별 직접 주 소속 재직자 수(하위 조직 제외)");
+            response.put("organizationScope","AUTHORIZED");response.put("includeDescendants",false);
+            response.put("complete",true);response.put("synthetic",state.dataset.startsWith("SYN-"));
+            return response;
+        }
+
         if ("DEPT_HEADCOUNT".equals(value.path("intent").asText())) {
             if (!strings(value.get("operations")).equals(List.of("COUNT"))
                     || !strings(value.get("measures")).equals(List.of("HEADCOUNT"))

@@ -1,5 +1,17 @@
 # 현재 상태
 
+## 2026-12-21 순위·동률 최종 실행 확인 및 작업 종료
+
+- Java8088 PID25272: `.runtime/f484607c31ae432ca10b61c6f78f6782/app.war`, 빌드WAR와 SHA256 일치, 로그인200. Python8000 PID37480/worker37344로 공식 재시작 후 실제 HTTP ANALYSIS_READY/DEPT_HEADCOUNT_RANK/MIN/HEADCOUNT/2025-12-31 확인.
+- 원본 브라우저 최소 인원 동률5부서 및 추가 질문5개는 사용자 검증 PASS. 자동 Java58/React49/Python40 PASS 재사용, 추가 테스트·빌드 없음. 격리18088/18000은 신원·run ID 확인 후 정상 종료, 원본8088/8000 및8001 유지.
+- 개인별 연봉 순위·일반 TOP N/조건 분석은 미지원. Oracle 업무 데이터/권한·기존 미추적·백업 보존. GitHub 두 저장소가 Public으로 확인되어 사용자 요청의 Private 조건과 불일치, 푸시는 공개 범위 결정 전 보류.
+
+## 2026-12-21 격리 검증 순위·동률 처리 원본 소스 반영 — 자동 회귀 PASS, 미배포
+
+- 사용자 보고의 격리 브라우저 PASS를 기준으로 순위 MAX/MIN 필수 Java 연결·동률 전체 반환·React 계약/표시와 테스트 7개 파일만 이식. 격리 설정/포트/실행 경로 및 무관한 안내문 수정 제외.
+- Java58/React49 PASS, FAIL/SKIP0. 원본 서버·Oracle·권한·Python·기존 미추적3개 보존. WAR 빌드/배포·commit/push 없음.
+- 원본 Python에는 순위 의도가 없어 실제 서비스 완료로 판정하지 않음. 다음은 별도 승인 후 원본 Python 순위 계약 확인/반영 및 안전한 WAR 배포·브라우저 검증. [상세](ERPModuleV2/stage-rank-port-2026-12-21/CHECKPOINT.md).
+
 ## 2026-12-21 챗봇 5단계 화면 보완 — 세로 막대그래프 실제 반영 PASS
 
 - React 직원 수/평균 계약 기본연봉 결과에 세로 막대+기존 표를 연결. 기존 ProgressBar/ExpandableVisual 재사용, 값은 정확한 API 문자열·막대 높이만 정수 비율. 부서명/기준일/단위/산정·제외·집계 기준 유지, 좁은 창은 그래프 내부 가로 스크롤. Java/Python/업무 계산·권한 무변경.
