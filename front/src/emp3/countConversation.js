@@ -43,13 +43,18 @@ export function createConversation(api,publish){
     }
 
     if(data.status==='DEPT_RANK_RESULT'){
-     if(data.dataset!==body.dataset||typeof data.asOf!=='string'||data.metric!=='HEADCOUNT'
-      ||!['MAX','MIN'].includes(data.operation)||data.organizationScope!=='AUTHORIZED'
-      ||data.includeDescendants!==false||data.complete!==true
-      ||typeof data.countBasis!=='string'||typeof data.synthetic!=='boolean'
+     const headcount=data.metric==='HEADCOUNT';
+     const salary=data.metric==='ANNUAL_BASE';
+     if(data.dataset!==body.dataset||typeof data.asOf!=='string'
+      ||!(headcount||salary)||!['MAX','MIN'].includes(data.operation)
+      ||data.organizationScope!=='AUTHORIZED'||data.includeDescendants!==salary
+      ||data.complete!==true||typeof data.synthetic!=='boolean'
+      ||(headcount&&typeof data.countBasis!=='string')
+      ||(salary&&(data.currency!=='KRW'||typeof data.salaryBasis!=='string'))
       ||!Array.isArray(data.organizations)||data.organizations.length>1
       ||!data.organizations.every(o=>o&&typeof o.id==='string'&&typeof o.name==='string'
-       &&Number.isSafeInteger(o.headcount)&&o.headcount>=0))throw Error('Invalid department rank response');
+       &&(headcount?(Number.isSafeInteger(o.headcount)&&o.headcount>=0)
+        :(typeof o.average==='string'&&/^\\d+\\.\\d{2}$/.test(o.average)))))throw Error('Invalid department rank response');
     }
 
     if(data.status==='DEPT_LIST_RESULT'){
@@ -83,7 +88,7 @@ export function createConversation(api,publish){
      messages:[...state.messages,{
       role:'assistant',
       result:isCount||isDeptList||isEmployee?data:null,
-      text:data.status==='DEPT_RANK_RESULT'?(data.organizations.length?`${data.operation==='MAX'?'직원 수가 가장 많은':'직원 수가 가장 적은'} 부서: ${data.organizations[0].name} (${data.organizations[0].headcount}명, 직접 소속 기준)`:'조회 가능한 부서가 없습니다.')
+      text:data.status==='DEPT_RANK_RESULT'?(data.organizations.length?(data.metric==='HEADCOUNT'?`${data.operation==='MAX'?'직원 수가 가장 많은':'직원 수가 가장 적은'} 부서: ${data.organizations[0].name} (${data.organizations[0].headcount}명, 직접 소속 기준)`:`${data.operation==='MAX'?'평균 계약 기본연봉이 가장 높은':'평균 계약 기본연봉이 가장 낮은'} 부서: ${data.organizations[0].name} (${Number(data.organizations[0].average).toLocaleString('ko-KR')}원)`):'조회 가능한 부서가 없습니다.')
        :isCount?'직원 수 조회가 완료됐습니다.'
        :isDeptList?'부서 목록 조회가 완료됐습니다.'
        :data.message||(data.status==='DEPT_SALARY_RESULT'?'부서별 평균 계약 기본연봉을 조회했습니다.':data.status==='EMPLOYEE_REPORT_RESULT'?'직원 종합 보고를 조회했습니다.':data.status==='EMP3_ANALYSIS_RESULT'?'평가 분석을 조회했습니다.':data.status==='UNSUPPORTED'?'현재 지원하지 않는 질문입니다.':'질문 조건을 확인해 주세요.')
