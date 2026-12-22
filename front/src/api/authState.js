@@ -35,7 +35,8 @@ export function watchCurrentUser({ onUser, onChecking = () => {}, onChatbotCheck
   const connect=()=>{
     if(!active||paused||loggingOut||stream||typeof EventSource==='undefined')return;
     const connection=new EventSource('/api/auth/events');stream=connection;
-    const changed=()=>{if(active&&stream===connection){onChatbotChecking();refresh();}};
+    // A committed permission change is a hard invalidation; transport reconnects are not.
+    const changed=()=>{if(active&&stream===connection){if(typeof Event==='function')window.dispatchEvent(new Event('erp-emp3-invalidated'));onChatbotChecking();refresh();}};
     connection.addEventListener('permissions-changed',changed);
     connection.addEventListener('approval-pending-changed',()=>{if(active&&stream===connection)refresh();});
     connection.addEventListener('emp3-changed',()=>{if(active&&stream===connection)window.dispatchEvent(new Event('erp-emp3-invalidated'));});

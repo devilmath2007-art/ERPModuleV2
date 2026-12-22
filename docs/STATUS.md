@@ -1,5 +1,11 @@
 # 현재 상태
 
+## 2026-12-22 독립 챗봇 SSE 재확인 회귀 수정 — Mock PASS, 미배포
+
+- SSE open/error는 일시 조회 중지로 처리하고 동일 인증 재확인 후 대화·결과·입력을 유지. 실제 permissions-changed/EMP3 범위·계정/역할 변경은 결과 폐기·요청 취소 유지. 최초 인증 완료 뒤 초기화1회, 실패 시 명시 재시도 유지.
+- 허용 제품3개(authState.js/App.jsx/EmpCountChatbot.jsx) 최소 수정. 앞선 실패3개 포함 회귀6개 PASS, 응답 보류/확인 실패 보안2개 추가, 기존 관련65개 포함 총73 PASS/FAIL0/SKIP0. 잠금 유지 기대1개는 단순 재확인 후 재개로 변경, 기존 UI2개는 비동기 완료 대기만 조정.
+- 서버·브라우저 세션·WAR·Oracle·Java/Python·commit/push 변경 없음. 실제 브라우저/배포 NOT TESTED. [체크포인트](ERPModuleV2/stage-chatbot-sse-recheck-2026-12-22/CHECKPOINT.md). 다음은 별도 승인 후 안전한 빌드·배포 및 실제 SSE 재연결 검증.
+
 ## 2026-12-21 순위·동률 최종 실행 확인 및 작업 종료
 
 - Java8088 PID25272: `.runtime/f484607c31ae432ca10b61c6f78f6782/app.war`, 빌드WAR와 SHA256 일치, 로그인200. Python8000 PID37480/worker37344로 공식 재시작 후 실제 HTTP ANALYSIS_READY/DEPT_HEADCOUNT_RANK/MIN/HEADCOUNT/2025-12-31 확인.

@@ -8,15 +8,34 @@ import './countChatbot.css';
 export default function EmpCountChatbot({dataset,asOf,standalone=false,authChecking=false}){
  const [open,setOpen]=useState(standalone),[input,setInput]=useState(''),[view,setView]=useState(initialConversation);
  const client=useRef(null),history=useRef(null),inputRef=useRef(null),focusPending=useRef(false);
+ const initialReset=useRef(true),verification=useRef({checking:authChecking,waiters:new Set()});
+ verification.current.checking=authChecking;
  useEffect(()=>{
-  const conversation=createConversation(api,setView);client.current=conversation;
-  const invalidate=()=>{focusPending.current=false;conversation.invalidate();setInput('');};
+  // Hold responses during revalidation. A hard invalidation aborts both transport and waiters.
+  const verifiedResponse=async(promise,signal)=>{
+   const response=await promise;
+   if(signal.aborted)throw Error('Conversation cancelled');
+   if(verification.current.checking)await new Promise((resolve,reject)=>{
+    const cleanup=()=>{verification.current.waiters.delete(resume);signal.removeEventListener('abort',abort);};
+    const resume=()=>{cleanup();resolve();},abort=()=>{cleanup();reject(Error('Conversation cancelled'));};
+    verification.current.waiters.add(resume);signal.addEventListener('abort',abort,{once:true});
+    if(signal.aborted)abort();
+   });
+   if(signal.aborted)throw Error('Conversation cancelled');
+   return response;
+  };
+  const conversation=createConversation({reset:signal=>verifiedResponse(api.reset(signal),signal),
+   turn:(body,signal)=>verifiedResponse(api.turn(body,signal),signal)},setView);client.current=conversation;
+  initialReset.current=true;
+  const invalidate=()=>{initialReset.current=false;focusPending.current=false;conversation.invalidate();setInput('');};
   for(const event of ['erp-emp3-invalidated','erp-auth-changed','pagehide'])window.addEventListener(event,invalidate);
-  if(standalone&&!authChecking){focusPending.current=true;void conversation.reset();}
   return()=>{conversation.dispose();for(const event of ['erp-emp3-invalidated','erp-auth-changed','pagehide'])window.removeEventListener(event,invalidate);};
  },[dataset,asOf,standalone]);
- // A permission refresh invalidates; it must never trigger automatic reset.
- useEffect(()=>{if(authChecking){focusPending.current=false;client.current?.invalidate();setInput('');}},[authChecking]);
+ useEffect(()=>{
+  if(authChecking)return;
+  for(const resume of [...verification.current.waiters])resume();
+  if(standalone&&initialReset.current){initialReset.current=false;focusPending.current=true;void client.current?.reset();}
+ },[authChecking,dataset,asOf,standalone]);
  useEffect(()=>{
   if(focusPending.current&&open&&!view.busy&&!view.needsReset&&!authChecking){inputRef.current?.focus();focusPending.current=false;}
  },[open,view.busy,view.needsReset,authChecking]);

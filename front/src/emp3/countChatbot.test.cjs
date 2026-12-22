@@ -1,3 +1,4 @@
+const {standaloneChatView}=require('./chatbotTestFixture.cjs');
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const flat=node=>Array.isArray(node)?node.flatMap(flat):node&&typeof node==='object'?[node,...flat(node.children)]:[];
 const text=node=>Array.isArray(node)?node.map(text).join(''):node&&typeof node==='object'?text(node.children):node==null?'':String(node);
@@ -44,7 +45,7 @@ test('actual panel renders confirmation text and only server-provided count meta
  const source=fs.readFileSync(__dirname+'/EmpCountChatbot.jsx','utf8').replace(/^import .*;\r?\n/gm,'').replace('export default ','');
  vm.runInContext((await transformWithOxc(source,'EmpCountChatbot.jsx',{jsx:{runtime:'classic'}})).code+'\nglobalThis.render=EmpCountChatbot;',context);
  const render=()=>{cursor=0;return context.render({dataset:'SYN-fixture',asOf:'2025-12-31'});};
- let tree=render();const cleanup=effects[0]();flat(tree).find(n=>n.type==='Button').props.onClick();await Promise.resolve();await Promise.resolve();
+ let tree=render();const cleanup=effects[0]();flat(tree).find(n=>n.type==='Button').props.onClick();await new Promise(resolve=>setImmediate(resolve));
  tree=render();flat(tree).find(n=>n.props.id==='emp-count-input').props.onChange({target:{value:'직원 수'}});tree=render();
  await flat(tree).find(n=>n.props.onSubmit).props.onSubmit({preventDefault(){}});tree=render();
  assert.match(text(tree),/서버가 반환한 조직/);assert.match(text(tree),/77명/);assert.match(text(tree),/서버 인원 정의/);assert.match(text(tree),/합성 자료/);
@@ -140,7 +141,7 @@ test('department list panel renders server data and clears on invalidation',asyn
  let tree=render();
  const cleanup=effects[0]();
  flat(tree).find(n=>n.type==='Button').props.onClick();
- await Promise.resolve();await Promise.resolve();
+ await new Promise(resolve=>setImmediate(resolve));
 
  tree=render();
  flat(tree).find(n=>n.props.id==='emp-count-input')
@@ -340,29 +341,6 @@ test('reordering retains the original report content and expandable preview chil
 });
 
 
-async function standaloneChatView(initialProps={}){
- const {transformWithOxc}=await import('vite'),{createConversation,initialConversation}=await import('./countConversation.js');
- const slots=[],jobs=[],events=new Map(),resets=[],turns=[];let cursor=0,focusCount=0,props={dataset:'SYN-fixture',asOf:'2025-12-31',standalone:true,...initialProps};
- const pending=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});return{promise,resolve,reject};};
- const context=vm.createContext({createConversation,initialConversation,
-  api:{reset:signal=>{const p=pending();resets.push({...p,signal});return p.promise;},turn:(body,signal)=>{const p=pending();turns.push({...p,body,signal});return p.promise;}},
-  React:{createElement:(type,props,...children)=>({type,props:props??{},children})},
-  Explanation:'Explanation',Alert:'Alert',Button:'Button',Form:Object.assign('Form',{Label:'Label',Control:'Control'}),
-  window:{addEventListener:(name,fn)=>events.set(name,fn),removeEventListener:name=>events.delete(name)},
-  useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],value=>slots[i]=typeof value==='function'?value(slots[i]):value];},
-  useRef(initial){const i=cursor++;if(!(i in slots))slots[i]={current:initial};return slots[i];},
-  useEffect(fn,deps){const i=cursor++,old=slots[i];if(!old||deps.some((v,j)=>v!==old.deps[j]))jobs.push(()=>{old?.cleanup?.();slots[i]={deps,cleanup:fn()};});}
- });
- const source=fs.readFileSync(__dirname+'/EmpCountChatbot.jsx','utf8').replace(/^import .*;\r?\n/gm,'').replace('export default ','');
- vm.runInContext((await transformWithOxc(source,'StandaloneChat.jsx',{jsx:{runtime:'classic'}})).code+'\nglobalThis.render=EmpCountChatbot;',context);
- const render=()=>{cursor=0;const tree=context.render(props),control=flat(tree).find(n=>n.props.id==='emp-count-input');if(control?.props.ref)control.props.ref.current={focus:()=>focusCount++};while(jobs.length)jobs.shift()();return tree;};
- const settle=async()=>{for(let i=0;i<6;i++){await Promise.resolve();render();}return render();};
- const input=()=>flat(render()).find(n=>n.props.id==='emp-count-input');
- render();
- return{render,settle,input,resets,turns,events,get focusCount(){return focusCount;},setProps(next){props={...props,...next};return render();},type(value){input().props.onChange({target:{value}});return render();},
-  submit(){return flat(render()).find(n=>n.props.onSubmit).props.onSubmit({preventDefault(){}});},dispose(){for(const slot of slots)slot?.cleanup?.();}};
-}
-
 test('standalone chat initializes once automatically and focuses only after reset success',async()=>{
  const s=await standaloneChatView();assert.equal(s.resets.length,1);assert.equal(s.input().props.disabled,true);assert.equal(s.focusCount,0);
  s.resets[0].resolve({data:{status:'RESET',revision:0}});await s.settle();
@@ -395,11 +373,11 @@ test('standalone auth failures and invalidation events never auto-reset or reviv
  }
 });
 
-test('standalone permission recheck disables input and clearing it does not auto-reset',async()=>{
+test('standalone temporary permission recheck pauses input then resumes without resetting',async()=>{
  const s=await standaloneChatView();s.resets[0].resolve({data:{status:'RESET',revision:0}});await s.settle();s.type('직원 수');
  s.setProps({authChecking:true});await s.settle();assert.equal(s.input().props.disabled,true);
  const task=s.submit();await task;assert.equal(s.turns.length,0);
- s.setProps({authChecking:false});await s.settle();assert.equal(s.resets.length,1);assert.equal(s.input().props.disabled,true);s.dispose();
+ s.setProps({authChecking:false});await s.settle();assert.equal(s.resets.length,1);assert.equal(s.input().props.disabled,false);assert.equal(s.input().props.value,'직원 수');s.dispose();
 });
 
 test('standalone Enter submits while Shift Enter IME composition and key repeat do not',async()=>{

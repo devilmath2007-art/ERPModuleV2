@@ -58,7 +58,7 @@ function App() {
         const asOf = params.get('asOf') || '2025-12-31';
 
         return <EmpCountChatbot
-            key={`${user.username}-${user.chatbotRevision}-${dataset}-${asOf}`}
+            key={`${user.username}-${user.role}-${user.chatbotRevision}-${dataset}-${asOf}`}
             dataset={dataset}
             asOf={asOf}
             standalone
