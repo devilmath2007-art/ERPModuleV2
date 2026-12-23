@@ -1,5 +1,12 @@
 # 현재 상태
 
+## 2026-12-23 실행 관리 개선 — 빌드/시작 분리 및 실제 반복 실행 PASS
+
+- 기존 Gradle daemon-31188 로그14:06:07에 BUILD SUCCESSFUL/결과 반환 확인. Vite/Gradle 장애로 단정하지 않음. 당시 client 로그 중단/후속 시작 미진행의 정확 원인은 미확정. 기본 Start의 매번 빌드·숨긴 로그·빌드 무제한 대기를 개선.
+- build.bat/Project Build는 기존WAR 백업·600초 제한·진행/로그·소스/WAR 검증 기록. Start는 재빌드 없이 기록 확인, SkipBuild 호환. Java Stop은 기존 신원 검사 후 핸들 대기/PID·포트 확인으로 종료 중 CIM 필드 소실 방지. 실패 시 자신이 시작한 Python만 정상 정리하며 기존 서비스는 보호.
+- PS5.1/7.7 각각 lifecycle19/Java신원18/Python신원6=43, 두환경86개 Mock 검사 PASS. 실제 명시 빌드1회/기본Start/로그인200·Pythonhealth/중복Start거부/Stop·포트반환/SkipBuild재시작 PASS. 재시작 Java1816/Python26280, 두번의Start 동안 재빌드 없음, 기존WAR해시 유지. 문화권 정렬 차이는 ordinal 정렬로 수정하여 두 셸의 동일 지문 확인.
+- 서버 로그인·업무 조회·Oracle DML/DDL·권한·Java/Python/React 업무코드·V1 변경/commit/push 없음. [근거·제약](ERPModuleV2/stage-runtime-lifecycle-2026-12-23/CHECKPOINT.md). 현재 서버 유지, 추가 작업 중단.
+
 ## 2026-12-22 독립 챗봇 SSE 재확인 회귀 수정 — Mock PASS, 미배포
 
 - SSE open/error는 일시 조회 중지로 처리하고 동일 인증 재확인 후 대화·결과·입력을 유지. 실제 permissions-changed/EMP3 범위·계정/역할 변경은 결과 폐기·요청 취소 유지. 최초 인증 완료 뒤 초기화1회, 실패 시 명시 재시도 유지.

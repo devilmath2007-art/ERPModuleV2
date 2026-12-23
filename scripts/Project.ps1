@@ -1,7 +1,8 @@
 param(
-    [Parameter(Mandatory = $true)][ValidateSet('Setup', 'Check', 'Start', 'Stop')][string]$Action,
+    [Parameter(Mandatory = $true)][ValidateSet('Setup', 'Check', 'Start', 'Stop', 'Build')][string]$Action,
     [switch]$NonInteractive,
-    [switch]$SkipBuild
+    [switch]$SkipBuild,
+    [ValidateRange(1,3600)][int]$BuildTimeoutSeconds = 600
 )
 . (Join-Path $PSScriptRoot 'Project.Common.ps1')
 function Invoke-AnalyticsCommand([string]$Mode) {
@@ -9,7 +10,9 @@ function Invoke-AnalyticsCommand([string]$Mode) {
     if($LASTEXITCODE -ne 0){throw "Python $Mode failed; no unrelated process was stopped."}
 }
 
+$stage = 'environment'
 try {
+    Write-Output 'STEP environment: checking project prerequisites'
     Set-Location -LiteralPath $script:ProjectRoot
     $runtime = Join-Path $script:ProjectRoot '.runtime'
     if (!(Test-Path -LiteralPath $runtime)) { New-Item -ItemType Directory -Path $runtime | Out-Null }
@@ -17,22 +20,22 @@ try {
     $statePath = Join-Path $runtime 'process.json'
 
     if ($Action -eq 'Stop') {
-        if (!(Test-Path -LiteralPath $statePath)) { Invoke-AnalyticsCommand 'Stop'; Write-Output 'WARNING No script-managed V2 process. Other processes were not touched.'; exit 0 }
-        $state = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
-        $process = Get-ManagedProcess $state
-        if (!$process) { Invoke-AnalyticsCommand 'Stop'; Write-Output 'WARNING Recorded process has already exited. Other processes were not touched.'; exit 0 }
-        $runDirectory = Join-Path $runtime $state.RunId
-        [IO.File]::WriteAllText((Join-Path $runDirectory 'stop'), $state.RunId)
-        $deadline = (Get-Date).AddSeconds(45)
-        do {
-            Start-Sleep -Milliseconds 500
-            $process = Get-ManagedProcess $state
-        } while ($process -and (Get-Date) -lt $deadline)
-        if ($process) { throw 'Graceful shutdown timed out; no forced termination was attempted.' }
-        if ((Get-ListeningProcess ([int]$state.Port)).Count) { throw 'Managed process exited, but port is occupied. No other process was stopped.' }
-        Invoke-AnalyticsCommand 'Stop'
-        Write-Output 'PASS V2 graceful shutdown and port release'
-        exit 0
+        $stage = 'shutdown'
+        $stopLock = [IO.File]::Open((Join-Path $runtime 'launch.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
+        try {
+            Write-Output 'STEP shutdown: managed Java identity, normal stop, PID and port verification'
+            if (Test-Path -LiteralPath $statePath) {
+                $state = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
+                Stop-ManagedJava $state $runtime
+            } else {
+                $stopSettings = Get-ProjectSettings
+                if ((Get-ListeningProcess ([int]$stopSettings.SERVER_PORT)).Count) { throw 'Server port occupied without managed state; nothing stopped.' }
+            }
+            Write-Output 'PASS Java exited and port released'
+            Invoke-AnalyticsCommand 'Stop'
+            Write-Output 'PASS V2 graceful shutdown and port release'
+            exit 0
+        } finally { $stopLock.Dispose() }
     }
 
     $java = Get-JavaCommand
@@ -41,12 +44,15 @@ try {
         if (!(Test-Path -LiteralPath (Join-Path $script:ProjectRoot $file))) { throw "Missing project file: $file" }
     }
     Write-Output 'PASS Gradle Wrapper and project files'
+    if ($Action -in @('Setup','Check','Build')) {
     foreach ($command in @('node.exe', 'npm.cmd')) {
         $null = Get-Command $command -ErrorAction Stop
         & $command --version
         if ($LASTEXITCODE -ne 0) { throw "Unable to run $command" }
     }
     Write-Output 'PASS Node.js and npm'
+
+    }
 
     if ($Action -eq 'Setup') {
         $envPath = Join-Path $script:ProjectRoot '.env'
@@ -69,6 +75,22 @@ try {
                 [IO.File]::WriteAllLines($envPath, $lines, [Text.UTF8Encoding]::new($false))
             } finally { $password = $null; $lines = $null; $secure.Dispose() }
         }
+    }
+
+    if ($Action -eq 'Build') {
+        $stage = 'build'
+        $buildLock = [IO.File]::Open((Join-Path $runtime 'launch.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
+        try {
+            if (Test-Path -LiteralPath $statePath) {
+                $recorded = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
+                $running = Get-ManagedProcess $recorded
+                if ($running -and $running.CommandLine -notmatch [regex]::Escape((Join-Path (Join-Path $runtime $recorded.RunId) 'app.war'))) {
+                    throw 'WAR build refused: legacy build-path WAR is running. Stop it safely first.'
+                }
+            }
+            Invoke-WarBuild $runtime $BuildTimeoutSeconds
+            exit 0
+        } finally { $buildLock.Dispose() }
     }
 
     $settings = Get-ProjectSettings
@@ -102,6 +124,7 @@ try {
         exit 0
     }
 
+    $stage = 'startup ownership/lock'
     $launchLock = [IO.File]::Open((Join-Path $runtime 'launch.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
     try {
         if (Test-Path -LiteralPath $statePath) {
@@ -109,18 +132,25 @@ try {
             if (Get-ManagedProcess $oldState) { throw 'V2 is already running. Use stop.bat first.' }
         }
         if ((Get-ListeningProcess ([int]$settings.SERVER_PORT)).Count) { throw 'Server port is occupied. Existing processes were not stopped.' }
-        if (!$SkipBuild) {
-            & .\gradlew.bat bootWar --console=plain *> (Join-Path $runtime 'start-build.log')
-            if ($LASTEXITCODE -ne 0) { throw 'WAR build failed. Inspect .runtime/start-build.log locally.' }
-        }
+        $stage = 'WAR verification'
+        Assert-NoActiveBuild $runtime
+        Write-Output 'STEP WAR verification: existing artifact and source fingerprint (no build)'
+        if ($SkipBuild) { Write-Output 'INFO -SkipBuild retained for compatibility; Start never builds.' }
         $war = Join-Path $script:ProjectRoot 'build\libs\ERPModuleV2-0.0.1-SNAPSHOT.war'
-        if (!(Test-Path -LiteralPath $war)) { throw 'V2 WAR missing; run start.bat without -SkipBuild.' }
+        Assert-WarBuildRecord $war (Join-Path $runtime 'war-build.json')
+        Write-Output 'PASS WAR matches verified source/build record'
+        $stage = 'Oracle read-only probe'
+        Write-Output 'STEP Oracle: authenticated read-only probe (JDBC connect/read timeouts 5s/10s)'
         Test-OracleConnection $settings $java
+        $stage = 'Python startup'
+        Write-Output 'STEP Python: reuse healthy managed service or start it (20s ready timeout)'
         $pythonStatePath=Join-Path $runtime 'python-process.json'
         $previousPythonId=if(Test-Path -LiteralPath $pythonStatePath){(Get-Content $pythonStatePath -Raw|ConvertFrom-Json).RunId}else{''}
         Invoke-AnalyticsCommand 'Start'
         $currentPythonId=if(Test-Path -LiteralPath $pythonStatePath){(Get-Content $pythonStatePath -Raw|ConvertFrom-Json).RunId}else{''}
         $analyticsStartedHere=$currentPythonId -and $currentPythonId -ne $previousPythonId
+        $stage = 'Spring Boot startup'
+        Write-Output 'STEP Spring Boot: create immutable runtime WAR and start managed JVM'
         $runId = [guid]::NewGuid().ToString('N')
         $runDirectory = Join-Path $runtime $runId
         New-Item -ItemType Directory -Path $runDirectory | Out-Null
@@ -137,7 +167,10 @@ try {
         if (!$process) { throw 'V2 exited before process registration. Inspect local runtime logs.' }
         $state = @{ ProcessId = $child.Id; RunId = $runId; Port = [int]$settings.SERVER_PORT; CreatedUtc = $process.CreationDate.ToUniversalTime().ToString('o') }
         $state | ConvertTo-Json | Set-Content -LiteralPath $statePath -Encoding UTF8
+        $stage = 'HTTP readiness'
+        Write-Output "STEP HTTP readiness: up to 90s; logs: $runDirectory"
         $deadline = (Get-Date).AddSeconds(90)
+        $nextNotice = (Get-Date).AddSeconds(5)
         while ((Get-Date) -lt $deadline) {
             if (!(Get-ManagedProcess $state)) { throw 'V2 exited during startup. Inspect local runtime logs.' }
             if ((Test-Path -LiteralPath (Join-Path $runDirectory 'ready')) -and
@@ -145,18 +178,30 @@ try {
                 $reply = Invoke-WebRequest -Uri "http://localhost:$($state.Port)/login" -UseBasicParsing -TimeoutSec 5
                 if ($reply.StatusCode -eq 200) { $javaReady=$true; Write-Output "PASS V2 ready: http://localhost:$($state.Port)/ (PID $($child.Id)); use stop.bat"; exit 0 }
             }
+            if ((Get-Date) -ge $nextNotice) {
+                Write-Output "WAIT HTTP readiness: PID $($state.ProcessId); logs: $runDirectory"
+                $nextNotice = (Get-Date).AddSeconds(5)
+            }
             Start-Sleep -Milliseconds 500
         }
         throw 'Startup timeout. Process state retained; use stop.bat. No process was force-killed.'
     } finally { $launchLock.Dispose() }
 } catch {
     if($analyticsStartedHere -and !$javaReady){
-        if($runDirectory){[IO.File]::WriteAllText((Join-Path $runDirectory 'stop'),$runId)}
-        try{Invoke-AnalyticsCommand 'Stop'}catch{Write-Output 'WARNING Managed Python state retained; run stop.bat to inspect normal shutdown.'}
+        $javaStopped = !$child
+        if($child -and $state -and $state.ProcessId -eq $child.Id){
+            try { Stop-ManagedJava $state $runtime; $javaStopped=$true }
+            catch { Write-Output 'WARNING Java cleanup incomplete; managed state and Python retained. Use stop.bat; no forced termination.' }
+        }
+        if($javaStopped){try{Invoke-AnalyticsCommand 'Stop'}catch{Write-Output 'WARNING Managed Python state retained; use stop.bat for normal shutdown.'}}
     }
+    Write-Output "FAIL stage: $stage; inspect .runtime logs. No unrelated process was stopped."
     # Only controlled messages are emitted. Never print native exception values or settings.
     $message = $_.Exception.Message
-    if ($message -match '^(Missing configuration:|Invalid .env|Duplicate configuration|DB_URL must|SERVER_PORT must|Java 21|Missing project file:|Oracle |\.env template|Frontend dependencies|npm ci failed|Dependency resolution|Gradle Wrapper|WAR build|V2 |Server port|Process identity|Invalid process|Graceful shutdown|Managed process|Startup timeout)') {
+    if ($_.Exception -is [Management.Automation.CommandNotFoundException]) {
+        Write-Output ("FAIL Required command unavailable: {0}" -f $_.Exception.CommandName)
+    }
+    if ($message -match '^(Missing configuration:|Invalid .env|Duplicate configuration|DB_URL must|SERVER_PORT must|Java 21|Missing project file:|Oracle |\.env template|Frontend dependencies|npm ci failed|Dependency resolution|Gradle Wrapper|WAR build|V2 |Server port|Process identity|Invalid process|Graceful shutdown|Managed process|Startup timeout|WAR |Build )') {
         Write-Output "FAIL $message"
     } else { Write-Output ("FAIL Project command failed ({0}, line {1}). Check local installation, permissions and configuration; values hidden." -f $_.Exception.GetType().Name, $_.InvocationInfo.ScriptLineNumber) }
     exit 1

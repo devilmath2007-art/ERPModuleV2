@@ -11,7 +11,7 @@ Java 21 / Spring Boot / Spring Security / React / Vite / Oracle 기반 관리 �
 3. Oracle 연결을 준비한다. 기존 서버를 사용하는 경우 기존 SCOTT/FREEPDB1 및 업무·계정 테이블 접근 권한이 필요하다. 새 Oracle 환경은 동일 스키마·시퀀스·권한·초기 데이터 준비가 별도이며 이 프로젝트 스크립트는 Oracle 설치·DDL·데이터 초기화를 하지 않는다. V1과 공유하는 로컬 DB를 변경하지 않는다.
 4. 프로젝트 루트에서 `setup.bat` 실행. `.env`가 없으면 템플릿을 만들고 DB 정보를 입력받는다. 비밀번호는 숨김 입력한다. 기존 `.env`는 덮어쓰지 않는다. 프런트 의존성이 없을 때만 `npm ci`를 실행하며 버전을 업그레이드하지 않는다.
 5. `check-env.bat`로 환경과 Oracle 읽기 전용 연결, 포트를 점검한다.
-6. `start.bat`로 최신 통합 WAR를 빌드하고 시작한다. 표시된 주소(기본 [localhost:8088](http://localhost:8088))를 연다. React 개발 서버는 필요 없다.
+6. 최초 설치·소스 변경 후에는 `build.bat`로 React 포함 통합 WAR를 명시적으로 빌드한다. 이후 `start.bat`은 빌드 없이 검증된 WAR를 시작한다. 표시된 주소(기본 [localhost:8088](http://localhost:8088))를 연다. React 개발 서버는 필요 없다.
 7. `stop.bat`로 해당 스크립트가 시작한 V2만 정상 종료한다. 다른 서버나 IntelliJ 실행은 해당 실행 도구에서 종료한다.
 
 설치 위치는 달라도 된다. `.bat`는 자신의 위치를 기준으로 동작한다. 인터넷 의존성 다운로드 및 Oracle 네트워크 접근은 별도로 필요하다. 실제 다른 PC 검증 여부는 STATUS를 확인한다.
@@ -34,7 +34,11 @@ gradlew.bat bootWar
 java -Derp.browser.enabled=false -Derp.bootstrap.enabled=false -jar build\libs\ERPModuleV2-0.0.1-SNAPSHOT.war
 ```
 
-직접 실행의 정상 종료는 해당 콘솔 Ctrl+C를 사용한다. `stop.bat`는 자신이 관리한 프로세스만 제어한다. `start.bat -SkipBuild`는 이미 검증한 최신 WAR를 재사용할 때만 쓴다. 일반 시작은 빌드를 생략하지 않는다. 점유 포트·중복 V2가 있으면 종료하지 않고 시작을 거절한다. 종료가 시간 초과되어도 강제 종료하지 않는다.
+직접 실행의 정상 종료는 해당 콘솔 Ctrl+C를 사용한다. `stop.bat`는 자신이 관리한 Java/Python만 제어한다. 일반 운영은 `build.bat` → `start.bat`, 종료는 `stop.bat`, 재시작은 정상 종료 성공을 확인한 뒤 `start.bat`이다. `start.bat -SkipBuild`도 호환되지만 이제 기본 시작 역시 빌드를 수행하지 않는다. `bootRun`/직접 Java 실행은 별도 개발 경로이며 관리 스크립트로 종료하지 않는다.
+
+`build.bat`는 기존 WAR를 `.runtime/builds/<id>/previous.war`로 보존하고 빌드 로그를 같은 디렉터리에 기록한다. 기본 제한600초는 `build.bat -BuildTimeoutSeconds 900`처럼 조절할 수 있다. 시간 초과 시 관련 없는 프로세스나 Gradle Daemon을 종료하지 않고 빌드 신원/로그를 남긴다. 해당 명령이 실제 종료되기 전에는 새 빌드·시작을 거부한다. 시작은 `.runtime/war-build.json`의 소스 지문·WAR SHA256을 확인하므로 파일만 존재하는 오래된 WAR를 최신으로 간주하지 않는다. 기록이 없거나 소스가 달라지면 `build.bat`가 필요하다.
+
+시작 단계와 로그 경로를 콘솔에 표시한다. Python 준비20초, Java HTTP 준비90초, Java 정상 종료45초/Python15초 제한을 사용하며 Oracle 연결은 기존 JDBC connect/read 제한5초/10초를 유지한다. 점유 포트·중복 V2가 있으면 종료하지 않고 시작을 거절한다. 종료 시 신원 확인 후 고정 프로세스 핸들로 기다리고 PID 소멸·포트 반환을 별도로 확인하며, 시간 초과 시 강제 종료하지 않는다. 기존 실행 WAR는 새 run 디렉터리로 분리하여 보존한다.
 
 공유 DB의 최초 계정 생성용 `scripts/Initialize-Developer.ps1`는 일반 설치/점검/시작에 사용하지 않는다. 별도 승인 없는 계정 생성은 금지한다. 기존 [보안 초기 설정 기록](SECURITY-SETUP.md)은 초기화의 역사적 참고다.
 
