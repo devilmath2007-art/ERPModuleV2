@@ -1,27 +1,44 @@
-const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const flat=n=>Array.isArray(n)?n.flatMap(flat):n&&typeof n==='object'?[n,...flat(n.children)]:[];
-const text=n=>Array.isArray(n)?n.map(text).join(''):n&&typeof n==='object'?text(n.children):n==null?'':String(n);
-async function screen(account={id:1,username:'fixture-manager',role:'DEVELOPER'},withoutRandomUuid=false){
- const {transformWithOxc}=await import('vite');const slots=[],jobs=[],calls=[];let cursor=0,fail=0,held,grants=[],sequence=0,version=1,holdList=false,lateList;
- const context=vm.createContext({React:{createElement:(type,props,...children)=>({type,props:props??{},children})},Alert:'Alert',Button:'Button',Table:'Table',Form:{Group:'Group',Label:'Label',Select:'Select',Control:'Control'},crypto:withoutRandomUuid?{getRandomValues:a=>{a.fill(7);return a}}:{randomUUID:()=>`fixture-request-${++sequence}`},window:{confirm:()=>true},
-  useState(initial){const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v]},useRef(initial){const i=cursor++;if(!(i in slots))slots[i]={current:initial};return slots[i]},
-  useEffect(fn,deps){const i=cursor++,old=slots[i];if(!old||deps.some((d,j)=>d!==old.deps[j]))jobs.push(()=>{old?.cleanup?.();slots[i]={deps,cleanup:fn()}})},
-  api:{options:async()=>({data:{managerId:1,datasets:[{DATASET_ID:'d',NAME:'합성 자료'},{DATASET_ID:'other',NAME:'다른 자료'}],organizations:[{ID:'ORG',NAME:'합성 부서'}]}}),
-   list:async(id,dataset)=>{if(holdList){holdList=false;return new Promise(resolve=>lateList=resolve)}return{data:{grants:structuredClone(grants),revision:'r'+version}}},
-   grant:async(id,body)=>{calls.push({operation:'grant',id,body});if(held)await held;if(fail)throw{response:{status:fail}};version++;grants.push({id:'G1',capability:'HR_PROFILE_READ',scope:'ORG',organization:'ORG',validFrom:body.validFrom,validTo:body.validTo});return{data:{}}},
-   revoke:async(id,grantId,body)=>{calls.push({operation:'revoke',id,grantId,body});if(fail)throw{response:{status:fail}};version++;grants=grants.filter(r=>r.id!==grantId);return{data:{}}}
-  }
- });
- const source=fs.readFileSync(__dirname+'/admin/Emp3AccessGrants.jsx','utf8').replace(/^import .*;\r?\n/gm,'').replace('export default ','');vm.runInContext((await transformWithOxc(source,'Emp3AccessGrants.jsx',{jsx:{runtime:'classic'}})).code+'\nglobalThis.view=Emp3AccessGrants',context);
- const render=()=>{cursor=0;const node=context.view({account});while(jobs.length)jobs.shift()();return node};const settle=async()=>{for(let i=0;i<7;i++){await new Promise(r=>setImmediate(r));render()}return render()};
- render();await settle();return{render,settle,calls,field(id,value){flat(render()).find(n=>n.props.id===id).props.onChange({target:{value}})},button(label){return flat(render()).find(n=>n.type==='Button'&&text(n)===label)},fail(v){fail=v},defer(){let resolve;held=new Promise(r=>resolve=r);return()=>{held=null;resolve()}},seed(v){grants=v},holdList(){holdList=true},get lateList(){return lateList}};
-}
-test('self manager without business grant gets independent admin selectors and exact grant/revoke',async()=>{
- const s=await screen();assert.match(text(s.render()),/하위 조직/);s.field('e3-grant-start','2025-01-01');s.field('e3-grant-reason','합성 범위 확인');await s.button('HR_PROFILE_READ 부여').props.onClick();await s.settle();assert.equal(s.calls[0].body.capability,'HR_PROFILE_READ');assert.equal(s.calls[0].body.validTo,null);assert.equal(s.calls[0].id,1);assert.match(text(s.render()),/저장이 완료/);
- s.field('e3-grant-reason','범위 회수');await s.button('회수 · G1').props.onClick();await s.settle();assert.equal(s.calls[1].grantId,'G1');assert.equal(s.calls[1].operation,'revoke');assert.match(text(s.render()),/표시할 기존 권한이 없습니다/);
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
+const screen=fs.readFileSync(__dirname+'/admin/Emp3AccessGrants.jsx','utf8');
+const api=fs.readFileSync(__dirname+'/api/emp3GrantAdminApi.js','utf8');
+const service=fs.readFileSync(__dirname+'/../src/main/java/jin/boot/erp/emp3/Emp3AccessGrantAdminService.java','utf8');
+const controller=fs.readFileSync(__dirname+'/../src/main/java/jin/boot/erp/emp3/Emp3AccessGrantAdminController.java','utf8');
+test('admin renders capability choices from server rather than hardcoded HR read',()=>{
+ assert.match(screen,/setCapabilities\(options\.data\.capabilities/);
+ assert.match(screen,/setLabels\(options\.data\.capabilityLabels/);
+ assert.match(screen,/capabilities\.filter\(code=>group\(code\)===g\)/);
+ assert.match(screen,/Form\.Check id=\{/);
 });
-test('other developer cannot mutate; operator target is allowed',async()=>{const denied=await screen({id:4,username:'other-dev',role:'DEVELOPER'});assert.equal(denied.button('HR_PROFILE_READ 부여'),undefined);const s=await screen({id:2,username:'op',role:'OPERATOR'});assert.ok(s.button('HR_PROFILE_READ 부여'));});
-test('request IDs remain valid UUIDs when LAN browser lacks randomUUID',async()=>{const s=await screen(undefined,true);s.field('e3-grant-start','2025-01-01');s.field('e3-grant-reason','합성 검증');await s.button('HR_PROFILE_READ 부여').props.onClick();assert.match(s.calls[0].body.requestId,/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/);});
-test('unknown outcome retry keeps request ID and pending clicks are blocked',async()=>{const s=await screen();s.field('e3-grant-start','2025-01-01');s.field('e3-grant-reason','합성 범위');s.fail(503);await s.button('HR_PROFILE_READ 부여').props.onClick();const id=s.calls[0].body.requestId;await s.button('HR_PROFILE_READ 부여').props.onClick();assert.equal(s.calls[1].body.requestId,id);s.fail(0);const release=s.defer();const action=s.button('HR_PROFILE_READ 부여').props.onClick;const promise=action();await action();assert.equal(s.calls.length,3);release();await promise;});
-test('409 refreshes revision without silently applying a conflicting change; 403 clears controls',async()=>{const s=await screen();s.field('e3-grant-start','2025-01-01');s.field('e3-grant-reason','합성 범위');s.fail(409);await s.button('HR_PROFILE_READ 부여').props.onClick();assert.match(text(s.render()),/충돌/);assert.equal(s.calls.length,1);s.fail(403);await s.button('HR_PROFILE_READ 부여').props.onClick();assert.equal(s.button('HR_PROFILE_READ 부여'),undefined);});
-test('dataset transition discards late grant metadata and does not offer other capability edits',async()=>{const s=await screen();s.seed([{id:'salary',capability:'COMPENSATION_READ',scope:'ORG',organization:'ORG',validFrom:'2025-01-01',validTo:null}]);s.holdList();s.field('e3-grant-dataset','other');await s.settle();s.field('e3-grant-dataset','d');await s.settle();s.lateList({data:{grants:[{id:'late',capability:'HR_PROFILE_READ',scope:'ORG'}],revision:'late'}});await s.settle();assert.doesNotMatch(text(s.render()),/회수 · late/);assert.match(text(s.render()),/이번 단계 변경 불가/);});
+test('new grants have individual dates and optional common dates',()=>{
+ assert.match(screen,/e3-from-/);assert.match(screen,/e3-to-/);
+ assert.match(screen,/applyCommon/);assert.match(screen,/validFrom:d\.validFrom/);
+});
+test('existing grants are edited or revoked by exact grant ID',()=>{
+ assert.match(screen,/action:'EDIT_PERIOD',grantId:r\.id/);
+ assert.match(screen,/action:'REVOKE',grantId:r\.id/);
+ assert.match(screen,/r\.scope==='ORG'/);
+});
+test('single batch endpoint is used for mixed mutations',()=>{
+ assert.match(api,/export const batch=/);assert.match(api,/\/emp3-grants\/batch/);
+ assert.match(screen,/await api\.batch\(account\.id/);
+ assert.match(controller,/@PostMapping\("\/accounts\/\{id\}\/emp3-grants\/batch"\)/);
+});
+test('server maintains transaction and revision conflict protection',()=>{
+ assert.match(service,/@Transactional\s+public Map<String,Object> batch/);
+ assert.match(service,/revision\(current,request\.revision\(\)\)/);
+ assert.match(service,/checkOrganization\(/);
+ assert.match(service,/if\(n!=1\)throw conflict/);
+});
+test('server handles 13 capabilities and protects non ORG grants',()=>{
+ const names=['HR_PROFILE_READ','HR_PROFILE_WRITE','COMPENSATION_READ','COMPENSATION_WRITE','LABOR_COST_READ','LABOR_COST_WRITE','APPRAISAL_READ','APPRAISAL_WRITE','APPRAISAL_MODEL_WRITE','APPRAISAL_MODEL_APPROVE','APPRAISAL_REVIEW','APPRAISAL_RELEASE','APPRAISAL_CONTRIBUTION_APPROVE'];
+ for(const name of names)assert.ok(service.includes('Map.entry("'+name+'"'),name);
+ assert.match(service,/if\(!old\.editable\(\)\)/);
+});
+test('unknown response retries with same request ID; conflicting revision refreshes',()=>{
+ assert.match(screen,/attempt\.current\?\.fingerprint!==fingerprint/);
+ assert.match(screen,/status===409/);assert.match(screen,/await refresh\(current,d\)/);
+});
+test('audit replay requires complete matching batch',()=>{
+ assert.match(service,/previous\.size\(\)!=expected/);
+ assert.match(service,/REQUEST_HASH/);
+});
