@@ -101,7 +101,6 @@ public class Emp3AccessGrantAdminService {
         var current=rows(target,request.dataset());
         var byId=new HashMap<String,Grant>();
         current.forEach(g->byId.put(g.id(),g));
-        var pending=new ArrayList<Emp3GrantAudit.Change>();
         var additions=new ArrayList<Grant>();
         var removals=new ArrayList<Grant>();
         var seenIds=new HashSet<String>();
@@ -115,11 +114,18 @@ public class Emp3AccessGrantAdminService {
         var previous=new ArrayList<Map<String,Object>>();
         for(String key:keys)previous.addAll(audit.previous(key));
         if(!previous.isEmpty()){
-            // A committed batch always has at least one audit entry and all entries carry the same fingerprint.
-            if(previous.stream().anyMatch(row->!fingerprint.equals(row.get("REQUEST_HASH"))
+            // A completed batch writes one audit row for every physical insert/delete.
+            // A partial or inconsistent audit set must never be accepted as a successful replay.
+            int expected=0;
+            for(BatchItem item:request.changes()){
+                if(item==null||item.action()==null||!List.of("GRANT","REVOKE","EDIT_PERIOD").contains(item.action()))
+                    throw bad("변경 작업이 올바르지 않습니다.");
+                expected+="EDIT_PERIOD".equals(item.action())?2:1;
+            }
+            if(previous.size()!=expected||previous.stream().anyMatch(row->!fingerprint.equals(row.get("REQUEST_HASH"))
                     ||((Number)row.get("ACTOR_ACCOUNT_ID")).longValue()!=actor.id()
                     ||((Number)row.get("TARGET_ACCOUNT_ID")).longValue()!=target))
-                throw conflict("요청 ID가 다른 변경에 사용되었습니다.");
+                throw conflict("요청 감사 기록이 불완전하거나 다른 변경에 사용되었습니다.");
             return batchReceipt(target,request.dataset(),true);
         }
         revision(current,request.revision());
