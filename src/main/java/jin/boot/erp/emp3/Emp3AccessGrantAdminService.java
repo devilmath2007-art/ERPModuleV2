@@ -17,10 +17,18 @@ import static org.springframework.http.HttpStatus.*;
 @Service
 @Transactional(readOnly=true)
 public class Emp3AccessGrantAdminService {
+    private static final Map<String,String> CAPABILITY_LABELS=Map.ofEntries(
+        Map.entry("HR_PROFILE_READ","인사·조직 조회"),Map.entry("HR_PROFILE_WRITE","인사·조직 입력"),
+        Map.entry("COMPENSATION_READ","계약 보수 조회"),Map.entry("COMPENSATION_WRITE","계약 보수 입력"),
+        Map.entry("LABOR_COST_READ","인건비 조회"),Map.entry("LABOR_COST_WRITE","인건비 입력"),
+        Map.entry("APPRAISAL_READ","평가·성과 조회"),Map.entry("APPRAISAL_WRITE","평가·성과 작성·계산"),
+        Map.entry("APPRAISAL_MODEL_WRITE","평가 지표·모델 작성"),Map.entry("APPRAISAL_MODEL_APPROVE","평가 모델 승인"),
+        Map.entry("APPRAISAL_REVIEW","평가 검토·확정"),Map.entry("APPRAISAL_RELEASE","확정 평가 공개"),
+        Map.entry("APPRAISAL_CONTRIBUTION_APPROVE","성과·기여 배분 승인"));
     private final JdbcTemplate db;private final AccountRepository accounts;private final Emp3GrantAdminPolicy admin;
     private final Emp3GrantAudit audit;private final ApplicationEventPublisher events;
     public record Grant(String id,String dataset,long accountId,String capability,String scope,String organization,LocalDate validFrom,LocalDate validTo){
-        public boolean editable(){return capability.equals("HR_PROFILE_READ")&&scope.equals("ORG");}
+        public boolean editable(){return CAPABILITY_LABELS.containsKey(capability)&&scope.equals("ORG");}
     }
     public record Create(String dataset,String capability,String scope,String organization,LocalDate validFrom,LocalDate validTo,String reason,String requestId,String revision){}
     public record Revoke(String dataset,String reason,String requestId,String revision){}
@@ -38,7 +46,7 @@ public class Emp3AccessGrantAdminService {
             organizations=plain(db.queryForList("SELECT ID,NAME,VALID_FROM,VALID_TO FROM E3_ORG WHERE DATASET_ID=? ORDER BY ID FETCH FIRST 501 ROWS ONLY",dataset));
             if(organizations.size()>500)throw bad("조직 목록 상한을 초과했습니다.");
         }
-        return Map.of("managerId",actor.id(),"datasets",datasets,"organizations",organizations,"capabilities",List.of("HR_PROFILE_READ"),"scopes",List.of("ORG"));
+        return Map.of("managerId",actor.id(),"datasets",datasets,"organizations",organizations,"capabilities",CAPABILITY_LABELS.keySet().stream().sorted().toList(),"capabilityLabels",CAPABILITY_LABELS,"scopes",List.of("ORG"));
     }
     public Map<String,Object> list(long target,String dataset){
         var actor=admin.manager();var who=admin.target(actor,target);dataset(dataset);
@@ -48,14 +56,14 @@ public class Emp3AccessGrantAdminService {
     public Map<String,Object> create(long target,Create request){
         if(request==null)throw bad("권한 입력이 필요합니다.");
         var actor=lock(target);check(request.requestId(),request.revision(),request.reason());
-        if(!"HR_PROFILE_READ".equals(request.capability())||!"ORG".equals(request.scope()))throw bad("이번 단계는 HR_PROFILE_READ / ORG만 관리합니다.");
+        if(!CAPABILITY_LABELS.containsKey(request.capability())||!"ORG".equals(request.scope()))throw bad("허용되지 않은 EMP3 권한 또는 범위입니다.");
         dataset(request.dataset());Emp3Service.id(request.organization());period(request.validFrom(),request.validTo());
         var canonical=Arrays.asList("GRANT",target,request.dataset(),request.capability(),request.scope(),request.organization(),request.validFrom().toString(),date(request.validTo()),request.reason().strip());
         String hash=hash(canonical);var replay=replay(request.requestId(),hash,actor.id(),target,request.dataset());if(replay!=null)return replay;
         var current=rows(target,request.dataset());revision(current,request.revision());
         var org=db.queryForList("SELECT ID,VALID_FROM,VALID_TO FROM E3_ORG WHERE DATASET_ID=? AND ID=?",request.dataset(),request.organization());
         if(org.size()!=1||Emp3Integrity.date(org.getFirst().get("VALID_FROM")).isAfter(request.validFrom())||org.getFirst().get("VALID_TO")!=null&&(request.validTo()==null||Emp3Integrity.date(org.getFirst().get("VALID_TO")).isBefore(request.validTo())))throw bad("조직이 없거나 권한 기간 전체에 유효하지 않습니다.");
-        if(current.stream().anyMatch(g->g.editable()&&g.organization().equals(request.organization())&&g.validFrom().equals(request.validFrom())&&Objects.equals(g.validTo(),request.validTo())))throw conflict("동일한 권한이 이미 있습니다.");
+        if(current.stream().anyMatch(g->g.capability().equals(request.capability())&&g.scope().equals(request.scope())&&g.organization().equals(request.organization())&&g.validFrom().equals(request.validFrom())&&Objects.equals(g.validTo(),request.validTo())))throw conflict("동일한 권한이 이미 있습니다.");
         var grant=new Grant(UUID.randomUUID().toString(),request.dataset(),target,request.capability(),request.scope(),request.organization(),request.validFrom(),request.validTo());
         int added=db.update("INSERT INTO E3_ACCESS_GRANT (DATASET_ID,ID,ACTOR_ACCOUNT_ID,CAPABILITY,SCOPE_KIND,ORG_ID,VALID_FROM,VALID_TO) VALUES (?,?,?,?,?,?,?,?)",grant.dataset(),grant.id(),target,grant.capability(),grant.scope(),grant.organization(),java.sql.Date.valueOf(grant.validFrom()),grant.validTo()==null?null:java.sql.Date.valueOf(grant.validTo()));
         if(added!=1)throw new IllegalStateException("Grant insert incomplete");
@@ -73,7 +81,7 @@ public class Emp3AccessGrantAdminService {
         var grant=current.stream().filter(g->g.id().equals(grantId)).findFirst().orElseThrow(()->new ResponseStatusException(NOT_FOUND,"권한을 찾을 수 없습니다."));
         if(!grant.editable())throw new org.springframework.security.access.AccessDeniedException("Grant is not editable in this stage");
         var end=grant.validTo()==null?null:java.sql.Date.valueOf(grant.validTo());
-        int removed=db.update("DELETE FROM E3_ACCESS_GRANT WHERE DATASET_ID=? AND ID=? AND ACTOR_ACCOUNT_ID=? AND CAPABILITY='HR_PROFILE_READ' AND SCOPE_KIND='ORG' AND ORG_ID=? AND VALID_FROM=? AND (VALID_TO=? OR (VALID_TO IS NULL AND ? IS NULL))",request.dataset(),grantId,target,grant.organization(),java.sql.Date.valueOf(grant.validFrom()),end,end);
+        int removed=db.update("DELETE FROM E3_ACCESS_GRANT WHERE DATASET_ID=? AND ID=? AND ACTOR_ACCOUNT_ID=? AND CAPABILITY=? AND SCOPE_KIND='ORG' AND ORG_ID=? AND VALID_FROM=? AND (VALID_TO=? OR (VALID_TO IS NULL AND ? IS NULL))",request.dataset(),grantId,target,grant.capability(),grant.organization(),java.sql.Date.valueOf(grant.validFrom()),end,end);
         if(removed!=1)throw conflict("권한이 변경되었습니다. 다시 조회하세요.");
         long auditId=audit.append(new Emp3GrantAudit.Change(request.requestId(),hash,actor.id(),target,"REVOKE",grant,null,request.reason().strip()));
         events.publishEvent(new Emp3Events.GrantChanged(grant.dataset(),admin.target(actor,target).username()));
