@@ -87,6 +87,105 @@ public class Emp3AccessGrantAdminService {
         events.publishEvent(new Emp3Events.GrantChanged(grant.dataset(),admin.target(actor,target).username()));
         return receipt(target,grant.dataset(),grant.id(),auditId,false);
     }
+    /** Atomic mixed grant/revoke/period-edit request. Existing single-item APIs remain available. */
+    public record BatchItem(String action,String grantId,String capability,String organization,LocalDate validFrom,LocalDate validTo){}
+    public record Batch(String dataset,List<BatchItem> changes,String reason,String requestId,String revision){}
+    @Transactional
+    public Map<String,Object> batch(long target,Batch request){
+        if(request==null)throw bad("일괄 권한 입력이 필요합니다.");
+        var actor=lock(target);
+        check(request.requestId(),request.revision(),request.reason());
+        dataset(request.dataset());
+        if(request.changes()==null||request.changes().isEmpty()||request.changes().size()>100)
+            throw bad("변경할 권한은 1~100건이어야 합니다.");
+        var current=rows(target,request.dataset());
+        var byId=new HashMap<String,Grant>();
+        current.forEach(g->byId.put(g.id(),g));
+        var pending=new ArrayList<Emp3GrantAudit.Change>();
+        var additions=new ArrayList<Grant>();
+        var removals=new ArrayList<Grant>();
+        var seenIds=new HashSet<String>();
+        var planned=new ArrayList<Grant>(current);
+        String reason=request.reason().strip();
+        String fingerprint=hash(Arrays.asList("BATCH",target,request.dataset(),request.changes(),reason));
+        // Each audit row uses a deterministic distinct UUID because the audit key is unique.
+        var keys=new ArrayList<String>();
+        for(int i=0;i<request.changes().size()*2;i++)
+            keys.add(UUID.nameUUIDFromBytes((request.requestId()+":"+i).getBytes(StandardCharsets.UTF_8)).toString());
+        var previous=new ArrayList<Map<String,Object>>();
+        for(String key:keys)previous.addAll(audit.previous(key));
+        if(!previous.isEmpty()){
+            // A committed batch always has at least one audit entry and all entries carry the same fingerprint.
+            if(previous.stream().anyMatch(row->!fingerprint.equals(row.get("REQUEST_HASH"))
+                    ||((Number)row.get("ACTOR_ACCOUNT_ID")).longValue()!=actor.id()
+                    ||((Number)row.get("TARGET_ACCOUNT_ID")).longValue()!=target))
+                throw conflict("요청 ID가 다른 변경에 사용되었습니다.");
+            return batchReceipt(target,request.dataset(),true);
+        }
+        revision(current,request.revision());
+        for(BatchItem item:request.changes()){
+            if(item==null||item.action()==null)throw bad("변경 작업이 올바르지 않습니다.");
+            String action=item.action();
+            if(!List.of("GRANT","REVOKE","EDIT_PERIOD").contains(action))throw bad("지원하지 않는 변경 작업입니다.");
+            if("GRANT".equals(action)){
+                if(!CAPABILITY_LABELS.containsKey(item.capability()))throw bad("허용되지 않은 권한입니다.");
+                Emp3Service.id(item.organization());period(item.validFrom(),item.validTo());
+                checkOrganization(request.dataset(),item.organization(),item.validFrom(),item.validTo());
+                var grant=new Grant(UUID.randomUUID().toString(),request.dataset(),target,item.capability(),"ORG",item.organization(),item.validFrom(),item.validTo());
+                additions.add(grant);planned.add(grant);
+            }else{
+                Emp3Service.id(item.grantId());
+                if(!seenIds.add(item.grantId()))throw bad("동일한 기존 권한을 여러 번 변경할 수 없습니다.");
+                Grant old=byId.get(item.grantId());
+                if(old==null)throw new ResponseStatusException(NOT_FOUND,"기존 권한을 찾을 수 없습니다.");
+                if(!old.editable())throw new org.springframework.security.access.AccessDeniedException("ORG 권한만 변경할 수 있습니다.");
+                removals.add(old);planned.remove(old);
+                if("EDIT_PERIOD".equals(action)){
+                    period(item.validFrom(),item.validTo());
+                    checkOrganization(request.dataset(),old.organization(),item.validFrom(),item.validTo());
+                    var replacement=new Grant(old.id(),old.dataset(),old.accountId(),old.capability(),old.scope(),old.organization(),item.validFrom(),item.validTo());
+                    additions.add(replacement);planned.add(replacement);
+                }
+            }
+        }
+        var signatures=new HashSet<String>();
+        for(Grant g:planned){
+            if(!g.editable())continue;
+            String sig=hash(Arrays.asList(g.capability(),g.scope(),g.organization(),g.validFrom(),date(g.validTo())));
+            if(!signatures.add(sig))throw conflict("동일한 권한과 기간이 중복됩니다.");
+        }
+        // Deletions precede additions so a period edit retains the original grant ID.
+        int index=0;long lastAudit=0;
+        for(Grant old:removals){
+            var end=old.validTo()==null?null:java.sql.Date.valueOf(old.validTo());
+            int n=db.update("DELETE FROM E3_ACCESS_GRANT WHERE DATASET_ID=? AND ID=? AND ACTOR_ACCOUNT_ID=? AND CAPABILITY=? AND SCOPE_KIND='ORG' AND ORG_ID=? AND VALID_FROM=? AND (VALID_TO=? OR (VALID_TO IS NULL AND ? IS NULL))",
+                old.dataset(),old.id(),target,old.capability(),old.organization(),java.sql.Date.valueOf(old.validFrom()),end,end);
+            if(n!=1)throw conflict("권한이 변경되었습니다. 다시 조회하세요.");
+            lastAudit=audit.append(new Emp3GrantAudit.Change(keys.get(index++),fingerprint,actor.id(),target,"REVOKE",old,null,reason));
+        }
+        for(Grant grant:additions){
+            int n=db.update("INSERT INTO E3_ACCESS_GRANT (DATASET_ID,ID,ACTOR_ACCOUNT_ID,CAPABILITY,SCOPE_KIND,ORG_ID,VALID_FROM,VALID_TO) VALUES (?,?,?,?,?,?,?,?)",
+                grant.dataset(),grant.id(),target,grant.capability(),grant.scope(),grant.organization(),
+                java.sql.Date.valueOf(grant.validFrom()),grant.validTo()==null?null:java.sql.Date.valueOf(grant.validTo()));
+            if(n!=1)throw new IllegalStateException("Grant insert incomplete");
+            lastAudit=audit.append(new Emp3GrantAudit.Change(keys.get(index++),fingerprint,actor.id(),target,"GRANT",null,grant,reason));
+        }
+        events.publishEvent(new Emp3Events.GrantChanged(request.dataset(),admin.target(actor,target).username()));
+        var result=new LinkedHashMap<>(batchReceipt(target,request.dataset(),false));
+        result.put("auditId",Long.toString(lastAudit));
+        return result;
+    }
+    private Map<String,Object> batchReceipt(long target,String dataset,boolean replayed){
+        var result=new LinkedHashMap<>(view(target,dataset,rows(target,dataset)));
+        result.put("replayed",replayed);
+        return result;
+    }
+    private void checkOrganization(String dataset,String orgId,LocalDate from,LocalDate to){
+        var org=db.queryForList("SELECT ID,VALID_FROM,VALID_TO FROM E3_ORG WHERE DATASET_ID=? AND ID=?",dataset,orgId);
+        if(org.size()!=1||Emp3Integrity.date(org.getFirst().get("VALID_FROM")).isAfter(from)
+            ||org.getFirst().get("VALID_TO")!=null&&(to==null||Emp3Integrity.date(org.getFirst().get("VALID_TO")).isBefore(to)))
+            throw bad("조직이 없거나 권한 기간 전체에 유효하지 않습니다.");
+    }
     private Emp3GrantAdminPolicy.Actor lock(long target){
         if(!TransactionSynchronizationManager.isActualTransactionActive())throw new IllegalStateException("Grant mutation requires transaction");
         if(target<=0)throw bad("대상 계정이 올바르지 않습니다.");
