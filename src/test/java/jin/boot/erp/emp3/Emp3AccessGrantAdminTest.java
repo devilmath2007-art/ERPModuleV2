@@ -64,7 +64,7 @@ class Emp3AccessGrantAdminTest {
    when(db.queryForObject(eq("SELECT ERP_AUDIT_LOG_SEQ.NEXTVAL FROM DUAL"),eq(Long.class))).thenAnswer(c->++sequence);
    when(db.update(anyString(),any(Object[].class))).thenAnswer(c->{String sql=c.getArgument(0);Object[] a=Arrays.copyOfRange(c.getArguments(),1,c.getArguments().length);
     if(sql.startsWith("INSERT INTO E3_ACCESS_GRANT")){if(grantFailure)throw new org.springframework.dao.DataAccessResourceFailureException("fixture");var g=new HashMap<String,Object>();String[] keys={"DATASET_ID","ID","ACTOR_ACCOUNT_ID","CAPABILITY","SCOPE_KIND","ORG_ID","VALID_FROM","VALID_TO"};for(int i=0;i<keys.length;i++)g.put(keys[i],a[i]);grants.add(g);return 1;}
-    if(sql.startsWith("DELETE FROM E3_ACCESS_GRANT")){if(deleteConflict)return 0;boolean removed=grants.removeIf(g->g.get("DATASET_ID").equals(a[0])&&g.get("ID").equals(a[1])&&g.get("ACTOR_ACCOUNT_ID").equals(a[2])&&g.get("CAPABILITY").equals("HR_PROFILE_READ")&&g.get("SCOPE_KIND").equals("ORG")&&g.get("ORG_ID").equals(a[3])&&g.get("VALID_FROM").equals(a[4])&&Objects.equals(g.get("VALID_TO"),a[5]));return removed?1:0;}
+    if(sql.startsWith("DELETE FROM E3_ACCESS_GRANT")){if(deleteConflict)return 0;boolean removed=grants.removeIf(g->g.get("DATASET_ID").equals(a[0])&&g.get("ID").equals(a[1])&&g.get("ACTOR_ACCOUNT_ID").equals(a[2])&&g.get("CAPABILITY").equals(a[3])&&g.get("SCOPE_KIND").equals("ORG")&&g.get("ORG_ID").equals(a[4])&&g.get("VALID_FROM").equals(a[5])&&Objects.equals(g.get("VALID_TO"),a[6]));return removed?1:0;}
     if(sql.startsWith("INSERT INTO ERP_AUDIT_LOG")){if(headerFailure)throw new org.springframework.dao.DataAccessResourceFailureException("fixture header");headers++;return 1;}
     if(sql.startsWith("INSERT INTO ERP_EMP3_GRANT_AUDIT")){if(auditFailure)throw new org.springframework.dao.DataAccessResourceFailureException("fixture detail");var g=new HashMap<String,Object>();String[] keys={"AUDIT_ID","REQUEST_KEY","REQUEST_HASH","ACTOR_ACCOUNT_ID","TARGET_ACCOUNT_ID","GRANT_ID","DATASET_ID","CAPABILITY","SCOPE_KIND","ORG_ID","VALID_FROM","VALID_TO","OPERATION","BEFORE_JSON","AFTER_JSON","REASON_TEXT","CHANGED_AT"};for(int i=0;i<keys.length;i++)g.put(keys[i],a[i]);details.add(g);return 1;}
     throw new AssertionError("Unexpected mock write: "+sql);
@@ -132,7 +132,7 @@ class Emp3AccessGrantAdminTest {
  @Test void changedGrantSnapshotReturnsConflictWithoutSuccessAudit(){var r=service.create(1,request(1,key()));s.deleteConflict=true;assertThatThrownBy(()->service.revoke(1,r.get("grantId").toString(),new Emp3AccessGrantAdminService.Revoke("d","동시 변경 확인",key(),revision(1)))).hasMessageContaining("409");assertThat(s.grants).hasSize(1);assertThat(s.details).hasSize(1);}
  @Test void sseFailureAfterCommitDoesNotUndoGrant(){doThrow(new IllegalStateException("transport fixture")).when(events).invalidateEmp3(anyString());service.create(1,request(1,key()));assertThat(s.grants).hasSize(1);assertThat(s.details).hasSize(1);}
  @Test void invalidDatasetOrganizationPeriodAndCapabilityFailBeforeWrites(){
-  var r=request(1,key());var bad=List.of(new Emp3AccessGrantAdminService.Create("missing",r.capability(),r.scope(),r.organization(),r.validFrom(),r.validTo(),r.reason(),key(),r.revision()),new Emp3AccessGrantAdminService.Create("d",r.capability(),r.scope(),"missing",r.validFrom(),r.validTo(),r.reason(),key(),r.revision()),new Emp3AccessGrantAdminService.Create("d",r.capability(),r.scope(),r.organization(),r.validTo(),r.validFrom(),r.reason(),key(),r.revision()),new Emp3AccessGrantAdminService.Create("d","COMPENSATION_READ","ORG","ORG",r.validFrom(),r.validTo(),r.reason(),key(),r.revision()),new Emp3AccessGrantAdminService.Create("d","HR_PROFILE_READ","SELF","ORG",r.validFrom(),r.validTo(),r.reason(),key(),r.revision()));
+  var r=request(1,key());var bad=List.of(new Emp3AccessGrantAdminService.Create("missing",r.capability(),r.scope(),r.organization(),r.validFrom(),r.validTo(),r.reason(),key(),r.revision()),new Emp3AccessGrantAdminService.Create("d",r.capability(),r.scope(),"missing",r.validFrom(),r.validTo(),r.reason(),key(),r.revision()),new Emp3AccessGrantAdminService.Create("d",r.capability(),r.scope(),r.organization(),r.validTo(),r.validFrom(),r.reason(),key(),r.revision()),new Emp3AccessGrantAdminService.Create("d","UNKNOWN_CAPABILITY","ORG","ORG",r.validFrom(),r.validTo(),r.reason(),key(),r.revision()),new Emp3AccessGrantAdminService.Create("d","HR_PROFILE_READ","SELF","ORG",r.validFrom(),r.validTo(),r.reason(),key(),r.revision()));
   for(var req:bad)assertThatThrownBy(()->service.create(1,req)).isInstanceOfAny(org.springframework.web.server.ResponseStatusException.class,IllegalArgumentException.class);assertThat(s.grants).isEmpty();assertThat(s.headers).isZero();
  }
  @Test void openEndMatchesDdlButRequiresOpenOrganizationAndReason(){var r=request(1,key());var open=new Emp3AccessGrantAdminService.Create("d",r.capability(),r.scope(),r.organization(),r.validFrom(),null,r.reason(),key(),r.revision());s.orgEnd=LocalDate.parse("2028-01-01");assertThatThrownBy(()->service.create(1,open)).hasMessageContaining("400");s.orgEnd=null;service.create(1,open);assertThat(s.grants.getFirst().get("VALID_TO")).isNull();}
@@ -141,6 +141,56 @@ class Emp3AccessGrantAdminTest {
   mvc.perform(post("/api/admin/accounts/1/emp3-grants").with(user("dev").roles("DEVELOPER")).contentType("application/json").content("{}" )).andExpect(status().isForbidden());
   auth("dev","DEVELOPER");s.auditFailure=true;String body=new tools.jackson.databind.ObjectMapper().writeValueAsString(request(1,key()));
   mvc.perform(post("/api/admin/accounts/1/emp3-grants").with(user("dev").roles("DEVELOPER")).with(csrf()).contentType("application/json").content(body)).andExpect(status().isServiceUnavailable());assertThat(s.grants).isEmpty();
+ }
+ @Test void batchGrantsMultipleCapabilitiesAndReplaysWithoutDuplicatingAudit(){
+  var items=List.of(
+   new Emp3AccessGrantAdminService.BatchItem("GRANT",null,"HR_PROFILE_READ","ORG",LocalDate.parse("2025-01-01"),LocalDate.parse("2027-01-01")),
+   new Emp3AccessGrantAdminService.BatchItem("GRANT",null,"COMPENSATION_READ","ORG",LocalDate.parse("2025-01-01"),LocalDate.parse("2027-01-01")));
+  var req=new Emp3AccessGrantAdminService.Batch("d",items,"두 권한 일괄 부여",key(),revision(2));
+  var result=service.batch(2,req);
+  assertThat(result.get("replayed")).isEqualTo(false);
+  assertThat(s.grants).hasSize(2);
+  assertThat(s.details).hasSize(2);
+  assertThat(s.grants.stream().map(g->g.get("CAPABILITY"))).containsExactlyInAnyOrder("HR_PROFILE_READ","COMPENSATION_READ");
+  assertThat(service.batch(2,req).get("replayed")).isEqualTo(true);
+  assertThat(s.grants).hasSize(2);assertThat(s.details).hasSize(2);
+ }
+ @Test void batchEditPeriodKeepsGrantIdAndWritesTwoAuditImages(){
+  var original=service.create(2,request(2,key()));
+  String id=original.get("grantId").toString();
+  var req=new Emp3AccessGrantAdminService.Batch("d",List.of(
+   new Emp3AccessGrantAdminService.BatchItem("EDIT_PERIOD",id,null,null,LocalDate.parse("2025-02-01"),LocalDate.parse("2027-02-01"))),
+   "기존 기간 변경",key(),revision(2));
+  service.batch(2,req);
+  assertThat(s.grants).hasSize(1);
+  assertThat(s.grants.getFirst().get("ID")).isEqualTo(id);
+  assertThat(s.grants.getFirst().get("VALID_FROM")).isEqualTo(java.sql.Date.valueOf("2025-02-01"));
+  assertThat(s.details).hasSize(3);
+  assertThat(s.details.get(1).get("OPERATION")).isEqualTo("REVOKE");
+  assertThat(s.details.get(2).get("OPERATION")).isEqualTo("GRANT");
+ }
+ @Test void batchAuditFailureRollsBackAllWritesAndDoesNotNotify(){
+  var req=new Emp3AccessGrantAdminService.Batch("d",List.of(
+   new Emp3AccessGrantAdminService.BatchItem("GRANT",null,"HR_PROFILE_READ","ORG",LocalDate.parse("2025-01-01"),null),
+   new Emp3AccessGrantAdminService.BatchItem("GRANT",null,"COMPENSATION_READ","ORG",LocalDate.parse("2025-01-01"),null)),
+   "일괄 감사 실패 검증",key(),revision(2));
+  s.auditFailure=true;
+  assertThatThrownBy(()->service.batch(2,req)).isInstanceOf(org.springframework.dao.DataAccessException.class);
+  assertThat(s.grants).isEmpty();assertThat(s.details).isEmpty();assertThat(s.headers).isZero();
+  verify(events,never()).invalidateEmp3(anyString());
+ }
+ @Test void batchRejectsStaleRevisionAndPreservesSelfGrant(){
+  service.create(2,request(2,key()));
+  var self=new HashMap<>(s.grants.getFirst());self.put("ID","self-row");self.put("SCOPE_KIND","SELF");self.put("ORG_ID",null);s.grants.add(self);
+  var stale=new Emp3AccessGrantAdminService.Batch("d",List.of(
+   new Emp3AccessGrantAdminService.BatchItem("REVOKE",s.grants.getFirst().get("ID").toString(),null,null,null,null)),
+   "이전 revision",key(),"a".repeat(64));
+  assertThatThrownBy(()->service.batch(2,stale)).hasMessageContaining("409");
+  var denied=new Emp3AccessGrantAdminService.Batch("d",List.of(
+   new Emp3AccessGrantAdminService.BatchItem("REVOKE","self-row",null,null,null,null)),
+   "자기 범위 보존",key(),revision(2));
+  assertThatThrownBy(()->service.batch(2,denied)).isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
+  assertThat(s.grants).hasSize(2);
  }
  @Test void auditCannotBeCalledWithoutTransactionAndUsesSameJdbc(){assertThatThrownBy(()->context.getBean(Emp3GrantAudit.class).append(null)).isInstanceOf(org.springframework.transaction.IllegalTransactionStateException.class);}
 }
