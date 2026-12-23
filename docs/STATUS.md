@@ -1,5 +1,24 @@
 # 현재 상태
 
+## 2026-12-23 7/7단계 문서 상태 갱신 — 5·6단계 실행 완료, GitHub 반영 준비 READY
+
+- 5단계 Oracle 롤백 통합 테스트: 2 PASS / 0 FAIL / 0 SKIP. 6단계 실제 Oracle COMMIT·SSE 통합 테스트: 1 PASS / 0 FAIL / 0 SKIP.
+- 실제 HTTP SSE 수신 및 권한 회수 후 동일 시험 세션403 검증 PASS. 시험 데이터 정리 완료 표시 `.cleaned`와 대응 manifest 존재 확인.
+- 기존 Oracle 데이터 보존은 테스트 내부 검증 결과에 근거한다. 별도 수동 Oracle 조회는 수행하지 않았으며, 이번 문서 갱신에서도 Oracle 접속·테스트 재실행 없음. 기존 main·운영 서버 변경 없음.
+- 아래 NOT RUN/SKIP 기록은 준비 당시의 역사적 사실이다. 후속 실행 완료 결과는 각 체크포인트 상단의 2026-12-23 기록을 따른다. 최종 반영 후보는 테스트4개·문서3개 총7개이며 commit/push/merge는 아직 수행하지 않음.
+
+## 6/7단계 커밋·SSE 검증 준비 READY — 실제 COMMIT NOT RUN
+
+- 5단계 rollback2 PASS/기존 Java·React PASS는 사용자 결과 재사용. GitHub 기능 브랜치와 독립HEAD d755cd5 일치 확인. 기존 서버/main/세션 변경 없음.
+- 신규 커밋시험과 소유 manifest 안전장치 작성. 실제 별도 loopback HTTP SSE, 커밋 전/후 분리, 합성 OPERATOR 동일 세션 회수403, 신규 감사2쌍, 정확한 ID·이미지 검증 후 소유 데이터만 정리·복구를 준비. 관련 활성 트리거 SELECT0건.
+- 신규 컴파일/순수 안전장치4 PASS, 실제 커밋시험1 SKIP. Oracle 쓰기/COMMIT·서버 실행·기존 테스트 반복·배포·commit/push 없음. 준비READY이며 실제 성공 아님. [승인 범위·명령·제약](ERPModuleV2/stage6-7-grant-commit-sse-preparation/CHECKPOINT.md). 사용자 명시 승인 전 실행하지 않음.
+
+## 12단계 EMP3 13종 권한 Oracle 통합검증 준비 — 실제 쓰기 NOT RUN
+
+- 독립 GrantTest 폴더/지정 d755cd5 커밋에서 기본 비활성 Oracle JDBC/JPA 통합 테스트2개와 커밋 차단 Mock3개 작성. 실제 신규 컴파일/Mock3 PASS, Oracle 테스트2개는 명시 false로 SKIP. 기존 Java 두 클래스/React 빌드 PASS는 재사용.
+- SELECT로 SCOTT/FREEPDB1·기존grant3/감사상세17·ACCOUNT 제약 확인. 임시계정3개와 GT12_ 자료만 외부 rollback-only에 넣고 기존 데이터 digest 보존/정리 검사를 준비. 실제 Oracle DML/DDL·계정·권한·감사 변경0, 원본 프로젝트/서버/브랜치/commit/push 변경 없음.
+- 롤백형 시험은 준비됐으나 감사 시퀀스 번호 소비에 별도 승인 필요. 실제 commit 후 SSE 검증까지 포함한 전체 단계 판정은 BLOCKED이며 전용 시험 스키마 또는 시험 데이터 한정 정리 승인 필요. [범위·명령·안전 근거](ERPModuleV2/stage12-grant-oracle-preparation/CHECKPOINT.md). 실제 쓰기는 실행하지 않고 사용자 범위 결정 대기.
+
 ## 2026-12-23 실행 관리 개선 — 빌드/시작 분리 및 실제 반복 실행 PASS
 
 - 기존 Gradle daemon-31188 로그14:06:07에 BUILD SUCCESSFUL/결과 반환 확인. Vite/Gradle 장애로 단정하지 않음. 당시 client 로그 중단/후속 시작 미진행의 정확 원인은 미확정. 기본 Start의 매번 빌드·숨긴 로그·빌드 무제한 대기를 개선.
