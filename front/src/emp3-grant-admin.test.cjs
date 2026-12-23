@@ -1,8 +1,8 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
 const screen=fs.readFileSync(__dirname+'/admin/Emp3AccessGrants.jsx','utf8');
 const api=fs.readFileSync(__dirname+'/api/emp3GrantAdminApi.js','utf8');
-const service=fs.readFileSync(__dirname+'/../src/main/java/jin/boot/erp/emp3/Emp3AccessGrantAdminService.java','utf8');
-const controller=fs.readFileSync(__dirname+'/../src/main/java/jin/boot/erp/emp3/Emp3AccessGrantAdminController.java','utf8');
+const service=fs.readFileSync(__dirname+'/../../src/main/java/jin/boot/erp/emp3/Emp3AccessGrantAdminService.java','utf8');
+const controller=fs.readFileSync(__dirname+'/../../src/main/java/jin/boot/erp/emp3/Emp3AccessGrantAdminController.java','utf8');
 test('admin renders capability choices from server rather than hardcoded HR read',()=>{
  assert.match(screen,/setCapabilities\(options\.data\.capabilities/);
  assert.match(screen,/setLabels\(options\.data\.capabilityLabels/);
