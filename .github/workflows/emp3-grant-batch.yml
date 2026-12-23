@@ -31,4 +31,4 @@ jobs:
         run: npm run build
         working-directory: front
       - name: Java grant admin tests
-        run: ./gradlew test --tests 'jin.boot.erp.emp3.Emp3AccessGrantAdminTest' --tests 'jin.boot.erp.emp3.Emp3GrantTransactionConnectionTest' --no-daemon
+        run: bash ./gradlew test --tests 'jin.boot.erp.emp3.Emp3AccessGrantAdminTest' --tests 'jin.boot.erp.emp3.Emp3GrantTransactionConnectionTest' --no-daemon
