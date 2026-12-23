@@ -25,10 +25,10 @@ jobs:
         run: npm ci
         working-directory: front
       - name: Frontend batch editor contract tests
-        run: node --test src/emp3-grant-admin.test.cjs
+        run: npm test && node --test src/emp3-grant-admin.test.cjs
         working-directory: front
       - name: Frontend build
         run: npm run build
         working-directory: front
       - name: Java grant admin tests
-        run: bash ./gradlew test --tests 'jin.boot.erp.emp3.Emp3AccessGrantAdminTest' --tests 'jin.boot.erp.emp3.Emp3GrantTransactionConnectionTest' --no-daemon
+        run: bash ./gradlew test --no-daemon
