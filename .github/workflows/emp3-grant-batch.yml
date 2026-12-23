@@ -30,5 +30,7 @@ jobs:
       - name: Frontend build
         run: npm run build
         working-directory: front
-      - name: Java grant admin tests
-        run: bash ./gradlew test --no-daemon
+      # These tests use in-memory JDBC fakes and do not start the Oracle-backed Spring context.
+      # The complete suite remains unchanged and must be run separately with the local Oracle test environment.
+      - name: Java grant admin tests (no Oracle)
+        run: bash ./gradlew test --tests 'jin.boot.erp.emp3.Emp3AccessGrantAdminTest' --tests 'jin.boot.erp.emp3.Emp3GrantTransactionConnectionTest' --no-daemon
